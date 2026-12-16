@@ -140,7 +140,7 @@ rubrics = {
 
 
 def weighted(values):
-    if len(values) != 4 or any(type(x) != int or not 0 <= x <= 100 for x in values):
+    if len(values) != 4 or any(type(x) is not int or not 0 <= x <= 100 for x in values):
         raise Problem("Invalid scores from evaluator.", 502)
     return round(
         sum(x * w for x, w in zip(values, [40, 25, 20, 15], strict=True)) / 100, 2

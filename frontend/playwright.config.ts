@@ -1,0 +1,25 @@
+import { defineConfig } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+const win = process.platform === "win32";
+export default defineConfig({
+	testDir: "./tests",
+	workers: 1,
+	timeout: 240000,
+	expect: { timeout: 15000 },
+	use: {
+		baseURL: "http://127.0.0.1:5173",
+		channel: win ? "msedge" : undefined,
+	},
+	webServer: [
+		{
+			command:
+				(win ? ".venv\\Scripts\\python.exe" : ".venv/bin/python") +
+				" -m uvicorn backend.main:app --host 127.0.0.1 --port 8000",
+			cwd: "..",
+			env: { DM_DATA: ".local/" + randomUUID(), DM_AUTH: "false" },
+			url: "http://127.0.0.1:8000/api/health",
+			timeout: 90000,
+		},
+		{ command: "npm run dev", url: "http://127.0.0.1:5173" },
+	],
+});

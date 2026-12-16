@@ -1,1 +1,45 @@
 React → /api (FastAPI) → Python services → SQLite, persistent Chroma and OpenAI-compatible endpoints. Target a single worker with serialized inference.
+
+## Boundaries
+
+```mermaid
+flowchart TB
+ UI[React Router] -->|fetch /api| API[FastAPI middleware and owner dependency]
+ API --> Chat[api.py]
+ API --> Interview[interview.py]
+ API --> Work[workbench.py]
+ Chat --> Agent[agent.py]
+ Chat --> RAG[rag.py]
+ Agent --> Bridge[bridge.py]
+ Bridge -->|stdio| Server[server.py]
+ Server --> GitHub
+ Bridge -->|optional HTTP| Loopback
+ RAG --> Chroma
+ RAG --> LLM[llm.py]
+ Agent --> LLM
+ Interview --> LLM
+ Work --> Bridge
+ Work --> LLM
+ LLM --> Ollama
+ LLM -->|explicit opt-in| Hosted
+ API --> Store[store.py]
+ Store --> SQLite
+```
+
+Run one worker. Development uses Vite's same-origin proxy. Production assets come from frontend/dist. Browser state is temporary. A request carries an opaque session cookie in authenticated mode. The identity dependency resolves the owner, never a request-supplied user ID.
+
+## Storage and consistency
+
+SQLite schema v1 uses WAL, foreign keys, indexes and a five-second lock timeout. Users own preferences, expiring token digests and typed items. Items hold chat metadata, extracted document pages and index manifests, editable resume fields or whole interview aggregates. Questions, answers, evaluations and reports live in one versioned interview JSON payload to make transitions atomic. Turns have ordered integer keys and unique request IDs per chat. A turn includes both messages, full tool exchanges and validated excerpts. Updates compare the previous timestamp before committing. Removing a chat cascades to turns.
+
+Each document gets a random persistent Chroma collection. Upload hashes are unique per owner and kind. Re-index builds a replacement and swaps the SQLite pointer before retiring the old collection. Failure cleanup is best effort across two independent stores. Abrupt process termination can leave orphan collections. The backend never accepts a collection name from the browser.
+
+## Inference
+
+A semaphore serializes model calls. Chat retains the system prompt and a bounded suffix of complete turns. Streaming SDK deltas supply content or tool fragments. Tools are off by default. A tool-enabled turn buffers a step, accumulates indexed arguments, validates against permitted schemas, enforces limits and appends results before the next step. Dynamic MCP discovery opens a bounded SDK session and gives each transport a distinct prefix. Executing a tool checks the name and schema again. GitHub access uses a fixed public API host. Repository explanations validate the cited line range, not semantic correctness.
+
+Selected documents bypass the agent. Extraction groups sentences by section and page. Overlap is best effort. Embeddings use the local SDK endpoint in batches up to 24. Retrieval merges per-file cosine results, checks configuration, filters suspicious instructions and uses structured selection with lexical ranking. Only actual excerpts and constrained arithmetic reach the user. A short focused query may retry once. No universal similarity threshold is assumed.
+
+## Interview lifecycle
+
+Review exact resume spans → choose configuration → active question → hint, pause, skip or answer → validated scores → deterministic weighted total → next question or completed report. Resume returns a paused session to active. Early termination excludes the unanswered question. Technical dimensions are correctness, depth, relevance and clarity. HR uses example, contribution, impact and clarity. Design uses architecture, tradeoffs, scalability and clarity. Weights in order are 40%, 25%, 20%, 15%. Scores below 50 lower the next level, 80 or above raise it. Follow-ups count toward the question limit. Dashboard topics average question scores across completed sessions.

@@ -19,7 +19,6 @@ import {
 	type Turn,
 	type Item,
 	type Library,
-	type Source,
 } from "./api";
 import { useApp, useData, Answer, CopyButton, Drop } from "./common";
 
@@ -120,7 +119,7 @@ export function Chat() {
 		uid = params.get("id") ?? "";
 	const { prefs, save, error, ready, run } = useApp();
 	const [items, refresh] = useData<Item[]>("/items/chat", []);
-	const [docs, reload] = useData<Library[]>("/items/doc", []);
+	const [docs] = useData<Library[]>("/items/doc", []);
 	const [turns, update, setTurns] = useData<Turn[]>(
 		uid ? "/chat/" + uid : "",
 		[],
@@ -136,6 +135,11 @@ export function Chat() {
 	const control = useRef<AbortController | null>(null),
 		end = useRef<HTMLDivElement>(null);
 	useEffect(() => () => control.current?.abort(), []);
+	const lastRequest = turns.at(-1)?.request;
+	const lastIds = turns.at(-1)?.ids;
+	useEffect(() => {
+		if (lastRequest && lastIds) select(lastIds);
+	}, [lastRequest, lastIds]);
 	useEffect(() => {
 		if (reply || turns.length || status)
 			end.current?.scrollIntoView({ block: "nearest" });
@@ -328,6 +332,7 @@ export function Chat() {
 							<input
 								type="checkbox"
 								checked={ids.includes(d.id)}
+								disabled={!!status || (!ids.includes(d.id) && ids.length >= 10)}
 								onChange={() =>
 									select(
 										ids.includes(d.id)
@@ -339,6 +344,11 @@ export function Chat() {
 							{d.name}
 						</label>
 					))}
+					{!!ids.length && (
+						<button type="button" onClick={() => select([])}>
+							Clear selection
+						</button>
+					)}
 					<Link to="/library">Manage documents</Link>
 				</details>
 				<div className="composer">

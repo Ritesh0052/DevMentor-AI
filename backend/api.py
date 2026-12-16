@@ -143,6 +143,8 @@ async def stream(owner: Owner, uid: str, q: Turn, request: Request):
     p = store.prefs(owner)
     if p.provider != q.provider:
         raise Problem("Provider changed. Reload before sending.", 409)
+    if p.provider == "local" and "cloud" in q.model.lower():
+        raise Problem("Cloud model tags are disabled locally.")
     p.model, p.deep = q.model, q.deep
     llm.options(p, [])
     chat = store.get(owner, "chat", uid)

@@ -1,11 +1,13 @@
 import sqlite3
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import httpx
 from chromadb.errors import ChromaError
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import api, auth, interview, store, workbench
@@ -90,3 +92,16 @@ async def ready() -> dict:
         "chat": settings.chat,
         "embed": settings.embed,
     }
+
+
+# Serve the compiled UI from the same origin when available.
+
+dist = Path(__file__).resolve().parents[1] / "frontend" / "dist"
+if (dist / "index.html").is_file():
+    app.mount("/assets", StaticFiles(directory=dist / "assets"), name="assets")
+
+    @app.get("/{page:path}", include_in_schema=False)
+    def ui(page: str):
+        if page.startswith("api/"):
+            raise Problem("Unknown route.", 404)
+        return FileResponse(dist / "index.html")

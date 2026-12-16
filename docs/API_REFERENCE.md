@@ -1,2 +1,36 @@
 # HTTP API
 FastAPI exposes interactive schemas at /docs and /openapi.json.
+
+Use the same origin as the web client. JSON unless indicated. Open [interactive schemas](http://127.0.0.1:8000/docs) on the locally running API for field types and request examples. In authenticated mode use the cookie returned by login. Validation errors return 422, missing or foreign items 404, stale updates 409, request size violations 413 and provider failures generally 502/503. Handled failures use an object with a detail string.
+
+| Method and path under /api | Input → response |
+|---|---|
+| GET /health, /ready | Status, or Ollama model inventory and availability flags |
+| POST /auth/register, /auth/login | username and password → user and HttpOnly cookie |
+| POST /auth/logout | Revoke cookie → ok |
+| GET, PUT /settings | Read or replace Preferences including model, embed, provider, deep, style, k, theme and permissions |
+| GET /items/{kind} | Newest first items for chat, doc, resume or interview |
+| DELETE /items/{kind}/{uid} | Remove owned item → deleted ID |
+| POST /chat, PATCH /chat/{uid} | name → item |
+| GET /chat/{uid} | Ordered turns including question, answer, model, trace, ids and sources |
+| POST /chat/{uid}/stream | question, request UUID, model, provider, deep, optional ids and regenerate → SSE |
+| POST /documents, /resumes | multipart file → indexed document or reviewable profile |
+| POST /documents/{uid}/index | Replace index from saved pages → metadata |
+| POST /search | ids and question → ranked chunks with validated owner |
+| GET /tools | Enabled built-ins and discovered MCP schemas keyed by name |
+| PUT /resumes/{uid} | Profile of string lists → saved profile |
+| POST /interviews | role, kind, level, count, optional resume ID, topics, description and immediate → session |
+| POST /interviews/{uid} | revision equal to last updated value, action and optional answer → session. Actions include answer, skip, hint, pause, resume, end |
+| GET /interviews/{uid}/report | Completed overall, topics, strengths, weaknesses and recommendations |
+| GET /performance | Cross-session metrics, misses and trend |
+| POST /repository | url → summary, or url, path and commit → text. Include question for one line-referenced finding |
+| POST /code | language, task and code → answer |
+
+SSE uses UTF-8 records separated by a blank line. Example record follows.
+
+```
+data: {"type":"token","value":"Hello"}
+
+```
+
+The type is status, tool, token, sources, done or error. Append tokens. Sources hold excerpts. Only done confirms persistence. Abort fetch to cancel. On interruption reload the conversation before retrying. A committed request ID cannot be appended twice.

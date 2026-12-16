@@ -12,3 +12,28 @@ Environment PASSED via py -0p, py -3.12, node -v, npm.cmd -v, git --version, oll
 - Phase 10 — github.py, server.py, workbench.py and Workbench.tsx. python -m pytest backend/tests/test_github.py -q passed 6. python -m scripts.github_live fetched public tree and README at 7fd1a60 via stdio. AI file interpretations NOT_RUN. Frontend test and build passed.
 - Phase 11 — interview.py performance endpoint and lazy Performance.tsx. pytest backend/tests/test_interview.py 2 passed incl trend and missed topic. npm test 1 passed, lint warnings only, build passed.
 - Phase 12 — auth.py and test_auth.py. pytest 33 passed including account creation, logout, isolation and denied access. Frontend built. pip_audit --local flagged pip, orjson and chromadb, npm audit clean. Local only.
+
+## Independent verification · Windows 64-bit · 2026-12-16
+
+Commands below use .venv/Scripts/python.exe as python. Tests use isolated SQLite and Chroma directories. The live model is qwen3:4b and embeddings use nomic-embed-text:latest on local Ollama 0.40.22.
+
+| Command or check | Observed result |
+|---|---|
+| python -m pip check | PASSED after installing the lock and updating venv pip to 26.3.1 |
+| python -m ruff check backend and python -m ruff format --check backend | PASSED 27 files |
+| python -m pytest backend --cov=backend -q --tb=short | PASSED 47/47, 0 failed or skipped, 18.06 s. 85% statement coverage excluding tests, 1,133 statements, 172 missed. The MCP server subprocess is outside coverage instrumentation |
+| npm.cmd run lint from frontend | PASSED with 19 CSS specificity warnings and 23 style suggestions |
+| npm.cmd test from frontend | PASSED 1/1 Vitest and React Testing Library test, no failures or skips |
+| npm.cmd run build from frontend | PASSED TypeScript and Vite. 625.93 kB main bundle, 192.52 kB gzip. Vite warned about chunk size |
+| python -m scripts.live | PASSED local mode outputs. See phase 2 for measured times. These single samples are not relative performance estimates |
+| python -X utf8 -m scripts.evaluate | PASSED nine reviewed questions on final development set. Earlier failures in RAG_EVALUATION |
+| python -X utf8 -m scripts.studio | PASSED synthetic field extraction, one-question interview, evaluation and stored report. Some extracted categories were initially empty |
+| python -m scripts.github_live | PASSED read-only public metadata, tree and README through MCP |
+| LIVE_OLLAMA=1 npm.cmd run e2e from frontend | Initial 2/2 passed in Edge. Expanded run 2 passed, 1 failed with no skips. Theme, mobile navigation and live interview through saved report passed. Chat waited 120s while the isolated installation was running. See rerun below |
+| python -m pip_audit --local --progress-spinner off | FAILED unresolved advisories in two packages. npm.cmd --prefix frontend audit PASSED. See SECURITY |
+| Clean Windows project copy under ignored .local | PASSED py -3.12 -m venv .venv, dry-run and wheel installation from requirements.txt, pip check, npm.cmd --prefix frontend ci, frontend production build, 45/45 pytest in copied snapshot and compiled root plus /api/health via TestClient. Used independent source copy, venv, database and node_modules with normal system download caches. Two later boundary tests are included in the 47-test working tree run |
+| Docker CLI | BLOCKED missing executable |
+| GitHub Actions, Linux, macOS, hosted provider, optional HTTP MCP, Brave and weather | NOT_RUN. No cloud credentials used |
+
+Deterministic tests mock model output and network failures, exercise actual SQLite, extraction libraries, Chroma and stdio MCP, and check invalid accounts, origins, request limits, cross-user access and Markdown safety. Live workflows above used synthetic content. The browser tests launch Vite and Uvicorn with an isolated store. Automated scores are approximate. No broad security or reliability guarantee is implied.
+- Phase 13 — Working tree Ruff passed, pytest 47/47 passed and 85% coverage. Vitest 1 passed and Vite built. Browser interview, theme and mobile passed. Standalone npm.cmd run e2e -- --grep 'live local chat' with LIVE_OLLAMA=1 passed in 51.5 seconds after timeout, including cancellation and restored file selection. See TEST_REPORT for commands and audit failures.

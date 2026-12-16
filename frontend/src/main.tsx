@@ -503,7 +503,9 @@ function App() {
 		</Context.Provider>
 	);
 }
-createRoot(document.getElementById("root")!).render(
+const root = document.getElementById("root");
+if (!root) throw Error("Missing application root");
+createRoot(root).render(
 	<BrowserRouter>
 		<App />
 	</BrowserRouter>,

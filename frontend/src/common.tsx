@@ -31,9 +31,9 @@ export function useData<T>(path: string, initial: T) {
 	const [data, set] = useState<T>(initial);
 	const [version, refresh] = useState(0);
 	useEffect(() => {
-		let live = version >= 0;
+		let live = true;
 		if (path)
-			api<T>(path)
+			api<T>(`${path}${path.includes("?") ? "&" : "?"}refresh=${version}`)
 				.then((v) => {
 					if (live) set(v);
 				})
@@ -70,7 +70,7 @@ function Code({ children }: { children?: ReactNode }) {
 	const ref = useRef<HTMLPreElement>(null);
 	return (
 		<div className="code">
-			<CopyButton value={() => ref.current?.innerText ?? ""} />
+			<CopyButton value={() => ref.current?.textContent ?? ""} />
 			<pre ref={ref}>{children}</pre>
 		</div>
 	);

@@ -215,7 +215,7 @@ details {
 	min-width: 0;
 	overflow-wrap: anywhere;
 }
-section + section {
+.content > section + section {
 	margin-top: 16px;
 }
 .card:hover,
@@ -285,7 +285,7 @@ button:hover,
 	background: #087766;
 }
 .primary:hover {
-	background: #095e53 !important;
+	background: #095e53;
 }
 button:disabled {
 	opacity: 0.55;

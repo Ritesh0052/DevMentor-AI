@@ -60,3 +60,11 @@ Next — Test local account isolation.
 auth.py and test_auth.py. pytest 33 passed including account creation, logout, isolation and denied access. Frontend built. pip_audit --local flagged pip, orjson and chromadb, npm audit clean. Local only.
 
 Next — Verify E2E and measure coverage.
+
+## Phase 13 IN_PROGRESS after a29fd2e
+Independent checks recorded in TEST_REPORT. Browser timeout under concurrent workload is being rechecked. Added regression tests, tightened local model selection, restored chat attachments, and tested serving the built UI. Next confirm standalone Edge result and distribution assets.
+
+## Phase 13 IN_PROGRESS (prior commit a29fd2e)
+Working tree Ruff passed, pytest 47/47 passed and 85% coverage. Vitest 1 passed and Vite built. Browser interview, theme and mobile passed. Standalone npm.cmd run e2e -- --grep 'live local chat' with LIVE_OLLAMA=1 passed in 51.5 seconds after timeout, including cancellation and restored file selection. See TEST_REPORT for commands and audit failures.
+
+Next — Validate distribution files and record remaining gaps.
