@@ -2,6 +2,7 @@
 
 import hashlib
 import io
+import itertools
 import re
 import zipfile
 from functools import lru_cache
@@ -232,6 +233,86 @@ async def search(owner, ids, q, p):
     return sorted(hits, key=lambda h: h["distance"])[: p.k]
 
 
+class Selection(BaseModel):
+    best_line_or_zero: int
+    second_line_or_zero: int
+    multiplier: int = Field(ge=1, le=1000000)
+
+
+def relevant(q, lines, selection):
+    # Reject a generic match for a different subtype of the same concept.
+    terms = re.findall(r"[a-z]+", q.lower())
+    vocab = set(re.findall(r"[a-z]+", " ".join(x["text"] for x in lines).lower()))
+    common = {
+        "how",
+        "many",
+        "what",
+        "get",
+        "does",
+        "before",
+        "after",
+        "provide",
+        "company",
+        "maximum",
+        "calculate",
+        "can",
+        "for",
+        "with",
+        "all",
+        "using",
+        "days",
+        "much",
+        "long",
+        "inform",
+        "must",
+        "which",
+        "about",
+    }
+    for left, right in itertools.pairwise(terms):
+        if (
+            len(left) > 3
+            and not left.endswith("ing")
+            and left not in common | vocab
+            and right.rstrip("s") in vocab
+            and right not in common
+        ):
+            return Evidence(lines=[])
+    ids = [selection.best_line_or_zero]
+    terms_set = {w.rstrip("s") for w in terms if w not in common and len(w) > 2}
+    matches = []
+    for i, line in enumerate(lines, 1):
+        words = {w.rstrip("s") for w in re.findall(r"[a-z]+", line["text"].lower())}
+        score = len(terms_set & words)
+        if score >= 2:
+            matches.append((score + score / len(words), i))
+    matches.sort(reverse=True)
+    if matches and (len(matches) == 1 or matches[0][0] > matches[1][0]):
+        ids = [matches[0][1]]
+    if (
+        re.search(r"\b(and|both|compare|plus)\b", q, re.IGNORECASE)
+        and selection.second_line_or_zero
+    ):
+        ids = [selection.best_line_or_zero, selection.second_line_or_zero]
+    if "and" in terms:
+        parts = q.lower().split(" and ")
+        picks = []
+        for part in parts:
+            keys = (
+                set(re.findall(r"[a-z]+", part)) - common - {"the", "and", "are", "our"}
+            )
+            scores = [
+                len(keys & set(re.findall(r"[a-z]+", line["text"].lower())))
+                for line in lines
+            ]
+            if scores and max(scores) > 0:
+                picks.append(scores.index(max(scores)) + 1)
+        if len(picks) == len(parts) <= 3:
+            ids = picks
+    return Evidence(
+        lines=ids, multiplier=selection.multiplier if "calculate" in terms else 1
+    )
+
+
 class Evidence(BaseModel):
     lines: list[int] = Field(max_length=6)
     multiplier: int = Field(default=1, ge=1, le=1000000)
@@ -243,6 +324,36 @@ def validated(q, lines, choice):
         return None
     refs = [lines[i - 1] for i in chosen]
     answer = "\n\n".join(x["text"] for x in refs)
+    rate = re.search(r"\bper\s+(\w+)", answer.lower())
+    if rate and re.search(r"calculate|total|how much", q, re.IGNORECASE):
+        qty = re.search(
+            r"\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+"
+            + re.escape(rate[1])
+            + r"s?\b",
+            q.lower(),
+        )
+        if not qty:
+            return None
+        number = qty[1]
+        choice.multiplier = (
+            int(number)
+            if number.isdigit()
+            else [
+                "zero",
+                "one",
+                "two",
+                "three",
+                "four",
+                "five",
+                "six",
+                "seven",
+                "eight",
+                "nine",
+                "ten",
+            ].index(number)
+        )
+        if not 1 <= choice.multiplier <= 1000000:
+            return None
     if choice.multiplier > 1:
         numbers = dict(
             zip(
@@ -293,7 +404,11 @@ async def grounded(owner, ids, q, p):
             f"Question: {q}\nEvidence:\n{data}",
             Evidence,
         )
-        result = validated(q, lines, choice)
+        a, b = (choice.lines + [0, 0])[:2]
+        choice = Selection(
+            best_line_or_zero=a, second_line_or_zero=b, multiplier=choice.multiplier
+        )
+        result = validated(q, lines, relevant(q, lines, choice))
         if result:
             return result
         focused = " ".join(w for w in q.split() if len(w) > 4)

@@ -35,3 +35,8 @@ Next — Wire APIs and validate revised evaluation.
 backend/api.py main.py and tests/test_api.py. 24 pytest passed incl mocked streaming and origin check. Ruff passed after logging fix. Local native structured generation changed in llm.py. Revised evidence ranking still IN_PROGRESS.
 
 Next — Implement React UI.
+
+## Phase 8 IMPLEMENTED (prior commit 5c36f69)
+frontend/src and Vite config. npm.cmd run lint initially failed 5 rules, now passes with warnings. npm.cmd test passed 1, npm.cmd run build passed with size warning. Live RAG 9/9 after tie-break and schema changes, see RAG_EVALUATION.
+
+Next — Resume extraction and interviews.

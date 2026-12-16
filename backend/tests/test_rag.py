@@ -66,3 +66,10 @@ def test_index(local, monkeypatch):
     new = asyncio.run(rag.index(local, item, p))
     rag.remove(new["body"]["collection"])
     assert not rag.vectors(store.settings.data).list_collections()
+
+
+def test_missing_subtype():
+    choice = rag.Selection(best_line_or_zero=1, second_line_or_zero=0, multiplier=1)
+    assert not rag.relevant(
+        "How many maternity leaves?", [{"text": "Sick leave is 1 day"}], choice
+    ).lines
