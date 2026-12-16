@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import api, interview, store, workbench
+from . import api, auth, interview, store, workbench
 from .config import settings
 from .llm import Problem
 
@@ -23,6 +23,7 @@ app = FastAPI(title="DevMentor AI", lifespan=lifespan)
 app.add_middleware(
     TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
 )
+app.include_router(auth.router)
 app.include_router(api.router)
 app.include_router(interview.router)
 app.include_router(workbench.router)
@@ -42,7 +43,11 @@ async def protect(request: Request, call_next):
         or "transfer-encoding" in request.headers
     ):
         return JSONResponse({"detail": "Request too large or missing length."}, 413)
-    return await call_next(request)
+    response = await call_next(request)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    return response
 
 
 @app.exception_handler(Problem)

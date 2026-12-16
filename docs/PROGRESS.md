@@ -55,3 +55,8 @@ Next — Aggregate interview history.
 interview.py performance endpoint and lazy Performance.tsx. pytest backend/tests/test_interview.py 2 passed incl trend and missed topic. npm test 1 passed, lint warnings only, build passed.
 
 Next — Test local account isolation.
+
+## Phase 12 IMPLEMENTED (prior commit 49753d7)
+auth.py and test_auth.py. pytest 33 passed including account creation, logout, isolation and denied access. Frontend built. pip_audit --local flagged pip, orjson and chromadb, npm audit clean. Local only.
+
+Next — Verify E2E and measure coverage.

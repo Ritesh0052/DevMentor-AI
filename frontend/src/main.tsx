@@ -323,7 +323,53 @@ function Tools() {
 		</>
 	);
 }
+function Login() {
+	const [username, user] = useState(""),
+		[password, pass] = useState(""),
+		[msg, set] = useState("");
+	async function submit(op: string) {
+		try {
+			await api("/auth/" + op, { username, password });
+			window.location.replace("/");
+		} catch (e) {
+			set(String(e));
+		}
+	}
+	return (
+		<div className="shell light p-8">
+			<section className="fields mx-auto">
+				<h1>DevMentor AI</h1>
+				<label>
+					Username · 3–40 lowercase letters, digits, _ or -
+					<input value={username} onChange={(e) => user(e.target.value)} />
+				</label>
+				<label>
+					Password · 10–128 characters
+					<input
+						type="password"
+						value={password}
+						onChange={(e) => pass(e.target.value)}
+					/>
+				</label>
+				<p>{msg}</p>
+				<div className="row">
+					<button
+						type="button"
+						className="primary"
+						onClick={() => submit("login")}
+					>
+						Sign in
+					</button>
+					<button type="button" onClick={() => submit("register")}>
+						Create local account
+					</button>
+				</div>
+			</section>
+		</div>
+	);
+}
 function App() {
+	const [signedOut, signOut] = useState(false);
 	const [ready, setReady] = useState<Ready>(),
 		[prefs, set] = useState<Prefs>(),
 		[msg, notify] = useState(""),
@@ -335,8 +381,14 @@ function App() {
 		[],
 	);
 	useEffect(() => {
+		const reset = () => {
+			set(undefined);
+			signOut(true);
+		};
+		window.addEventListener("signedout", reset);
 		api<Ready>("/ready").then(setReady).catch(error);
 		api<Prefs>("/settings").then(set).catch(error);
+		return () => window.removeEventListener("signedout", reset);
 	}, [error]);
 	async function save(p: Prefs) {
 		set(await api<Prefs>("/settings", p, "PUT"));
@@ -348,6 +400,7 @@ function App() {
 			.catch(error)
 			.finally(() => wait(false));
 	}
+	if (signedOut) return <Login />;
 	if (!prefs || !ready)
 		return (
 			<div className="empty">
@@ -374,6 +427,19 @@ function App() {
 							{label}
 						</NavLink>
 					))}
+					{ready.auth && (
+						<button
+							type="button"
+							onClick={() =>
+								run(async () => {
+									await api("/auth/logout", {});
+									window.location.replace("/");
+								})
+							}
+						>
+							Sign out
+						</button>
+					)}
 					<div className="model">
 						<i className={ready.ready ? "on" : ""} />
 						{ready.ready ? "Ollama ready" : "Check Ollama"}
