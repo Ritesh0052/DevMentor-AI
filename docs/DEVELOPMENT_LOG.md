@@ -16,3 +16,5 @@ Initial inspection found an empty Git repository. Sandbox blocked py launcher an
 - Phase 14 after d85106d — README, CONTRIBUTING, proposed LICENSE, Docker, CI and scripts prepared. Fresh Windows environment and static root passed. Running app /api/ready identified both installed models and ready=true. Docker BLOCKED, CI NOT_RUN. scripts.tools_live calculator event, correct product and done observed.
 
 - After packaging commit 04ba054, exercised live calculator, code and GitHub analysis. Fixed the coding timeout by routing local Fast requests through the native constrained generator. Added regression coverage for both generation paths. Verified the same request through the restarted service. Final checks and remaining release conditions are in TEST_REPORT. Use git log -1 to identify the commit containing this entry.
+
+- Follow-up from de08678. Reproduced audit findings and traced Chroma Python HTTP code paths. Forced embedded storage, added orjson and isolation tests, fixed failed index reservation cleanup, surfaced owner-scoped batch progress and search. Verified stdio, loopback HTTP and public weather separately. See TEST_REPORT for outcomes.

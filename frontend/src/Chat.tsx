@@ -26,7 +26,23 @@ export function LibraryPage() {
 	const [docs, refresh] = useData<Library[]>("/items/doc", []);
 	const [ids, set] = useState<string[]>([]),
 		[filter, search] = useState("");
-	const { run, busy } = useApp();
+	const { run, busy, error } = useApp();
+	const [jobs, show] = useState<
+		{ id: string; name: string; done: number; total: number }[]
+	>([]);
+	const [query, change] = useState("");
+	const [matches, setMatches] = useState<import("./api").Source[]>([]);
+	useEffect(() => {
+		if (!busy) {
+			show([]);
+			return;
+		}
+		const timer = setInterval(
+			() => api<typeof jobs>("/documents/progress").then(show).catch(error),
+			1000,
+		);
+		return () => clearInterval(timer);
+	}, [busy, error]);
 	return (
 		<>
 			<h1>Knowledge base</h1>
@@ -40,6 +56,44 @@ export function LibraryPage() {
 					})
 				}
 			/>
+			{busy &&
+				jobs.map((j) => (
+					<label key={j.id}>
+						{j.name} · {j.done}/{j.total} chunks{" "}
+						<progress value={j.done} max={j.total || 1} />
+					</label>
+				))}
+			{ids.length > 0 && (
+				<>
+					<div className="row">
+						<input
+							placeholder="Search selected documents"
+							value={query}
+							onChange={(e) => change(e.target.value)}
+						/>
+						<button
+							type="button"
+							disabled={busy || !query.trim()}
+							onClick={() =>
+								run(async () =>
+									setMatches(await api("/search", { ids, question: query })),
+								)
+							}
+						>
+							Search content
+						</button>
+					</div>
+					{matches.map((m) => (
+						<details key={m.filename + m.chunk}>
+							<summary>
+								{m.filename} · {m.section} {m.page ? "p. " + m.page : ""} · #
+								{Number(m.chunk) + 1}
+							</summary>
+							{m.text}
+						</details>
+					))}
+				</>
+			)}
 			<div className="row">
 				<input
 					placeholder="Filter files"
@@ -62,13 +116,14 @@ export function LibraryPage() {
 									type="checkbox"
 									checked={ids.includes(d.id)}
 									disabled={!ids.includes(d.id) && ids.length >= 10}
-									onChange={() =>
+									onChange={() => {
+										setMatches([]);
 										set(
 											ids.includes(d.id)
 												? ids.filter((i) => i !== d.id)
 												: [...ids, d.id],
-										)
-									}
+										);
+									}}
 								/>
 								{d.name}
 								<small>

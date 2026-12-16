@@ -73,3 +73,52 @@ def test_missing_subtype():
     assert not rag.relevant(
         "How many maternity leaves?", [{"text": "Sick leave is 1 day"}], choice
     ).lines
+
+
+def test_embedded_only(local, monkeypatch):
+    import orjson
+
+    from backend.main import app
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("Unexpected orjson serialization on the embedded path")
+
+    monkeypatch.setattr(orjson, "loads", forbidden)
+    monkeypatch.setattr(orjson, "dumps", forbidden)
+    monkeypatch.setenv("CHROMA_API_IMPL", "chromadb.api.fastapi.FastAPI")
+    client = rag.vectors(store.settings.data)
+    assert client.get_settings().chroma_api_impl == "chromadb.api.rust.RustBindingsAPI"
+    assert not any("/tenants/" in path for path in app.openapi()["paths"])
+
+    async def embed(p, texts, query=False):
+        return [[0.5, 0.5] for _ in texts]
+
+    monkeypatch.setattr(rag, "embed", embed)
+    p = Preferences()
+    doc = asyncio.run(rag.upload(local, "policy.txt", b"Embedded vector search.", p))
+    assert (
+        asyncio.run(rag.search(local, [doc["id"]], "vector", p))[0]["doc"] == doc["id"]
+    )
+    monkeypatch.setattr(rag, "embed", forbidden)
+    with pytest.raises(Problem) as denied:
+        asyncio.run(rag.search("other", [doc["id"]], "vector", p))
+    assert denied.value.status == 404
+    rag.remove(doc["body"]["collection"])
+
+
+def test_failed_index_rollback(local, monkeypatch):
+    async def fake(p, texts, query=False):
+        assert rag.progress(local)[0]["total"] == 1
+        assert not rag.progress("other")
+        return [[1.0, 0.0]]
+
+    def fail(*args):
+        raise Problem("Concurrent change")
+
+    monkeypatch.setattr(rag, "embed", fake)
+    monkeypatch.setattr(store, "save", fail)
+    with pytest.raises(Problem, match="Concurrent"):
+        asyncio.run(rag.upload(local, "notes.txt", b"One paragraph.", Preferences()))
+    assert not rag.progress(local)
+    assert not store.listing(local, "doc")
+    assert not rag.vectors(store.settings.data).list_collections()

@@ -85,6 +85,8 @@ def items(owner: Owner, kind: Kind) -> list[dict]:
 async def discard(owner: Owner, kind: Kind, uid: str):
     item = store.get(owner, kind, uid)
     if kind == "doc":
+        if (owner, uid) in rag.jobs:
+            raise Problem("Wait for indexing to finish.", 409)
         rag.remove(item["body"].get("collection"))
     store.delete(owner, kind, uid)
     return {"deleted": uid}
@@ -105,6 +107,11 @@ def rename(owner: Owner, uid: str, title: Title):
 @router.get("/chat/{uid}")
 def messages(owner: Owner, uid: str):
     return store.history(owner, uid)
+
+
+@router.get("/documents/progress")
+async def progress(owner: Owner):
+    return rag.progress(owner)
 
 
 @router.post("/documents")

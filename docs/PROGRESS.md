@@ -80,3 +80,8 @@ Next — Review final tool results, Git status and unresolved release conditions
 ## Current checkpoint · after 04ba054
 Phase 13–14 IN_PROGRESS. Final local coding fix, smoke script and documentation are the last changes. See TEST_REPORT and FEATURE_MATRIX for precise boundaries. Final independent tests passed 47/47 with 85% coverage. Working app served on loopback 8000 with ready=true during handoff. No user files or global prerequisites were replaced. No remote changes.
 Next task — check git log -1 and status, rerun the combined optional scripts.tools_live and full LIVE_OLLAMA browser suite without concurrent setup tasks, then triage unresolved ChromaDB and orjson advisories before wider distribution. Docker testing remains BLOCKED on this host.
+
+## Follow-up from de08678 · IN_PROGRESS
+Started sequential live checks in isolated stores. pip-audit still reports nine rows for eight advisory IDs. PyPI index shows the pinned releases as latest. Next verify embedded-only enforcement, live integrations, browser flows on an isolated test API and remaining gaps.
+
+Embedded storage and agent changes passed 20 targeted tests. Fast and Deep live smoke and GitHub reads passed. Combined live run failed on first model tool selection after 180 seconds. Native structured decisions added for local Fast tool mode. HTTP MCP and Open-Meteo checks passed. Next exercise the changed tool path and browser suite after model jobs finish.

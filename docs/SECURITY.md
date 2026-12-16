@@ -13,6 +13,19 @@ File extraction uses memory, filename checks, a 5 MB limit, DOCX expansion guard
 
 ## Audit
 
-Windows pip-audit --local initially reported 21 rows including duplicates. Updating only the project venv pip from 24.2 to 26.3.1 removed pip findings. The rerun reported 9 rows, 8 distinct advisory IDs. ChromaDB 1.5.9 had PYSEC-2026-311 (duplicated), 3813, 3814 and 3815. orjson 3.13.0 had PYSEC-2026-4403 through 4406. The audit listed no fixed versions. Applicability has not been adjudicated. npm audit reported zero findings at this check. Review advisories before distribution. Report issues privately to the maintainer with redacted synthetic reproduction steps.
+Windows pip-audit --local initially reported 21 rows including duplicates. Updating only the project venv pip from 24.2 to 26.3.1 removed pip findings. The rerun reported 9 rows, 8 distinct advisory IDs. ChromaDB 1.5.9 had PYSEC-2026-311 (duplicated), 3813, 3814 and 3815. orjson 3.13.0 had PYSEC-2026-4403 through 4406. The audit listed no fixed versions. See the follow-up assessment below. npm audit reported zero findings at this check. Review advisories before distribution. Report issues privately to the maintainer with redacted synthetic reproduction steps.
 
 The installed PyMuPDF metadata specifies GNU Affero GPL 3.0 or an Artifex commercial license. Review applicable terms for the intended distribution with the maintainer. The proposed MIT text does not license third-party dependencies.
+
+## Follow-up advisory review · 2026-12-16
+
+A second pip-audit scan and pip index versions check reproduced the same eight IDs, with no newer stable version listed for either dependency. The lock stays pinned. Do not suppress the advisories or run the Chroma server. The mitigations below reduce exposure in this architecture. They do not patch upstream packages.
+
+| Advisory records | Scope and local assessment |
+|---|---|
+| [PYSEC-2026-311](https://osv.dev/vulnerability/PYSEC-2026-311), [3814](https://osv.dev/vulnerability/PYSEC-2026-3814) | Chroma server collection configuration can allow remote model code execution. DevMentor forces the embedded Rust API, supplies its own vectors and disables default embedding functions. No Chroma server or user-supplied collection configuration is exposed. |
+| [3813](https://osv.dev/vulnerability/PYSEC-2026-3813), [3815](https://osv.dev/vulnerability/PYSEC-2026-3815) | Chroma server authorization and tenant isolation. DevMentor checks the authenticated SQLite owner before resolving any collection or requesting embeddings. The application does not delegate authorization to Chroma RBAC. |
+| [4403](https://osv.dev/vulnerability/PYSEC-2026-4403), [4405](https://osv.dev/vulnerability/PYSEC-2026-4405) | orjson decoder key confusion and released memoryview handling. Application JSON and authorization do not call this decoder. |
+| [4404](https://osv.dev/vulnerability/PYSEC-2026-4404), [4406](https://osv.dev/vulnerability/PYSEC-2026-4406) | orjson encoder buffer safety. The local dependency tree includes orjson through ChromaDB. Inspected Python calls are in its HTTP client/server code. Do not switch storage to a remote client or select ORJSONResponse without reassessment. |
+
+test_embedded_only in backend/tests/test_rag.py exercises indexing, query and deletion with both public orjson conversion functions set to fail, checks the Chroma implementation even with a conflicting environment setting, and denies another owner before embedding. This verifies the exercised path only. Review future versions against the advisory records, run pip's resolver and repeat isolation and persistence checks before upgrading. Keep data directories private to the OS user.

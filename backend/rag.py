@@ -15,6 +15,7 @@ import httpx
 import pymupdf
 from chromadb.config import Settings
 from chromadb.errors import ChromaError
+from lxml.etree import XMLSyntaxError
 from openai import APIError
 from pydantic import BaseModel, Field
 
@@ -57,6 +58,7 @@ def extract(name: str, data: bytes) -> list[str]:
         else:
             raise Problem("Use PDF, DOCX, Markdown or UTF-8 TXT.")
     except (
+        XMLSyntaxError,
         ValueError,
         RuntimeError,
         KeyError,
@@ -106,7 +108,11 @@ def split(pages):
 @lru_cache(maxsize=3)
 def vectors(path):
     return chromadb.PersistentClient(
-        path=str(path / "vectors"), settings=Settings(anonymized_telemetry=False)
+        path=str(path / "vectors"),
+        settings=Settings(
+            anonymized_telemetry=False,
+            chroma_api_impl="chromadb.api.rust.RustBindingsAPI",
+        ),
     )
 
 
@@ -135,11 +141,36 @@ def remove(key):
             client.delete_collection(key)
 
 
+# In-memory progress for the single worker. SQLite remains authoritative.
+jobs: dict[tuple[str, str], dict] = {}
+
+
+def progress(owner):
+    return [job.copy() for (user, _), job in jobs.items() if user == owner]
+
+
 async def index(owner, item, p):
+    job_key = (owner, item["id"])
+    if job_key in jobs:
+        raise Problem("This file is already being indexed.", 409)
+    job = jobs[job_key] = {
+        "id": item["id"],
+        "name": item["name"],
+        "done": 0,
+        "total": 0,
+    }
+    try:
+        return await build_index(owner, item, p, job)
+    finally:
+        jobs.pop(job_key, None)
+
+
+async def build_index(owner, item, p, job):
     body = item["body"]
     chunks = list(split(body["pages"]))
     if not chunks:
         raise Problem("No evidence beyond headings.")
+    job["total"] = len(chunks)
     old = body.get("collection")
     key = "doc" + uuid4().hex
     config = f"v1-{settings.chunk}-{settings.overlap}"
@@ -172,6 +203,7 @@ async def index(owner, item, p):
                 metadatas=metadata,
                 embeddings=values,
             )
+            job["done"] = i + len(batch)
         body.update(
             collection=key,
             config=config,
@@ -196,8 +228,13 @@ async def upload(owner, name, data, p):
     try:
         return await index(owner, item, p)
     finally:
-        if "collection" not in item["body"]:
-            store.delete(owner, "doc", item["id"])
+        # Delete only the uncommitted reservation. A failed SQLite save may
+        # already have mutated the in-memory body.
+        with store.db() as db:
+            db.execute(
+                "DELETE FROM items WHERE owner=? AND kind='doc' AND id=? AND json_extract(body,'$.collection') IS NULL",
+                (owner, item["id"]),
+            )
 
 
 async def search(owner, ids, q, p):
