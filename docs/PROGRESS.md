@@ -68,3 +68,11 @@ Independent checks recorded in TEST_REPORT. Browser timeout under concurrent wor
 Working tree Ruff passed, pytest 47/47 passed and 85% coverage. Vitest 1 passed and Vite built. Browser interview, theme and mobile passed. Standalone npm.cmd run e2e -- --grep 'live local chat' with LIVE_OLLAMA=1 passed in 51.5 seconds after timeout, including cancellation and restored file selection. See TEST_REPORT for commands and audit failures.
 
 Next — Validate distribution files and record remaining gaps.
+
+## Phase 14 IN_PROGRESS after d85106d
+A clean Windows source copy passed installation, build and 45/45 snapshot tests. Docker and CI definitions parsed as YAML and the Windows setup script parsed without syntax errors. No Docker installation detected. The isolated Edge rerun succeeded. Distribution files and live verification scripts are pending final review. Next inspect the tool smoke output, finalize the remaining limitations and check Git status.
+
+## Phase 14 IN_PROGRESS (prior commit d85106d)
+README, CONTRIBUTING, proposed LICENSE, Docker, CI and scripts prepared. Fresh Windows environment and static root passed. Running app /api/ready identified both installed models and ready=true. Docker BLOCKED, CI NOT_RUN. scripts.tools_live calculator event, correct product and done observed.
+
+Next — Review final tool results, Git status and unresolved release conditions.

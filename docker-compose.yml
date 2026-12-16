@@ -1,0 +1,16 @@
+services:
+  mentor:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DM_LOCAL_URL: http://host.docker.internal:11434/v1
+      DM_CHAT: ${DM_CHAT:-qwen3:4b}
+      DM_EMBED: ${DM_EMBED:-nomic-embed-text:latest}
+      DM_AUTH: ${DM_AUTH:-false}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - mentor-data:/app/data
+volumes:
+  mentor-data:

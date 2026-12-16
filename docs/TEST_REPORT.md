@@ -37,3 +37,9 @@ Commands below use .venv/Scripts/python.exe as python. Tests use isolated SQLite
 
 Deterministic tests mock model output and network failures, exercise actual SQLite, extraction libraries, Chroma and stdio MCP, and check invalid accounts, origins, request limits, cross-user access and Markdown safety. Live workflows above used synthetic content. The browser tests launch Vite and Uvicorn with an isolated store. Automated scores are approximate. No broad security or reliability guarantee is implied.
 - Phase 13 — Working tree Ruff passed, pytest 47/47 passed and 85% coverage. Vitest 1 passed and Vite built. Browser interview, theme and mobile passed. Standalone npm.cmd run e2e -- --grep 'live local chat' with LIVE_OLLAMA=1 passed in 51.5 seconds after timeout, including cancellation and restored file selection. See TEST_REPORT for commands and audit failures.
+
+### Packaging
+The Windows PowerShell parser reported zero syntax problems for scripts/setup.ps1. PyYAML read docker-compose.yml and .github/workflows/check.yml. Static parsing does not verify either environment. The compiled app was launched with Uvicorn on 127.0.0.1:8000. GET / returned 200 and GET /api/health returned ok. The isolated installation and full working tree are distinct. The isolated copy retains its own venv under .local as required by the environment preservation rule.
+
+scripts.evaluate now checks all labels and excerpt membership and returns nonzero on a failed case. Its exit-code addition was linted after the live run. Reported results are based on the observed outputs and manual review.
+- Phase 14 — README, CONTRIBUTING, proposed LICENSE, Docker, CI and scripts prepared. Fresh Windows environment and static root passed. Running app /api/ready identified both installed models and ready=true. Docker BLOCKED, CI NOT_RUN. scripts.tools_live calculator event, correct product and done observed.
