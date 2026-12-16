@@ -3,7 +3,7 @@
 - Phase 3 — Persistent Memory — IMPLEMENTED
 - Phase 4 — RAG Engine — IMPLEMENTED
 - Phase 5 — Agent and Tool Calling — IMPLEMENTED
-- Phase 6 — MCP Integration — NOT_STARTED
+- Phase 6 — MCP Integration — IMPLEMENTED
 - Phase 7 — Backend APIs — NOT_STARTED
 - Phase 8 — Frontend Foundation — NOT_STARTED
 - Phase 9 — Resume and Interview Studio — NOT_STARTED

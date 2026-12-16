@@ -25,3 +25,8 @@ Next — Finish live evaluation and integrate tools.
 backend/agent.py and test_agent.py. Ruff and pytest PASSED 21. Streamed parallel calls and chaining mocked. Calculator negative cases passed. External services NOT_RUN.
 
 Next — Connect allowlisted MCP.
+
+## Phase 6 IMPLEMENTED (prior commit 3ae675d)
+backend/server.py and bridge.py with test_bridge.py. 22 pytest tests passed including real stdio discovery and text_metrics. Streamable HTTP NOT_RUN. RAG follow-up 23 passed, first live structured SDK timeout, native schema succeeded but selected unrelated evidence. Revised ranking under evaluation.
+
+Next — Wire APIs and validate revised evaluation.
