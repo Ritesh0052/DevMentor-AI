@@ -1,9 +1,64 @@
+import sqlite3
+from contextlib import asynccontextmanager
+
 import httpx
-from fastapi import FastAPI
+from chromadb.errors import ChromaError
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from . import api, store
 from .config import settings
+from .llm import Problem
 
-app = FastAPI(title="DevMentor AI")
+
+@asynccontextmanager
+async def lifespan(app):
+    store.init()
+    yield
+
+
+app = FastAPI(title="DevMentor AI", lifespan=lifespan)
+app.add_middleware(
+    TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
+)
+app.include_router(api.router)
+
+
+@app.middleware("http")
+async def protect(request: Request, call_next):
+    origin = request.headers.get("origin")
+    if origin and origin not in {
+        f"http://{host}:{port}"
+        for host in ["localhost", "127.0.0.1"]
+        for port in (5173, 8000)
+    }:
+        return JSONResponse({"detail": "Invalid origin."}, 403)
+    if (
+        int(request.headers.get("content-length", "0")) > 5200000
+        or "transfer-encoding" in request.headers
+    ):
+        return JSONResponse({"detail": "Request too large or missing length."}, 413)
+    return await call_next(request)
+
+
+@app.exception_handler(Problem)
+async def problem(request, e):
+    return JSONResponse({"detail": str(e)}, e.status)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid(request, e):
+    return JSONResponse(
+        {"detail": "Invalid input. Check required fields, file and limits."}, 422
+    )
+
+
+@app.exception_handler(sqlite3.Error)
+@app.exception_handler(ChromaError)
+async def storage(request, e):
+    return JSONResponse({"detail": "Storage unavailable. Check disk or retry."}, 503)
 
 
 @app.get("/api/health")

@@ -130,7 +130,31 @@ async def generate(p: Preferences, instruction: str, data: str, schema: type[T])
             {"role": "system", "content": prompt},
             {"role": "user", "content": data},
         ]
-        raw = "".join([part async for part in stream_text(p, messages, True)])
+        if p.provider == "local":
+            payload = {
+                "model": p.model,
+                "messages": messages,
+                "stream": False,
+                "format": schema.model_json_schema(),
+                "options": {"temperature": 0, "num_predict": 950},
+            }
+            if p.model.split(":")[0] == "qwen3":
+                payload["think"] = False
+                messages[-1]["content"] += "\n/no_think"
+            try:
+                async with (
+                    gate,
+                    httpx.AsyncClient(timeout=settings.timeout, trust_env=False) as api,
+                ):
+                    r = await api.post(
+                        settings.local_url.removesuffix("/v1") + "/api/chat",
+                        json=payload,
+                    )
+                    raw = r.raise_for_status().json()["message"]["content"]
+            except (httpx.HTTPError, KeyError, ValueError) as e:
+                raise provider_error(e) from e
+        else:
+            raw = "".join([part async for part in stream_text(p, messages, True)])
         try:
             return schema.model_validate_json(raw)
         except ValidationError:

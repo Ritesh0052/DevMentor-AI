@@ -30,3 +30,8 @@ Next — Connect allowlisted MCP.
 backend/server.py and bridge.py with test_bridge.py. 22 pytest tests passed including real stdio discovery and text_metrics. Streamable HTTP NOT_RUN. RAG follow-up 23 passed, first live structured SDK timeout, native schema succeeded but selected unrelated evidence. Revised ranking under evaluation.
 
 Next — Wire APIs and validate revised evaluation.
+
+## Phase 7 IMPLEMENTED (prior commit 265520b)
+backend/api.py main.py and tests/test_api.py. 24 pytest passed incl mocked streaming and origin check. Ruff passed after logging fix. Local native structured generation changed in llm.py. Revised evidence ranking still IN_PROGRESS.
+
+Next — Implement React UI.
