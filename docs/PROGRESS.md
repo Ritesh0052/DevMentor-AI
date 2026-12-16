@@ -20,3 +20,8 @@ Next — Index synthetic documents.
 backend/rag.py and test_rag.py. Ruff and pytest 14 passed including real vector storage with fixture embeddings, file formats, invalid citations, lower-ranked evidence, unsupported multiplier and isolation. scripts.evaluate live indexing 3.672s. Answer quality IN_PROGRESS.
 
 Next — Finish live evaluation and integrate tools.
+
+## Phase 5 IMPLEMENTED (prior commit fd607a1)
+backend/agent.py and test_agent.py. Ruff and pytest PASSED 21. Streamed parallel calls and chaining mocked. Calculator negative cases passed. External services NOT_RUN.
+
+Next — Connect allowlisted MCP.
