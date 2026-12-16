@@ -45,3 +45,8 @@ Next — Resume extraction and interviews.
 interview.py, Studio.tsx and test_interview.py. 26 pytest passed, 2 targeted rerun passed after section fallback. npm.cmd test 1 and build passed. python -X utf8 -m scripts.studio live passed, one question, off-topic answer scored zero, reloaded report matched. Initial model omitted education and repeated a word in feedback. Review profiles manually.
 
 Next — Integrate GitHub and code pages.
+
+## Phase 10 IMPLEMENTED (prior commit cee560d)
+github.py, server.py, workbench.py and Workbench.tsx. python -m pytest backend/tests/test_github.py -q passed 6. python -m scripts.github_live fetched public tree and README at 7fd1a60 via stdio. AI file interpretations NOT_RUN. Frontend test and build passed.
+
+Next — Aggregate interview history.

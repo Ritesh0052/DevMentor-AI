@@ -23,6 +23,8 @@ import {
 } from "lucide-react";
 import { api, date, type Item, type Ready, type Prefs } from "./api";
 import { Context, useApp, useData } from "./common";
+import { Repository, Code } from "./Workbench";
+import { CodeXml, GitBranch } from "lucide-react";
 import { Studio } from "./Studio";
 import { GraduationCap } from "lucide-react";
 import { Chat, LibraryPage } from "./Chat";
@@ -43,6 +45,18 @@ const pages = [
 		GraduationCap,
 		"Interview studio",
 		"Practice with personalized questions.",
+	],
+	[
+		"/repo",
+		GitBranch,
+		"GitHub analyzer",
+		"Read public files at a specific commit.",
+	],
+	[
+		"/code",
+		CodeXml,
+		"Coding assistant",
+		"Explain code and explore alternatives.",
 	],
 	["/tools", Blocks, "Integrations", "Manage trusted tools and MCP servers."],
 	["/settings", Settings, "Settings", "Models and preferences"],
@@ -396,6 +410,8 @@ function App() {
 							<Route path="/library" element={<LibraryPage />} />
 							<Route path="/settings" element={<SettingsPage />} />
 							<Route path="/studio" element={<Studio />} />
+							<Route path="/repo" element={<Repository />} />
+							<Route path="/code" element={<Code />} />
 							<Route path="/tools" element={<Tools />} />
 						</Routes>
 					</div>

@@ -17,5 +17,13 @@ def text_metrics(text: str) -> dict:
     }
 
 
+@server.tool()
+async def github(url: str, path: str = "", commit: str = "") -> dict:
+    """Read public GitHub metadata or one supported text file at a commit."""
+    from .github import repository
+
+    return await repository(url, path, commit)
+
+
 if __name__ == "__main__":
     server.run(transport="stdio")
