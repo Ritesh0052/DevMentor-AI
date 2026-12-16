@@ -10,3 +10,8 @@ Next — Verify provider stream.
 backend/llm.py and tests/test_llm.py. Ruff and pytest 4 passed. python -m scripts.live PASSED local SDK arithmetic fast 9.42s and deep 6.27s, one character each. Direct effort none leaked thinking so keep parser active and request /no_think. Hosted NOT_RUN.
 
 Next — Implement SQLite persistence.
+
+## Phase 3 IMPLEMENTED (prior commit 63e4d87)
+backend/store.py plus test_store.py. Ruff and pytest 5 passed. SQLite WAL, scoped JSON records, atomic turn transcripts and optimistic concurrency.
+
+Next — Index synthetic documents.
