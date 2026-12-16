@@ -23,6 +23,8 @@ import {
 } from "lucide-react";
 import { api, date, type Item, type Ready, type Prefs } from "./api";
 import { Context, useApp, useData } from "./common";
+import { Studio } from "./Studio";
+import { GraduationCap } from "lucide-react";
 import { Chat, LibraryPage } from "./Chat";
 import "highlight.js/styles/github-dark.css";
 import "./style.css";
@@ -36,6 +38,12 @@ const pages = [
 		"Ask a question or work through a problem.",
 	],
 	["/library", BookOpen, "Knowledge base", "Find answers in your documents."],
+	[
+		"/studio",
+		GraduationCap,
+		"Interview studio",
+		"Practice with personalized questions.",
+	],
 	["/tools", Blocks, "Integrations", "Manage trusted tools and MCP servers."],
 	["/settings", Settings, "Settings", "Models and preferences"],
 ] as const;
@@ -387,6 +395,7 @@ function App() {
 							<Route path="/chat" element={<Chat />} />
 							<Route path="/library" element={<LibraryPage />} />
 							<Route path="/settings" element={<SettingsPage />} />
+							<Route path="/studio" element={<Studio />} />
 							<Route path="/tools" element={<Tools />} />
 						</Routes>
 					</div>

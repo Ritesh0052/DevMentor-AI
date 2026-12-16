@@ -40,3 +40,8 @@ Next — Implement React UI.
 frontend/src and Vite config. npm.cmd run lint initially failed 5 rules, now passes with warnings. npm.cmd test passed 1, npm.cmd run build passed with size warning. Live RAG 9/9 after tie-break and schema changes, see RAG_EVALUATION.
 
 Next — Resume extraction and interviews.
+
+## Phase 9 IMPLEMENTED (prior commit 4345eb1)
+interview.py, Studio.tsx and test_interview.py. 26 pytest passed, 2 targeted rerun passed after section fallback. npm.cmd test 1 and build passed. python -X utf8 -m scripts.studio live passed, one question, off-topic answer scored zero, reloaded report matched. Initial model omitted education and repeated a word in feedback. Review profiles manually.
+
+Next — Integrate GitHub and code pages.

@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import api, store
+from . import api, interview, store
 from .config import settings
 from .llm import Problem
 
@@ -24,6 +24,7 @@ app.add_middleware(
     TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"]
 )
 app.include_router(api.router)
+app.include_router(interview.router)
 
 
 @app.middleware("http")
