@@ -5,3 +5,8 @@ Clean main, no commits. Verified Git, npm, Node, Ollama models and 64-bit Python
 pip install --dry-run and pip check PASSED. First pytest during installation had two missing imports. After installation python -m pytest backend -q passed 4/4 including health and Chroma NumPy round trip. Ruff passed. npm.cmd install found 0 vulnerabilities. See backend/config.py and .env.example.
 
 Next — Verify provider stream.
+
+## Phase 2 IMPLEMENTED (prior commit 06b4121)
+backend/llm.py and tests/test_llm.py. Ruff and pytest 4 passed. python -m scripts.live PASSED local SDK arithmetic fast 9.42s and deep 6.27s, one character each. Direct effort none leaked thinking so keep parser active and request /no_think. Hosted NOT_RUN.
+
+Next — Implement SQLite persistence.
