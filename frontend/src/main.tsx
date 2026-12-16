@@ -25,12 +25,15 @@ import { api, date, type Item, type Ready, type Prefs } from "./api";
 import { Context, useApp, useData } from "./common";
 import { Repository, Code } from "./Workbench";
 import { CodeXml, GitBranch } from "lucide-react";
+import { lazy, Suspense } from "react";
+import { ChartNoAxesCombined } from "lucide-react";
 import { Studio } from "./Studio";
 import { GraduationCap } from "lucide-react";
 import { Chat, LibraryPage } from "./Chat";
 import "highlight.js/styles/github-dark.css";
 import "./style.css";
 
+const Performance = lazy(() => import("./Performance"));
 const pages = [
 	["/", LayoutDashboard, "Overview", "Your workspace"],
 	[
@@ -57,6 +60,12 @@ const pages = [
 		CodeXml,
 		"Coding assistant",
 		"Explain code and explore alternatives.",
+	],
+	[
+		"/performance",
+		ChartNoAxesCombined,
+		"Performance",
+		"Track progress and plan your study.",
 	],
 	["/tools", Blocks, "Integrations", "Manage trusted tools and MCP servers."],
 	["/settings", Settings, "Settings", "Models and preferences"],
@@ -412,6 +421,14 @@ function App() {
 							<Route path="/studio" element={<Studio />} />
 							<Route path="/repo" element={<Repository />} />
 							<Route path="/code" element={<Code />} />
+							<Route
+								path="/performance"
+								element={
+									<Suspense fallback="Loading…">
+										<Performance />
+									</Suspense>
+								}
+							/>
 							<Route path="/tools" element={<Tools />} />
 						</Routes>
 					</div>

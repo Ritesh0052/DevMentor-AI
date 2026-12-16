@@ -50,3 +50,8 @@ Next — Integrate GitHub and code pages.
 github.py, server.py, workbench.py and Workbench.tsx. python -m pytest backend/tests/test_github.py -q passed 6. python -m scripts.github_live fetched public tree and README at 7fd1a60 via stdio. AI file interpretations NOT_RUN. Frontend test and build passed.
 
 Next — Aggregate interview history.
+
+## Phase 11 IMPLEMENTED (prior commit 6cb23de)
+interview.py performance endpoint and lazy Performance.tsx. pytest backend/tests/test_interview.py 2 passed incl trend and missed topic. npm test 1 passed, lint warnings only, build passed.
+
+Next — Test local account isolation.

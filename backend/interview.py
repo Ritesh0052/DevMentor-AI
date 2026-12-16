@@ -282,3 +282,30 @@ def results(owner: Owner, uid: str):
     if "report" not in item["body"]:
         raise Problem("Finish first.")
     return item["body"]["report"]
+
+
+@router.get("/performance")
+def performance(owner: Owner):
+    sessions = store.listing(owner, "interview")
+    completed = [s for s in reversed(sessions) if s["body"]["status"] == "complete"]
+    rounds = [q for s in completed for q in s["body"]["rounds"]]
+    misses = {}
+    for q in rounds:
+        if q["score"] < 60:
+            misses[q["topic"]] = misses.get(q["topic"], 0) + 1
+    trend = [
+        {
+            "id": s["id"],
+            "updated": s["updated"],
+            "score": s["body"]["report"]["overall"],
+        }
+        for s in completed
+        if s["body"]["rounds"]
+    ]
+    return {
+        **report(rounds),
+        "completed": len(completed),
+        "unfinished": len(sessions) - len(completed),
+        "trend": trend,
+        "misses": misses,
+    }

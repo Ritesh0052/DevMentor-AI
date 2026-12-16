@@ -59,3 +59,6 @@ def test_studio(local, monkeypatch):
                 )
         assert item["body"]["report"]["overall"] == 50
         assert c.get(url + "/report").json()["topics"]["DB"] == 50
+        stats = c.get("/api/performance").json()
+        assert stats["misses"] == {"DB": 1}
+        assert stats["trend"][0]["score"] == 50 and stats["completed"] == 1
