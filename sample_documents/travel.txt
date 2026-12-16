@@ -1,0 +1,5 @@
+DevCore Technologies (synthetic handbook)
+
+Hotel reimbursement is INR 3,500 per night.
+Food reimbursement is INR 800 per day.
+Personal vehicle reimbursement is INR 10 per kilometer.

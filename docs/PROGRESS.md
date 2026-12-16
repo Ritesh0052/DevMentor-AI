@@ -15,3 +15,8 @@ Next — Implement SQLite persistence.
 backend/store.py plus test_store.py. Ruff and pytest 5 passed. SQLite WAL, scoped JSON records, atomic turn transcripts and optimistic concurrency.
 
 Next — Index synthetic documents.
+
+## Phase 4 IMPLEMENTED (prior commit fa655ee)
+backend/rag.py and test_rag.py. Ruff and pytest 14 passed including real vector storage with fixture embeddings, file formats, invalid citations, lower-ranked evidence, unsupported multiplier and isolation. scripts.evaluate live indexing 3.672s. Answer quality IN_PROGRESS.
+
+Next — Finish live evaluation and integrate tools.
