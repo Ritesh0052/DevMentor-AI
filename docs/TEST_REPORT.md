@@ -43,3 +43,11 @@ The Windows PowerShell parser reported zero syntax problems for scripts/setup.ps
 
 scripts.evaluate now checks all labels and excerpt membership and returns nonzero on a failed case. Its exit-code addition was linted after the live run. Reported results are based on the observed outputs and manual review.
 - Phase 14 — README, CONTRIBUTING, proposed LICENSE, Docker, CI and scripts prepared. Fresh Windows environment and static root passed. Running app /api/ready identified both installed models and ready=true. Docker BLOCKED, CI NOT_RUN. scripts.tools_live calculator event, correct product and done observed.
+
+## Final regression and release assessment
+
+After 04ba054 the optional python -m scripts.tools_live run observed a calculator event and product 3927, then an HTTP 503 timeout on the local complexity question. Public README retrieval and analysis succeeded with a validated line 1 reference. The combined script failed its coding assertion. Local Fast coding now uses native schema output, with SDK chat retained for Deep and hosted requests. After restarting Uvicorn, an independent HTTP POST /api/code with the identical Python sum task returned exactly O(n). The combined live script has not been rerun end-to-end since the change.
+
+Final python -m pytest backend --cov=backend -q --tb=short PASSED 47/47 in 16.31s, no skipped or failed tests. 85% coverage with 1,138 statements and 172 missed. Ruff check and format --check backend scripts PASSED 32 files. The running server returned ready=true with both configured models. The three Edge scenarios all passed across separate runs. A single uninterrupted green run of the expanded suite remains unverified.
+
+**Local development evaluation is supported. Full release readiness is withheld.** Resolve or assess open advisories, evaluate unseen document sets, test transport and provider variants and verify packaging on target platforms. The repository is local only. Confirm license ownership and dependency distribution terms before publishing.

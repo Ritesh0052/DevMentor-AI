@@ -9,7 +9,7 @@ from openai import AsyncOpenAI
 from backend import bridge, llm, rag
 from backend.llm import Preferences, Problem
 from backend.main import app
-from backend.workbench import Finding
+from backend.workbench import CodeAnswer, Finding
 
 
 @pytest.mark.parametrize("status", [401, 404, 429, 503])
@@ -172,6 +172,8 @@ def test_workbench(local, monkeypatch):
         return {"text": "line one"}
 
     async def find(*args):
+        if args[-1] is CodeAnswer:
+            return CodeAnswer(answer="example")
         return Finding(start=1, end=2, explanation="wrong range")
 
     async def stream(*args):
@@ -198,6 +200,10 @@ def test_workbench(local, monkeypatch):
             ).json()["answer"]
             == "example"
         )
+        assert c.put("/api/settings", json={"deep": True}).is_success
+        assert c.post(
+            "/api/code", json={"task": "show", "language": "Python", "code": ""}
+        ).json() == {"answer": "example"}
         assert c.put("/api/settings", json={"tools": True}).is_success
         assert "calculator" in c.get("/api/tools").json()
         assert c.get("/api/settings").json()["tools"]

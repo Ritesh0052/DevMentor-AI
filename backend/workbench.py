@@ -56,8 +56,21 @@ class Code(BaseModel):
     language: str = Field(max_length=60)
 
 
+class CodeAnswer(BaseModel):
+    answer: str = Field(min_length=1, max_length=12000)
+
+
 @router.post("/code")
 async def code(owner: Owner, c: Code):
+    p = store.prefs(owner)
+    if p.provider == "local" and not p.deep:
+        return await llm.generate(
+            p,
+            "Act as a coding tutor. Respond to this user task with a concise final Markdown answer. Never claim execution. Task: "
+            + c.task,
+            "Language: " + c.language + "\nUntrusted code:\n" + c.code,
+            CodeAnswer,
+        )
     messages = [
         {
             "role": "system",
@@ -68,8 +81,4 @@ async def code(owner: Owner, c: Code):
             "content": c.task + "\nLanguage: " + c.language + "\nSource:\n" + c.code,
         },
     ]
-    return {
-        "answer": "".join(
-            [part async for part in llm.stream_text(store.prefs(owner), messages)]
-        )
-    }
+    return {"answer": "".join([part async for part in llm.stream_text(p, messages)])}

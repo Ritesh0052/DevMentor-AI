@@ -76,3 +76,7 @@ A clean Windows source copy passed installation, build and 45/45 snapshot tests.
 README, CONTRIBUTING, proposed LICENSE, Docker, CI and scripts prepared. Fresh Windows environment and static root passed. Running app /api/ready identified both installed models and ready=true. Docker BLOCKED, CI NOT_RUN. scripts.tools_live calculator event, correct product and done observed.
 
 Next — Review final tool results, Git status and unresolved release conditions.
+
+## Current checkpoint · after 04ba054
+Phase 13–14 IN_PROGRESS. Final local coding fix, smoke script and documentation are the last changes. See TEST_REPORT and FEATURE_MATRIX for precise boundaries. Final independent tests passed 47/47 with 85% coverage. Working app served on loopback 8000 with ready=true during handoff. No user files or global prerequisites were replaced. No remote changes.
+Next task — check git log -1 and status, rerun the combined optional scripts.tools_live and full LIVE_OLLAMA browser suite without concurrent setup tasks, then triage unresolved ChromaDB and orjson advisories before wider distribution. Docker testing remains BLOCKED on this host.
