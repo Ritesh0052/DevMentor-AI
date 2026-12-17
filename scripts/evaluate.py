@@ -36,14 +36,16 @@ async def run():
     for q, label in cases:
         t = time.monotonic()
         hits = await rag.search("local", ids, q, p)
+        assert hits
         elapsed = time.monotonic() - t
-        answer, refs = await rag.grounded("local", ids, q, p)
+        observed = []
+        answer, refs = await rag.grounded("local", ids, q, p, retrieved=observed)
         valid = all(
             any(
                 r["doc"] == h["doc"]
                 and r["chunk"] == h["chunk"]
                 and r["text"] in h["text"]
-                for h in hits
+                for h in observed
             )
             for r in refs
         )

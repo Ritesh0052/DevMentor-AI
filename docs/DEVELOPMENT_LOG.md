@@ -20,3 +20,7 @@ Initial inspection found an empty Git repository. Sandbox blocked py launcher an
 - Follow-up from de08678. Reproduced audit findings and traced Chroma Python HTTP code paths. Forced embedded storage, added orjson and isolation tests, fixed failed index reservation cleanup, surfaced owner-scoped batch progress and search. Verified stdio, loopback HTTP and public weather separately. See TEST_REPORT for outcomes.
 
 - Recovered modifications on 3b13806. Read prior result logs and rechecked working tree. The interruption came between frontend build completion and five-case browser verification. Preserved the locally generated changes. Added a separate test backend port, scoped MCP status, immutable public file cache, verified line references for up to three files, and transactional resume detachment. No remote operations.
+
+17 December · Recovered 0898f63, rechecked pip-audit, package index and npm audit. All seven existing live scripts passed in sequence including the previously failing Fast tool case. Preserve the 180 s limit.
+
+17 December · Added dependent live calculator and three synthetic North Pier files. Observed premature finalization, three false abstentions and one unreported conflict. Separated user and tool inputs and validated reconstructed chunks, numeric conflicts and rate quantities. Both tool checks, the 10 new questions and all nine prior cases passed on rerun. Added repository revision reset and scoped question history.

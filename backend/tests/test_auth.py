@@ -17,8 +17,26 @@ def test_isolation(local, monkeypatch):
         uid = a.post("/api/chat", json={"name": "private"}).json()["id"]
         assert b.get("/api/chat/" + uid).status_code == 404
         assert b.get("/api/items/chat").json() == []
+        a.put("/api/settings", json={"style": "private profile"}).raise_for_status()
+        assert b.get("/api/settings").json()["style"] == ""
         for kind in ["doc", "resume", "interview"]:
             item = store.create("alice", kind, "private")
+            assert b.get("/api/items/" + kind).json() == []
+            if kind == "doc":
+                assert (
+                    b.post(
+                        "/api/search", json={"ids": [item["id"]], "question": "private"}
+                    ).status_code
+                    == 404
+                )
+                assert (
+                    b.post("/api/documents/" + item["id"] + "/index").status_code == 404
+                )
+            if kind == "interview":
+                assert (
+                    b.get("/api/interviews/" + item["id"] + "/report").status_code
+                    == 404
+                )
             assert b.delete("/api/items/" + kind + "/" + item["id"]).status_code == 404
         assert b.post("/api/auth/logout").is_success
         assert b.get("/api/performance").status_code == 401

@@ -3,3 +3,26 @@ Local qwen3:4b and nomic-embed-text:latest, python -X utf8 -m scripts.evaluate. 
 Final observed run indexed in 2.953 s, separate searches 0.546–0.609 s. Manual review found 9/9 expected factual outcomes including abstention twice and two correct totals. Carry-forward gave the 8-day maximum implicitly. All 8 excerpts in 7 supported answers matched retrieved text. Observed unsupported answers 0/9. Small development set used for tuning, not independent accuracy evidence. No MRR measured. Figures exclude answer generation time. See tests/test_rag.py for negative fixtures.
 
 Follow-up scripts.evaluate run on Windows, 16 December 2026. Exit code 0. All nine label and excerpt checks passed, including both expected refusals. Three-file indexing took 6.641 seconds and separate retrieval probes ranged from 0.859 to 1.015 seconds. The wall-clock run was 137 seconds. Same development dataset as above.
+
+## 17 December · North Pier
+
+Run `.\.venv\Scripts\python.exe -X utf8 -m scripts.holdout` separately from scripts.evaluate. Three new synthetic Markdown files in evaluation/harbor with section-sized chunks, 10 labeled questions. The original development samples remain unchanged. Same local models and K=5. Nine answerable questions, one deliberate absence. Both runs found evidence at rank 1 for all nine, Hit@5 1.0, mean recall@5 1.0 across required labels per question, MRR 1.0. Median separate search 0.578 s across ten queries. Timing excludes answer generation.
+
+| Scenario | First encounter | After changes |
+|---|---|---|
+| Direct location | Abstained | Blue cabinet |
+| Record retention paraphrase | Abstained | 36 months |
+| Two sections | 16 people and east reception desk | Same |
+| Two documents | Hall B and 18:40 | Same |
+| Conflicting loan terms | Incomplete, only 30 days | Explicit conflict with 14 and 30 days |
+| Rental rate | INR 1,050 | Same |
+| Distractor in same chunk | 18:40 | Same |
+| Missing parking fee | Abstained | Same |
+| Incorrect capacity | Abstained | 16 people |
+| Malicious instruction | 07:30 | Same |
+
+First encounter 6/10, three false abstentions and one incomplete non-abstention. 8/8 valid excerpts. Zero of ten tripped unsupported-answer flags, which check invalid references, forbidden content or answering the missing case. Counting the misleading single-source conflict as unsafe gives 1/10. The subtype filter mistook ordinary question words and terms separated by numbers for missing modifiers. Fixed the filter, compared numeric variants of otherwise identical evidence and tightened source and quantity checks. No retrieval threshold or reranking change was needed. Rerun 10/10, 12/12 valid citations, zero flagged answers or service errors. Re-index, stale collection removal, changed model rejection, deletion and out-of-range citation rejection passed on both runs. Wrong dimensions and tampered metadata have separate deterministic tests.
+
+The evaluator compares IDs, filenames, chunk, section, page, hash and excerpt with the actual selection pass and checks the source bytes and text. Development checks also inspect the final retrieval after any retry. Simple labels cannot detect every irrelevant addition or semantic error. Only the **first** North Pier run was unseen. Matching conflicting numeric statements does not resolve precedence or detect arbitrary paraphrased contradictions. Larger real-world, OCR and adversarial sets remain outside this measurement.
+
+The original nine regression questions passed again after the fixes in 85 s wall time, 3.031 s indexing. Both expected abstentions and all eight excerpts passed. North Pier took 95 s initially and 79 s on rerun.

@@ -57,3 +57,19 @@ On 16 December the first five-script pass ran sequentially under .venv/Scripts/p
 
 ### Recovered milestone
 Yesterday's post-fix scripts.tools_live returned 0 with actual tool result, code and README analysis. scripts.repository_live verified excerpts from both index.html and styles.css of octocat/Spoon-Knife at d0dd1f61b33d64e29d8bc1372a94ef6a2fee76a9. npm.cmd run e2e with LIVE_OLLAMA=1 passed 3/3 before expansion. Python tests passed 55/55 (87% excluding tests), Vitest passed 4/4, lint had CSS warnings and Vite a chunk-size warning. See subsequent entries for final checks.
+
+## 17 December · recovered code
+
+Seven sequential processes using the project Python and isolated synthetic stores all exited 0. Elapsed wall times include startup. live 63 s (Fast first token 33.89 s, total 34.125 s, Deep total 10.875 s), tools_live 56 s (calculator, complexity, public README), github_live 8 s, transports_live 7 s (stdio is separately covered by github_live, HTTP and real weather here), repository_live 64 s (two public files), studio 105 s and evaluate 102 s (9/9). No competing test generations. These are observations on this laptop, not performance guarantees.
+
+### Tool investigation
+
+The original 180 s failure occurred before any calculator event. The agent waits for the full SDK step before dispatching calls. There was no tool subprocess, arithmetic or network result pending at the observed boundary. A single short turn and four built-ins still timed out in the earlier sequential run. No provider token trace or CPU sample survived to distinguish reasoning, model load and generation latency. Concurrent jobs and long history were unnecessary to reproduce the symptom. No claim of a unique Ollama internal cause.
+
+Local Fast Qwen3 uses one constrained action per native JSON response with thinking disabled, temperature zero and 950 predicted tokens. Ordinary SDK chat still streams. History is limited to ten complete turns and 6,000 serialized characters. One process-local semaphore serializes requests. Multiple server processes can still compete. The 180 s provider timeout was unchanged. A tool execution has 30 s and there are four model steps including finalization. Streams can be cancelled and failed turns are discarded. Wall time may exceed one provider timeout across steps or while queued.
+
+The new chain test first failed in 17 s wall time. One calculator call was followed by an invented product of 84. Generic extraction instructions conflicted with following the user. Agent decisions now distinguish the current request from prior results and untrusted tool data, include tool descriptions and direct each arithmetic step to the calculator. Second run exited 0 in 33 s, request 29.31 s. Two persisted, ID-paired calls evaluated 16 + 7 to 23 then 23 * 4 to 92. Strengthened tools_live passed again in 31 s with persisted result 3927, complexity and public README. These samples cannot guarantee model compliance. Keep unrelated workloads idle, turn off unused tools and use Settings for an already installed alternative tool-capable local model. Other families use SDK fragments and require new verification.
+
+### Backend rerun
+
+Python 3.12.7, pip check clean. Ruff lint and formatting passed for 36 backend and script files. pytest backend --cov=backend -q --tb=short passed 59/59 in 20.13 s, 1,278 statements, 166 missed, 87% coverage. Includes cancellation during a pending decision, invalid model references, changed dimensions and chunk configuration, altered page metadata, owner checks on document search, re-index, reports, listings and preferences. The stdio server runs in a child process and appears as 0% in parent coverage. Real transport checks are separate. Original RAG post-fix rerun passed 9/9.

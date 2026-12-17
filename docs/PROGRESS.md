@@ -88,3 +88,9 @@ Embedded storage and agent changes passed 20 targeted tests. Fast and Deep live 
 
 ## 17 December recovery · phases 13–14 IN_PROGRESS
 Recovered the pending agent, MCP, repository, database, UI, test and script changes on 3b13806. Previous verification finished 55/55 pytest, 87% coverage, 4/4 Vitest and production build. The earlier combined 3-scenario browser run passed before the last two tests were added. Live calculator, coding and README checks passed after Fast-mode changes. Live two-file review and HTTP transport smoke checks passed. Today the seven-script sequential rerun is in progress. Next add chained live decisions, independent document evaluation, run all five browser cases, verify final Windows copy and record release boundaries.
+
+All seven existing scripts returned 0 sequentially on 17 December. Original RAG 9/9. Audit still open. Next verify the new dependent-call test, unseen data and combined browser suite.
+
+Chain corrected after a single-call wrong answer. Both live tool scripts passed. New independent set 6/10 initially, then 10/10 with 12/12 valid excerpts. See RAG_EVALUATION. Next confirm original regression rerun, browser, full checks and clean copy.
+
+Backend milestone · 59/59, coverage 87%, Ruff and pip check passed. Original nine passed again. First expanded browser run exposed a controlled checkbox race. Next finish the UI fixes, repeat the combined suite and verify a fresh archive.

@@ -133,3 +133,30 @@ def test_repeat_prevented(local, monkeypatch):
 
     with pytest.raises(Problem, match="Repeated"):
         asyncio.run(run())
+
+
+def test_cancel_during_decision(monkeypatch, local):
+    started = asyncio.Event()
+    trace = []
+
+    async def choose(*args):
+        started.set()
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(agent.llm, "generate", choose)
+
+    async def run():
+        messages = [
+            {"role": "system", "content": "guide"},
+            {"role": "user", "content": "time"},
+        ]
+        task = asyncio.create_task(
+            anext(agent.run(local, Preferences(tools=True), messages, trace))
+        )
+        await asyncio.wait_for(started.wait(), 2)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(run())
+    assert not trace

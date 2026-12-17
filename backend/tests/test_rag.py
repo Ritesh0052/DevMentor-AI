@@ -122,3 +122,72 @@ def test_failed_index_rollback(local, monkeypatch):
     assert not rag.progress(local)
     assert not store.listing(local, "doc")
     assert not rag.vectors(store.settings.data).list_collections()
+
+
+def test_numeric_conflict_and_units():
+    facts = [
+        {"text": "Deposit is USD 60 per night."},
+        {"text": "Deposit is USD 90 per night."},
+    ]
+    answer, refs = rag.validated(
+        "Calculate deposit for two nights", facts, rag.Evidence(lines=[2])
+    )
+    assert "Conflicting" in answer and len(refs) == 2 and "180" not in answer
+    for qty in ("-5 nights", "1.5 nights", "five weeks", "0 nights"):
+        assert not rag.validated(
+            "Calculate deposit for " + qty,
+            facts[:1],
+            rag.Evidence(lines=[1], multiplier=5),
+        )
+
+
+def test_bad_reference_never_replaced_by_word_match(monkeypatch):
+    async def lookup(*args):
+        return [{"text": "Return shipping takes four days."}]
+
+    async def select(*args):
+        return rag.Evidence(lines=[1, 999])
+
+    monkeypatch.setattr(rag, "search", lookup)
+    monkeypatch.setattr(rag.llm, "generate", select)
+    answer, refs = asyncio.run(
+        rag.grounded(
+            "local", ["id"], "How long does return shipping take?", Preferences()
+        )
+    )
+    assert "sufficient evidence" in answer and not refs
+
+
+def test_manifest_checks(local, monkeypatch):
+    async def embed(p, texts, query=False):
+        return [[1.0, 0.0] for _ in texts]
+
+    monkeypatch.setattr(rag, "embed", embed)
+    p = Preferences()
+    item = asyncio.run(
+        rag.upload(local, "source.md", b"# Current\nDoors open at noon.", p)
+    )
+    uid = item["id"]
+
+    def search():
+        return asyncio.run(rag.search(local, [uid], "time", p))
+
+    with monkeypatch.context() as m:
+        m.setattr(rag.settings, "chunk", 450)
+        with pytest.raises(Problem, match="configuration"):
+            search()
+
+    async def changed(*args):
+        return [[1.0, 0.0, 0.0]]
+
+    with monkeypatch.context() as m:
+        m.setattr(rag, "embed", changed)
+        with pytest.raises(Problem, match="dimensions"):
+            search()
+    collection = rag.vectors(rag.settings.data).get_collection(
+        item["body"]["collection"], embedding_function=None
+    )
+    collection.update(ids=["0"], metadatas=[{"page": 99}])
+    with pytest.raises(Problem, match="mismatch"):
+        search()
+    rag.remove(item["body"]["collection"])

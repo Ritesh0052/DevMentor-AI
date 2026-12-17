@@ -249,6 +249,9 @@ async def search(owner, ids, q, p):
         b = item["body"]
         if b["dimension"] != len(vector):
             raise Problem("Embedding dimensions changed. Re-index.")
+        if b["config"] != f"v1-{settings.chunk}-{settings.overlap}":
+            raise Problem("Chunking configuration changed. Re-index.")
+        expected = list(split(b["pages"]))
         try:
             col = vectors(settings.data).get_collection(
                 b["collection"], embedding_function=None
@@ -257,8 +260,22 @@ async def search(owner, ids, q, p):
         except ChromaError as e:
             raise Problem("Index unavailable. Re-index document.") from e
         for j, meta in enumerate(rows["metadatas"][0]):
-            if meta["doc"] != item["id"] or meta["hash"] != item["digest"]:
-                raise Problem("Index mismatch.")
+            chunk = rows["ids"][0][j]
+            if not chunk.isdecimal() or len(chunk) > 9 or int(chunk) >= len(expected):
+                raise Problem("Invalid chunk reference. Re-index.")
+            page, section, text = expected[int(chunk)]
+            if (
+                meta.get("doc") != item["id"]
+                or meta.get("hash") != item["digest"]
+                or meta.get("filename") != item["name"]
+                or meta.get("section") != section
+                or meta.get("page")
+                != (page if item["name"].lower().endswith(".pdf") else 0)
+                or meta.get("model") != p.embed
+                or meta.get("config") != b["config"]
+                or text != rows["documents"][0][j]
+            ):
+                raise Problem("Index mismatch. Re-index.")
             hits.append(
                 {
                     **meta,
@@ -278,10 +295,20 @@ class Selection(BaseModel):
 
 def relevant(q, lines, selection):
     # Reject a generic match for a different subtype of the same concept.
-    terms = re.findall(r"[a-z]+", q.lower())
+    terms = re.findall(r"[a-z]+|\d+", q.lower())
     vocab = set(re.findall(r"[a-z]+", " ".join(x["text"] for x in lines).lower()))
     common = {
         "how",
+        "where",
+        "when",
+        "why",
+        "are",
+        "keep",
+        "have",
+        "find",
+        "the",
+        "and",
+        "you",
         "many",
         "what",
         "get",
@@ -308,6 +335,7 @@ def relevant(q, lines, selection):
     for left, right in itertools.pairwise(terms):
         if (
             len(left) > 3
+            and left.isalpha()
             and not left.endswith("ing")
             and left not in common | vocab
             and right.rstrip("s") in vocab
@@ -361,10 +389,33 @@ def validated(q, lines, choice):
         return None
     refs = [lines[i - 1] for i in chosen]
     answer = "\n\n".join(x["text"] for x in refs)
+    # Flag otherwise identical claims with differing numeric values.
+    for ref in refs:
+        pattern = re.sub(r"\d+(?:[.,]\d+)*", "#", ref["text"].casefold())
+        if "#" not in pattern:
+            continue
+        conflicts = [
+            line
+            for line in lines
+            if line["text"].casefold() != ref["text"].casefold()
+            and re.sub(r"\d+(?:[.,]\d+)*", "#", line["text"].casefold()) == pattern
+        ]
+        if conflicts:
+            evidence = [ref, *conflicts]
+            return (
+                "Conflicting evidence. Check which source applies.\n\n"
+                + "\n\n".join(r["text"] for r in evidence),
+                evidence,
+            )
     rate = re.search(r"\bper\s+(\w+)", answer.lower())
-    if rate and re.search(r"calculate|total|how much", q, re.IGNORECASE):
+    if choice.multiplier > 1 and not rate:
+        return None
+    if rate and (
+        choice.multiplier > 1
+        or re.search(r"calculate|total|how much", q, re.IGNORECASE)
+    ):
         qty = re.search(
-            r"\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+"
+            r"(?<![.\d,+-])\b(\d{1,7}|one|two|three|four|five|six|seven|eight|nine|ten)\s+"
             + re.escape(rate[1])
             + r"s?\b",
             q.lower(),
@@ -411,7 +462,9 @@ def validated(q, lines, choice):
             )
         )
         allowed = {numbers.get(t, t) for t in re.findall(r"\w+", q.lower())}
-        rates = re.findall(r"([A-Z]{3}|[$€£])\s*([\d,]+)\s*(?:per|/)", answer)
+        rates = re.findall(
+            r"([A-Z]{3}|[$€£])\s*(\d{1,12}|\d{1,3}(?:,\d{3}){1,3})\s*(?:per|/)", answer
+        )
         if len(rates) != 1 or str(choice.multiplier) not in map(str, allowed):
             return None
         unit, amount = rates[0]
@@ -420,9 +473,11 @@ def validated(q, lines, choice):
     return answer, refs
 
 
-async def grounded(owner, ids, q, p):
+async def grounded(owner, ids, q, p, *, retrieved=None):
     hits = await search(owner, ids, q, p)
     for attempt in range(2):
+        if retrieved is not None:
+            retrieved[:] = hits
         lines = [
             {**h, "text": s}
             for h in hits
@@ -441,6 +496,8 @@ async def grounded(owner, ids, q, p):
             f"Question: {q}\nEvidence:\n{data}",
             Evidence,
         )
+        if any(i < 1 or i > len(lines) for i in choice.lines):
+            break
         a, b = (choice.lines + [0, 0])[:2]
         choice = Selection(
             best_line_or_zero=a, second_line_or_zero=b, multiplier=choice.multiplier

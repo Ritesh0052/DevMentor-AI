@@ -29,3 +29,20 @@ A second pip-audit scan and pip index versions check reproduced the same eight I
 | [4404](https://osv.dev/vulnerability/PYSEC-2026-4404), [4406](https://osv.dev/vulnerability/PYSEC-2026-4406) | orjson encoder buffer safety. The local dependency tree includes orjson through ChromaDB. Inspected Python calls are in its HTTP client/server code. Do not switch storage to a remote client or select ORJSONResponse without reassessment. |
 
 test_embedded_only in backend/tests/test_rag.py exercises indexing, query and deletion with both public orjson conversion functions set to fail, checks the Chroma implementation even with a conflicting environment setting, and denies another owner before embedding. This verifies the exercised path only. Review future versions against the advisory records, run pip's resolver and repeat isolation and persistence checks before upgrading. Keep data directories private to the OS user.
+
+## 17 December release check
+
+The fresh Windows venv audit (`python -m pip_audit --local -f json`) still exits 1. Nine rows, eight unique IDs, all fix_versions arrays empty. The package index returned ChromaDB 1.5.9 and orjson 3.13.0 as the latest stable releases. No supported patched upgrade was identified for **any** row. npm audit found zero issues. No exclusions or dependency downgrades.
+
+| PYSEC-2026 ID | Installed | Personal loopback use | Authenticated use and residual risk |
+|---|---|---|---|
+| 311 (twice) | chromadb 1.5.9 | Server collection creation absent | No client model configuration. Exposing a Chroma server could enable unauthenticated code execution. |
+| 3814 | chromadb 1.5.9 | No server collection update | No update permission offered. A server accepting model overrides could execute remote code. |
+| 3813 | chromadb 1.5.9 | No server tenants | Owner lookup precedes collection access. Server tenant checks would be unsafe. |
+| 3815 | chromadb 1.5.9 | SimpleRBAC disabled | No reliance on its resource permissions. Switching to it risks cross-tenant access. |
+| 4403 | orjson 3.13.0 | No loads key cache in app JSON parsing | No authorization based on its decoded keys. Future use risks field confusion across requests. |
+| 4404 | orjson 3.13.0 | No compact sequence encoding via dumps observed | Untrusted sequences could cause memory corruption or data disclosure if enabled. |
+| 4405 | orjson 3.13.0 | No released memoryview passed to loads | No such request path identified. Unsafe views could leak other users' data. |
+| 4406 | orjson 3.13.0 | Nested arrays avoid this encoder on tested paths | Shared processes amplify the consequences of heap corruption if this serializer becomes reachable. |
+
+Advisory descriptions and upstream records are linked above. Shared deployments remain blocked pending dependency remediation and security review. Recheck the full environment after every provider, storage or serialization change.

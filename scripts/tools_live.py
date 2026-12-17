@@ -36,6 +36,12 @@ def run():
         )
         if '"error"' in r.text:
             print(r.text.split('"error"')[-1][:140])
+        if '"done"' in r.text:
+            turn = c.get("/api/chat/" + uid).json()[-1]
+            call, result = turn["trace"]
+            assert call["tool_calls"][0]["function"]["name"] == "calculator"
+            assert result["tool_call_id"] == call["tool_calls"][0]["id"]
+            assert result["content"] == "3927" and "3927" in turn["answer"]
         code = c.post(
             "/api/code",
             json={
