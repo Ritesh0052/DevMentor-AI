@@ -12,6 +12,7 @@ export interface Prefs {
 	theme: "light" | "dark";
 }
 export interface Ready {
+	upload_bytes: number;
 	models: string[];
 	ready: boolean;
 	auth: boolean;
@@ -26,9 +27,11 @@ export type Item<T = Record<string, unknown>> = {
 	id: string;
 	kind: string;
 	updated: number;
+	created: number;
 	body: T;
 };
 export type Source = {
+	source_id?: string;
 	filename: string;
 	section: string;
 	page: number;
@@ -36,6 +39,7 @@ export type Source = {
 	chunk: string;
 };
 export type Turn = {
+	workflow?: "ask" | "study" | "summary" | "compare";
 	finish_reason?: "stop" | "length";
 	completion_tokens?: number;
 	reasoning_tokens?: number;
@@ -48,6 +52,9 @@ export type Turn = {
 	deep: boolean;
 };
 export type Library = Item<{
+	size?: number;
+	page_count?: number;
+	state?: string;
 	model: string;
 	chunks: number;
 	dimension: number;
@@ -64,13 +71,15 @@ export async function request(
 		method,
 		signal:
 			signal ??
-			(path === "/chat" ||
-			path === "/settings" ||
-			path.startsWith("/chat/") ||
-			path.startsWith("/items/") ||
-			path === "/ready"
-				? AbortSignal.timeout(30000)
-				: undefined),
+			(path === "/documents" || path.startsWith("/documents/")
+				? AbortSignal.timeout(660000)
+				: path === "/chat" ||
+						path === "/settings" ||
+						path.startsWith("/chat/") ||
+						path.startsWith("/items/") ||
+						path === "/ready"
+					? AbortSignal.timeout(30000)
+					: undefined),
 		body: form ? data : JSON.stringify(data),
 		headers: form ? {} : { "Content-Type": "application/json" },
 	});

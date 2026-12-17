@@ -24,165 +24,18 @@ import {
 	Files,
 	X,
 } from "lucide-react";
-import {
-	api,
-	stream,
-	upload,
-	date,
-	type Turn,
-	type Item,
-	type Library,
-} from "./api";
-import { useApp, useData, Answer, CopyButton, Drop } from "./common";
+import { api, stream, type Turn, type Item, type Library } from "./api";
+import { useApp, useData, Answer, CopyButton } from "./common";
 
-export function LibraryPage() {
-	const [docs, refresh] = useData<Library[]>("/items/doc", []);
-	const [ids, set] = useState<string[]>([]),
-		[filter, search] = useState("");
-	const { run, busy, error } = useApp();
-	const [jobs, show] = useState<
-		{ id: string; name: string; done: number; total: number }[]
-	>([]);
-	const [query, change] = useState("");
-	const [matches, setMatches] = useState<import("./api").Source[]>([]);
-	useEffect(() => {
-		if (!busy) {
-			show([]);
-			return;
-		}
-		const timer = setInterval(
-			() => api<typeof jobs>("/documents/progress").then(show).catch(error),
-			1000,
-		);
-		return () => clearInterval(timer);
-	}, [busy, error]);
-	return (
-		<>
-			<h1>Document Intelligence</h1>
-			<p>Choose up to ten documents to ask questions with citations.</p>
-			<Drop
-				label={busy ? "Processing…" : "Drop a document or browse"}
-				onFile={(file) =>
-					run(async () => {
-						await upload("/documents", file);
-						refresh();
-					})
-				}
-			/>
-			{busy &&
-				jobs.map((j) => (
-					<label key={j.id}>
-						{j.name} · {j.done}/{j.total} chunks{" "}
-						<progress value={j.done} max={j.total || 1} />
-					</label>
-				))}
-			{ids.length > 0 && (
-				<>
-					<div className="row">
-						<input
-							placeholder="Search selected documents"
-							value={query}
-							onChange={(e) => change(e.target.value)}
-						/>
-						<button
-							type="button"
-							disabled={busy || !query.trim()}
-							onClick={() =>
-								run(async () =>
-									setMatches(await api("/search", { ids, question: query })),
-								)
-							}
-						>
-							Search content
-						</button>
-					</div>
-					{matches.map((m) => (
-						<details key={m.filename + m.chunk}>
-							<summary>
-								{m.filename} · {m.section} {m.page ? "p. " + m.page : ""} · #
-								{Number(m.chunk) + 1}
-							</summary>
-							{m.text}
-						</details>
-					))}
-				</>
-			)}
-			<div className="row">
-				<input
-					placeholder="Filter files"
-					value={filter}
-					onChange={(e) => search(e.target.value)}
-				/>
-				{!!ids.length && (
-					<Link className="primary" to={"/chat?docs=" + ids.join(",")}>
-						Ask about {ids.length} files
-					</Link>
-				)}
-			</div>
-			<section>
-				{docs
-					.filter((d) => d.name.toLowerCase().includes(filter.toLowerCase()))
-					.map((d) => (
-						<div className="line" key={d.id}>
-							<label>
-								<input
-									type="checkbox"
-									checked={ids.includes(d.id)}
-									disabled={!ids.includes(d.id) && ids.length >= 10}
-									onChange={() => {
-										setMatches([]);
-										set(
-											ids.includes(d.id)
-												? ids.filter((i) => i !== d.id)
-												: [...ids, d.id],
-										);
-									}}
-								/>
-								{d.name}
-								<small>
-									{d.body.model} · {d.body.chunks ?? 0} chunks ·{" "}
-									{d.body.dimension} dimensions · {date(d.updated)}
-								</small>
-							</label>
-							<button
-								type="button"
-								disabled={busy}
-								title="Re-index"
-								onClick={() =>
-									run(async () => {
-										await api("/documents/" + d.id + "/index", {});
-										refresh();
-									})
-								}
-							>
-								<RefreshCw />
-							</button>
-							<button
-								type="button"
-								title="Delete"
-								disabled={busy}
-								onClick={() => {
-									if (confirm("Delete document and index?"))
-										run(async () => {
-											await api("/items/doc/" + d.id, undefined, "DELETE");
-											set(ids.filter((i) => i !== d.id));
-											refresh();
-										});
-								}}
-							>
-								<Trash2 />
-							</button>
-						</div>
-					))}
-				{!docs.length && (
-					<p>No documents yet. Upload a file to start indexing.</p>
-				)}
-			</section>
-		</>
-	);
-}
-
-export function Chat() {
+type Workspace = { selected: Library[]; setStreaming: (v: boolean) => void };
+const prompts = {
+	ask: "",
+	summary: "Summarize the key concepts, definitions and conclusions.",
+	compare:
+		"Compare the selected documents and identify similarities, differences and conflicts.",
+	study: "Create technical interview and revision questions with answers.",
+};
+export function Chat({ library }: { library?: Workspace } = {}) {
 	const [params] = useSearchParams();
 	const drafts = useRef(new Map<string, string>());
 	const [history, setHistory] = useState(() => window.innerWidth > 760);
@@ -192,8 +45,9 @@ export function Chat() {
 	return (
 		<Conversation
 			key={key}
+			library={library}
 			drafts={drafts.current}
-			history={history}
+			history={!library && history}
 			setHistory={setHistory}
 			filter={filter}
 			search={search}
@@ -204,6 +58,7 @@ export function Chat() {
 }
 
 function Conversation({
+	library,
 	drafts,
 	history,
 	setHistory,
@@ -212,6 +67,7 @@ function Conversation({
 	items,
 	refresh,
 }: {
+	library?: Workspace;
 	drafts: Map<string, string>;
 	history: boolean;
 	setHistory: (v: boolean) => void;
@@ -230,7 +86,7 @@ function Conversation({
 	const blocked =
 		prefs.provider === "groq" && (!ready.groq || !prefs.groq_consent);
 	const [switching, setSwitching] = useState(false);
-	const [docs] = useData<Library[]>("/items/doc", []);
+	const [docs] = useData<Library[]>(library ? "" : "/items/doc", []);
 	const [turns, setTurns] = useState<Turn[]>([]);
 	const [loading, load] = useState(!!uid);
 	const [problem, report] = useState("");
@@ -251,15 +107,25 @@ function Conversation({
 	const [status, state] = useState(""),
 		[reply, display] = useState(""),
 		[question, ask] = useState("");
-	const [ids, select] = useState<string[]>(
+	const [picked, select] = useState<string[]>(
 		params.get("docs")?.split(",") ?? [],
 	);
+	const ids = library ? library.selected.map((d) => d.id) : picked;
+	const [workflow, changeWorkflow] = useState<keyof typeof prompts>("ask");
+	const needsFiles =
+		!!library && (!ids.length || (workflow === "compare" && ids.length < 2));
+	const message = text.trim() ? text : library ? prompts[workflow] : "";
 	const control = useRef<AbortController | null>(null);
 	const alive = useRef(true);
 	const input = useRef<HTMLTextAreaElement>(null);
 	const thread = useRef<HTMLDivElement>(null);
 	const follow = useRef(true);
 	const [jump, setJump] = useState(false);
+	const setStreaming = library?.setStreaming;
+	useEffect(() => {
+		setStreaming?.(!!status);
+		return () => setStreaming?.(false);
+	}, [status, setStreaming]);
 	const [picker, setPicker] = useState(false);
 	const current = items.find((i) => i.id === uid);
 	const matches = items.filter((i) =>
@@ -323,12 +189,12 @@ function Conversation({
 		}
 	}
 	async function send(q: string, regenerate = false, preserve = false) {
-		if (!q.trim() || control.current || blocked || busy) return;
+		if (needsFiles || !q.trim() || control.current || blocked || busy) return;
 		const c = new AbortController();
 		control.current = c;
 		const timer = window.setTimeout(
 			() => c.abort("timeout"),
-			prefs.provider === "groq" && !ids.length ? 60000 : 660000,
+			prefs.provider === "groq" ? (ids.length ? 240000 : 60000) : 660000,
 		);
 		report("");
 		state("Connecting");
@@ -355,6 +221,12 @@ function Conversation({
 					question: q,
 					request,
 					regenerate,
+					workflow: ids.length
+						? regenerate
+							? (turns.at(-1)?.workflow ?? "ask")
+							: workflow
+						: undefined,
+					resume: !!ids.length && preserve && !regenerate,
 					ids,
 					mentor: true,
 					model: prefs.model,
@@ -376,14 +248,9 @@ function Conversation({
 				const rows = await api<Turn[]>("/chat/" + id);
 				if (alive.current) setTurns(rows);
 			} else if (alive.current)
-				nav(
-					{ id },
-					{
-						state: follow.current
-							? null
-							: { review: thread.current?.scrollTop },
-					},
-				);
+				nav(library ? { id, docs: ids.join(",") } : { id }, {
+					state: follow.current ? null : { review: thread.current?.scrollTop },
+				});
 		} catch (e) {
 			if (!alive.current) return;
 			if (saved) report("Saved. Reload to view the latest answer.");
@@ -421,7 +288,7 @@ function Conversation({
 				type("");
 			}
 		}
-		nav(id ? { id } : {});
+		nav(library ? { docs: ids.join(",") } : id ? { id } : {});
 	}
 	const model = (
 		<div className="models">
@@ -537,8 +404,9 @@ function Conversation({
 			<section>
 				<div className="toolbar">
 					<button
-						className="expand"
+						className="expand history-toggle"
 						type="button"
+						hidden={!!library}
 						title="Open history"
 						onClick={() => setHistory(true)}
 					>
@@ -553,7 +421,10 @@ function Conversation({
 					>
 						<Plus />
 					</button>
-					<b title={current?.name}>{current?.name ?? "Technical Mentor"}</b>
+					<b title={current?.name}>
+						{current?.name ??
+							(library ? "Document conversation" : "Technical Mentor")}
+					</b>
 					{current && (
 						<>
 							<button
@@ -644,15 +515,32 @@ function Conversation({
 								</p>
 							)}
 							{loading && <p role="status">Loading conversation…</p>}
-							{!turns.length && !question && !loading && (
-								<Practice
-									choose={(q) => {
-										type(q);
-										input.current?.focus();
-									}}
-									disabled={!!text}
-								/>
-							)}
+							{!turns.length &&
+								!question &&
+								!loading &&
+								(library ? (
+									<div className="doc-empty">
+										<Files />
+										<h2>
+											{ids.length
+												? "Explore your documents"
+												: "Select a document to begin"}
+										</h2>
+										<p>
+											{ids.length
+												? "Choose a workflow or ask a focused question. Open a citation to check the original wording."
+												: "Upload a file and select it when indexing is ready. Your search index and embeddings stay local."}
+										</p>
+									</div>
+								) : (
+									<Practice
+										choose={(q) => {
+											type(q);
+											input.current?.focus();
+										}}
+										disabled={!!text}
+									/>
+								))}
 							{turns.map((t, i) => (
 								<article key={t.request}>
 									<div className="asked">
@@ -673,10 +561,10 @@ function Conversation({
 											{i === turns.length - 1 &&
 												!status &&
 												prefs.provider === "groq" &&
-												!ids.length && (
+												(!ids.length || !!t.workflow) && (
 													<button
 														type="button"
-														disabled={blocked || switching}
+														disabled={blocked || switching || needsFiles}
 														onClick={() =>
 															send(
 																"Continue the previous answer from the cutoff. Complete the remaining parts without repeating earlier sections.",
@@ -696,7 +584,7 @@ function Conversation({
 											<button
 												type="button"
 												title="Regenerate"
-												disabled={blocked || busy}
+												disabled={blocked || busy || needsFiles}
 												onClick={() => send(t.question, true, true)}
 											>
 												<RefreshCw />
@@ -734,6 +622,26 @@ function Conversation({
 							</button>
 						</div>
 					)}
+					{library && (
+						<div className="workflows">
+							{(["ask", "summary", "compare", "study"] as const).map(
+								(mode, i) => (
+									<button
+										type="button"
+										key={mode}
+										disabled={busy}
+										aria-pressed={workflow === mode}
+										onClick={() => changeWorkflow(mode)}
+									>
+										{["Ask", "Summarize", "Compare", "Study questions"][i]}
+									</button>
+								),
+							)}
+						</div>
+					)}
+					{library && workflow === "compare" && ids.length < 2 && (
+						<small>Select two or more ready files to compare.</small>
+					)}
 					<div className="composer">
 						{picker && (
 							<div className="picker">
@@ -770,7 +678,11 @@ function Conversation({
 							disabled={!!status}
 							readOnly={switching}
 							rows={2}
-							placeholder="Message DevMentor…"
+							placeholder={
+								library && workflow !== "ask"
+									? prompts[workflow] + " Add an optional focus."
+									: "Message DevMentor…"
+							}
 							maxLength={14000}
 							value={text}
 							onChange={(e) => type(e.target.value)}
@@ -781,44 +693,53 @@ function Conversation({
 									!e.nativeEvent.isComposing
 								) {
 									e.preventDefault();
-									void send(text);
+									void send(message);
 								}
 							}}
 						/>
 
 						<div className="actions">
-							<label className="source" title="Attach source file">
-								<FileCode />
-								<span>Attach code</span>
-								<input
-									className="sr-only"
-									type="file"
-									aria-label="Attach source file"
-									disabled={busy || !!ids.length}
-									accept={extensions}
-									onChange={async (e) => {
-										const file = e.target.files?.[0];
-										e.target.value = "";
-										if (!file) return;
-										await run(async () => {
-											const content = await sourceText(file, text);
-											type(content);
-											input.current?.focus();
-											report("");
-										});
-									}}
-								/>
-							</label>
-							<button
-								type="button"
-								title="Attach documents"
-								aria-expanded={picker}
-								disabled={busy}
-								onClick={() => setPicker(!picker)}
-							>
-								<Files />
-								{ids.length ? ids.length + " selected" : <span>Documents</span>}
-							</button>
+							{!library && (
+								<>
+									<label className="source" title="Attach source file">
+										<FileCode />
+										<span>Attach code</span>
+										<input
+											className="sr-only"
+											type="file"
+											aria-label="Attach source file"
+											disabled={busy || !!ids.length}
+											accept={extensions}
+											onChange={async (e) => {
+												const file = e.target.files?.[0];
+												e.target.value = "";
+												if (!file) return;
+												await run(async () => {
+													const content = await sourceText(file, text);
+													type(content);
+													input.current?.focus();
+													report("");
+												});
+											}}
+										/>
+									</label>
+									<button
+										type="button"
+										title="Attach documents"
+										aria-expanded={picker}
+										disabled={busy}
+										onClick={() => setPicker(!picker)}
+									>
+										<Files />
+										{ids.length ? (
+											ids.length + " selected"
+										) : (
+											<span>Documents</span>
+										)}
+									</button>
+								</>
+							)}
+							{library && <small>Evidence only</small>}
 							<small>Shift + Enter for a new line</small>
 							{status ? (
 								<button
@@ -834,8 +755,8 @@ function Conversation({
 									type="button"
 									className="primary"
 									title="Send"
-									disabled={!text.trim() || blocked || busy}
-									onClick={() => send(text)}
+									disabled={!message.trim() || blocked || busy || needsFiles}
+									onClick={() => send(message)}
 								>
 									<Send />
 								</button>
@@ -848,7 +769,12 @@ function Conversation({
 							: prefs.provider === "local"
 								? "Local inference"
 								: "Hosted · external"}{" "}
-						· Remove secrets before sending. Verify generated code.
+						·{" "}
+						{ids.length || library
+							? prefs.provider === "groq"
+								? "Selected excerpts, your question and relevant prior context go to Groq. Verify the sources."
+								: "Answers use selected evidence. Check each source."
+							: "Remove secrets before sending. Verify generated code."}
 					</small>
 				</div>
 			</section>

@@ -44,3 +44,7 @@ Baseline completed with scripts.relay against local Ollama. See RAG_EVALUATION. 
 ### 3D · grounded generation
 
 39 targeted tests passed. backend/grounding.py validates streamed evidence commands and renders only extracted statements and bounded local transformations. API and Groq usage now include workflow, timings and input counts. scripts.relay_live verified eight direct API streams, including three refusals, one partial, one contradiction and injection filtering. Removed repeated conflict quotes after review. Next implement library, workflows and clickable evidence in React, then full regressions.
+
+### 3E · Document Intelligence workspace
+
+Shared Chat, common answer renderer, Library, styles, API types, routing, Playwright and frontend tests updated. Edge live document test passed all four workflows using synthetic Relay files, including light/dark and mobile inspection. Fixed a controlled checkbox race found by Edge. 9 frontend unit tests, production build, TypeScript and lint passed with diagnostics. Next run Stage 1/2 regression workflows and full backend tests, investigate any failures and finalize reports.

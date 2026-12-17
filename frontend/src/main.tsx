@@ -26,9 +26,11 @@ import { lazy, Suspense } from "react";
 import { ChartNoAxesCombined } from "lucide-react";
 import { Studio } from "./Studio";
 import { GraduationCap } from "lucide-react";
-import { Chat, LibraryPage } from "./Chat";
+import { Chat } from "./Chat";
+import { LibraryPage } from "./Library";
 import "highlight.js/styles/github-dark.css";
 import "./style.css";
+import "./documents.css";
 
 const Performance = lazy(() => import("./Performance"));
 const pages = [
@@ -370,7 +372,11 @@ function App() {
 						onClick={() => toggle(false)}
 					/>
 				)}
-				<main className={location.pathname === "/chat" ? "mentor" : ""}>
+				<main
+					className={
+						["/chat", "/library"].includes(location.pathname) ? "mentor" : ""
+					}
+				>
 					{msg && (
 						<div role="alert">
 							{msg}

@@ -5,7 +5,7 @@ export default defineConfig({
 	testDir: "./tests",
 	testMatch:
 		process.env.LIVE_GROQ === "1"
-			? "**/groq.spec.ts"
+			? ["**/groq.spec.ts", "**/documents.spec.ts"]
 			: ["**/workspace.spec.ts", "**/mentor.spec.ts"],
 	workers: 1,
 	timeout: 240000,

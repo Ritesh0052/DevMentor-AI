@@ -61,6 +61,7 @@ test("live local chat, reload and cited Q&A", async ({ page }) => {
 	await expect(page.locator("article summary")).toContainText("devcore.md");
 	await page.reload();
 	await expect(page.getByText(/1 selected/)).toBeVisible();
+	await page.locator("nav").getByText("Technical Mentor").click();
 	await page.getByText("New chat").click();
 	await page
 		.getByPlaceholder("Message DevMentor…")

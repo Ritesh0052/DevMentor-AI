@@ -98,23 +98,57 @@ export function Answer({
 	text: string;
 	sources?: Source[];
 }) {
+	const root = useRef<HTMLDivElement>(null);
 	return (
-		<div className="answer">
+		<div className="answer" ref={root}>
 			<Markdown
 				skipHtml
 				remarkPlugins={[remarkGfm]}
 				rehypePlugins={[highlight]}
-				components={{ pre: Code, img: () => null }}
+				components={{
+					pre: Code,
+					img: () => null,
+					a: ({ href, children }) => {
+						const match = href?.match(/^#source-(\d+)$/);
+						if (!match) return <a href={href}>{children}</a>;
+						const n = Number(match[1]) - 1;
+						if (!sources[n]) return <span>{children}</span>;
+						return (
+							<button
+								type="button"
+								className="cite"
+								title={sources[n].filename}
+								onClick={() => {
+									const panel =
+										root.current?.querySelectorAll<HTMLDetailsElement>(
+											"details.evidence",
+										)[n];
+									if (panel) {
+										panel.open = true;
+										panel.querySelector("summary")?.focus();
+										panel.scrollIntoView({ block: "nearest" });
+									}
+								}}
+							>
+								{children}
+							</button>
+						);
+					},
+				}}
 			>
 				{text}
 			</Markdown>
-			{sources.map((s) => (
-				<details key={s.filename + s.chunk + s.text}>
+			{sources.map((s, i) => (
+				<details
+					className="evidence"
+					key={(s.source_id ?? s.filename) + s.chunk + s.text}
+				>
 					<summary>
-						{s.filename} · {s.page ? "p. " + s.page + " · " : ""}
-						{s.section} #{+s.chunk + 1}
+						{i + 1}. {s.filename} · {s.page ? "p. " + s.page + " · " : ""}
+						{s.section || "Passage"} #{+s.chunk + 1}
 					</summary>
-					{s.text}
+					<small>{s.source_id}</small>
+					<div className="extracted">{s.text}</div>
 				</details>
 			))}
 		</div>
