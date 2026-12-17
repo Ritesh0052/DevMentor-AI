@@ -3,6 +3,20 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
 	plugins: [react(), tailwindcss()],
+	build: {
+		rolldownOptions: {
+			output: {
+				codeSplitting: {
+					groups: [
+						{
+							name: "highlight",
+							test: /node_modules[\\/]((lowlight|highlight\.js|rehype-highlight)[\\/])/,
+						},
+					],
+				},
+			},
+		},
+	},
 	server: {
 		host: "127.0.0.1",
 		port: 5173,

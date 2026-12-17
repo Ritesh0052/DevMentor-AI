@@ -67,3 +67,10 @@ def test_mentor_bypasses_legacy_tools(local, monkeypatch):
         result = c.post(f"/api/chat/{uid}/stream", json=data)
         assert '"done"' in result.text and len(calls) == 1
         assert calls[0][-1]["content"] == data["question"]
+        arithmetic = {**data, "question": "12 * (9 - 2)", "request": "mentor-02"}
+        assert '"done"' in c.post(f"/api/chat/{uid}/stream", json=arithmetic).text
+        row = c.get(f"/api/chat/{uid}").json()[-1]
+        assert row["model"] == "Local calculator" and row["answer"] == "84"
+        arithmetic.update(question="1 / 0", request="mentor-03")
+        assert '"error"' in c.post(f"/api/chat/{uid}/stream", json=arithmetic).text
+        assert len(calls) == 1

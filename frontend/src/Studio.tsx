@@ -184,7 +184,7 @@ export function Studio() {
 	}
 	return (
 		<>
-			<h1>Interview studio</h1>
+			<h1>Interview Studio</h1>
 			<section>
 				<h3>Resume profiles</h3>
 				<Drop

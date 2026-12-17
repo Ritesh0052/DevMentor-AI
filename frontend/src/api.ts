@@ -62,7 +62,15 @@ export async function request(
 	const form = data instanceof FormData;
 	const r = await fetch("/api" + path, {
 		method,
-		signal,
+		signal:
+			signal ??
+			(path === "/chat" ||
+			path === "/settings" ||
+			path.startsWith("/chat/") ||
+			path.startsWith("/items/") ||
+			path === "/ready"
+				? AbortSignal.timeout(30000)
+				: undefined),
 		body: form ? data : JSON.stringify(data),
 		headers: form ? {} : { "Content-Type": "application/json" },
 	});

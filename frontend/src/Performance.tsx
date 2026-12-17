@@ -28,7 +28,7 @@ export default function Performance() {
 	if (!stats) return <p>Loading performance…</p>;
 	return (
 		<>
-			<h1>Performance</h1>
+			<h1>Performance Analytics</h1>
 			<p>
 				Practice feedback across completed interviews. Each attempted or skipped
 				question counts equally.

@@ -4,27 +4,24 @@ import {
 	BrowserRouter,
 	Routes,
 	Route,
-	Link,
+	Navigate,
 	NavLink,
 	useLocation,
 } from "react-router-dom";
 import {
-	LayoutDashboard,
 	MessageSquare,
 	BookOpen,
-	Blocks,
 	Settings,
-	ArrowUpRight,
 	SquareTerminal,
 	Menu,
 	Moon,
 	Sun,
-	ChevronRight,
+	LogOut,
 } from "lucide-react";
-import { api, date, type Item, type Ready, type Prefs } from "./api";
+import { api, type Ready, type Prefs } from "./api";
 import { Context, useApp, useData } from "./common";
-import { Repository, Code } from "./Workbench";
-import { CodeXml, GitBranch } from "lucide-react";
+import { Repository } from "./Workbench";
+import { GitBranch } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { ChartNoAxesCombined } from "lucide-react";
 import { Studio } from "./Studio";
@@ -35,162 +32,12 @@ import "./style.css";
 
 const Performance = lazy(() => import("./Performance"));
 const pages = [
-	["/", LayoutDashboard, "Overview", "Your workspace"],
-	[
-		"/chat",
-		MessageSquare,
-		"AI assistant",
-		"Ask a question or work through a problem.",
-	],
-	["/library", BookOpen, "Knowledge base", "Find answers in your documents."],
-	[
-		"/studio",
-		GraduationCap,
-		"Interview studio",
-		"Practice with personalized questions.",
-	],
-	[
-		"/repo",
-		GitBranch,
-		"GitHub analyzer",
-		"Read public files at a specific commit.",
-	],
-	[
-		"/code",
-		CodeXml,
-		"Coding assistant",
-		"Explain code and explore alternatives.",
-	],
-	[
-		"/performance",
-		ChartNoAxesCombined,
-		"Performance",
-		"Track progress and plan your study.",
-	],
-	["/tools", Blocks, "Integrations", "Manage trusted tools and MCP servers."],
-	["/settings", Settings, "Settings", "Models and preferences"],
+	["/chat", MessageSquare, "Technical Mentor"],
+	["/library", BookOpen, "Document Intelligence"],
+	["/studio", GraduationCap, "Interview Studio"],
+	["/repo", GitBranch, "GitHub Project Interviewer"],
+	["/performance", ChartNoAxesCombined, "Performance Analytics"],
 ] as const;
-
-function Activity({
-	kind,
-	label,
-	to,
-}: {
-	kind: string;
-	label: string;
-	to: string;
-}) {
-	const [list] = useData<Item[]>("/items/" + kind, []);
-	return (
-		<section>
-			<h3>
-				{label}
-				<span>{list.length}</span>
-			</h3>
-			{list.slice(0, 4).map((i) => (
-				<Link className="line" key={i.id} to={to + "?id=" + i.id}>
-					{i.name}
-					<small>{date(i.updated)}</small>
-				</Link>
-			))}
-			{!list.length && <p>No {label.toLowerCase()} yet.</p>}
-			<Link className="more" to={to}>
-				Open {label.toLowerCase()} <ChevronRight />
-			</Link>
-		</section>
-	);
-}
-function Home() {
-	return (
-		<>
-			<div className="hero">
-				<div>
-					<small>DEVMENTOR AI</small>
-					<h1>
-						Build skills.
-						<br />
-						Practice interviews.
-					</h1>
-					<p>Your AI-powered developer mentor and personal interview coach.</p>
-					<Link className="primary" to="/chat">
-						Start a conversation <ArrowUpRight />
-					</Link>
-				</div>
-				<Landscape />
-			</div>
-			<h2>Quick start</h2>
-			<div className="grid3">
-				{pages.slice(1, -2).map(([path, Icon, title, sub]) => (
-					<Link className="card" key={path} to={path}>
-						<ArrowUpRight className="float-right" />
-						<Icon />
-						<h3>{title}</h3>
-						<p>{sub}</p>
-					</Link>
-				))}
-			</div>
-			<h2>Recent activity</h2>
-			<div className="grid3">
-				<Activity kind="chat" label="Conversations" to="/chat" />
-				<Activity kind="doc" label="Documents" to="/library" />
-				<Activity kind="interview" label="Interviews" to="/studio" />
-			</div>
-		</>
-	);
-}
-
-function Landscape() {
-	return (
-		<svg aria-hidden="true" viewBox="0 0 470 270" className="scene">
-			<defs>
-				<pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse">
-					<circle cx="2" cy="2" r="1" fill="#a7ccc2" />
-				</pattern>
-			</defs>
-			<path fill="url(#dots)" d="M0 0H470V270H0Z" />
-			<circle cx="300" cy="112" r="82" fill="#ffc471" />
-			{[0, 1, 2, 3, 4, 5, 6].map((i) => (
-				<path
-					key={110 + i * 17}
-					stroke="#fff1cb"
-					strokeWidth={2 + i}
-					d={"M212 " + (112 + 10 * i) + "h180"}
-				/>
-			))}
-			<path
-				fill="#84c9b8"
-				d="M10 270L151 103L205 153L313 62L393 142L470 80V270Z"
-			/>
-			<path
-				fill="#35998a"
-				d="M10 270L151 103L131 194L205 153L313 62L284 164L373 185L470 80V270Z"
-			/>
-			<path fill="#e7fff7" d="M245 119L313 62L355 104L322 90L310 112L303 89Z" />
-			<path fill="#176a64" d="M30 270L201 142L271 200L403 120L470 156V270Z" />
-			<path fill="#103c3c" d="M0 270L156 212L245 232L470 155V270Z" />
-			{Array.from({ length: 23 }, (_, i) => i).map((i) => (
-				<path
-					key={110 + i * 17}
-					fill="#103c3c"
-					transform={
-						"translate(" +
-						(110 + i * 17) +
-						" " +
-						(240 - Math.max(0, i - 7) * 5) +
-						") scale(" +
-						(0.45 + Math.sin(i * 5) * 0.24) +
-						")"
-					}
-					d="M0 0L-23 0L-10 -25H-18L0 -76L18 -25H10L23 0Z"
-				/>
-			))}
-			<path
-				d="M240 270Q348 233 279 220T342 190Q256 207 306 216T346 270Z"
-				fill="#9ae7cd"
-			/>
-		</svg>
-	);
-}
 function SettingsPage() {
 	const { prefs, ready, save, run, busy } = useApp();
 	const [p, set] = useState(prefs);
@@ -270,10 +117,10 @@ function SettingsPage() {
 								checked={p.groq_consent}
 								onChange={(e) => set({ ...p, groq_consent: e.target.checked })}
 							/>{" "}
-							I agree to send messages, recent history, selected document
-							excerpts, resumes, interview answers and repository content to
-							Groq for generation. Embeddings stay local. Uncheck and save to
-							revoke.
+							I agree to send messages, attached code, recent history, selected
+							document excerpts, resumes, interview answers and repository
+							content to Groq for generation. Embeddings stay local. Uncheck and
+							save to revoke.
 						</label>
 						{meter && (
 							<small>
@@ -312,6 +159,21 @@ function SettingsPage() {
 					),
 				)}
 				<label>
+					<input
+						type="checkbox"
+						checked={p.mcp && p.external}
+						onChange={(e) =>
+							set({ ...p, mcp: e.target.checked, external: e.target.checked })
+						}
+					/>{" "}
+					Allow public GitHub inspection
+					<small>
+						Enables the existing MCP and external query permissions, including
+						legacy API tools. Repository paths go to the configured service.
+						Technical Mentor never calls these tools.
+					</small>
+				</label>
+				<label>
 					Retrieved chunks (1–10)
 					<input
 						type="number"
@@ -346,79 +208,6 @@ function SettingsPage() {
 			<p>
 				Delete chats, files, resumes and interviews from their respective pages.
 			</p>
-		</>
-	);
-}
-function Tools() {
-	const { prefs, save, error } = useApp();
-	const [pending, setPending] = useState<Prefs>();
-	const [connections, refresh] = useData<{
-		servers: Record<string, string>;
-		tools: Record<string, { function: { description: string } }>;
-		search: boolean;
-	} | null>("/integrations", null);
-	const tools = connections?.tools ?? {};
-	return (
-		<>
-			<h1>Integrations</h1>
-			<section>
-				<p>
-					Enabled tools may be called automatically during chat. Document mode
-					uses only selected files.
-				</p>
-				{(["tools", "mcp", "external"] as const).map((k, i) => (
-					<label key={k} className="line">
-						<input
-							type="checkbox"
-							checked={(pending ?? prefs)[k]}
-							disabled={!!pending}
-							onChange={(event) => {
-								const next = { ...prefs, [k]: event.target.checked };
-								setPending(next);
-								save(next)
-									.then(refresh)
-									.catch(error)
-									.finally(() => setPending(undefined));
-							}}
-						/>
-						{
-							[
-								"Local tools · arithmetic, time, document and interview search",
-								"MCP · packaged server and configured loopback server",
-								"Allow external queries · weather, public GitHub and configured web search. Queries may contain chat data.",
-							][i]
-						}
-					</label>
-				))}
-			</section>
-			<h2>MCP servers</h2>
-			<section>
-				{connections
-					? Object.entries(connections.servers).map(([name, status]) => (
-							<p key={name}>
-								<b>{name}</b> · {status}
-							</p>
-						))
-					: "Checking connections…"}
-				{connections && !connections.search && (
-					<small>
-						Web and documentation search unavailable. Configure DM_SEARCH_KEY to
-						use Brave.
-					</small>
-				)}
-			</section>
-			<h2>Available tools</h2>
-			<section>
-				{Object.entries(tools).map(([k, v]) => (
-					<p key={k}>
-						<b>{k}</b> · {v.function.description}
-					</p>
-				))}
-				{!Object.keys(tools).length && "No tools connected."}
-				<button type="button" onClick={refresh}>
-					Refresh connections
-				</button>
-			</section>
 		</>
 	);
 }
@@ -514,21 +303,54 @@ function App() {
 	return (
 		<Context.Provider value={{ prefs, save, error, run, busy, ready }}>
 			<div className={"shell " + prefs.theme}>
-				<nav className={menu ? "open" : ""}>
-					<Link className="brand" to="/">
+				<header className="topbar">
+					<button
+						type="button"
+						title="Menu"
+						aria-expanded={menu}
+						onClick={() => toggle(!menu)}
+					>
+						<Menu />
+					</button>
+					<div className="brand">
 						<SquareTerminal />
 						DevMentor <em>AI</em>
-					</Link>
-					<small>WORKSPACE</small>
-					{pages.map(([path, Icon, label]) => (
-						<NavLink key={path} to={path} onClick={() => toggle(false)}>
-							<Icon />
-							{label}
-						</NavLink>
-					))}
+					</div>
+					<nav aria-label="Primary" className={menu ? "open" : ""}>
+						{pages.map(([path, Icon, label]) => (
+							<NavLink key={path} to={path} onClick={() => toggle(false)}>
+								<Icon />
+								{label}
+							</NavLink>
+						))}
+					</nav>
+					<span />
+					{busy && <small role="status">Working…</small>}
+					<button
+						type="button"
+						title="Theme"
+						onClick={() =>
+							save({
+								...prefs,
+								theme: prefs.theme === "dark" ? "light" : "dark",
+							}).catch(error)
+						}
+					>
+						{prefs.theme === "dark" ? <Sun /> : <Moon />}
+					</button>
+					<NavLink
+						className="utility"
+						title="Settings"
+						aria-label="Settings"
+						to="/settings"
+						onClick={() => toggle(false)}
+					>
+						<Settings />
+					</NavLink>
 					{ready.auth && (
 						<button
 							type="button"
+							title="Sign out"
 							onClick={() =>
 								run(async () => {
 									await api("/auth/logout", {});
@@ -536,48 +358,19 @@ function App() {
 								})
 							}
 						>
-							Sign out
+							<LogOut />
 						</button>
 					)}
-					<div className="model">
-						{prefs.provider === "groq"
-							? ready.groq
-								? "Groq key configured"
-								: "Groq key missing"
-							: prefs.provider === "hosted"
-								? "Hosted provider"
-								: ready.ready
-									? "Ollama ready"
-									: "Check Ollama"}
-						<small>{prefs.model}</small>
-					</div>
-				</nav>
-				<main>
-					<header>
-						<button type="button" title="Menu" onClick={() => toggle(!menu)}>
-							<Menu />
-						</button>
-						{pages.find((a) => a[0] === location.pathname)?.[2]}
-						<span />
-						{busy && "Working…"}
-						{prefs.provider === "groq"
-							? "Groq · online"
-							: prefs.provider === "hosted"
-								? "Hosted · data leaves this device"
-								: "Local inference"}
-						<button
-							type="button"
-							title="Theme"
-							onClick={() =>
-								save({
-									...prefs,
-									theme: prefs.theme === "dark" ? "light" : "dark",
-								}).catch(error)
-							}
-						>
-							{prefs.theme === "light" ? <Moon /> : <Sun />}
-						</button>
-					</header>
+				</header>
+				{menu && (
+					<button
+						type="button"
+						className="veil"
+						aria-label="Close menu"
+						onClick={() => toggle(false)}
+					/>
+				)}
+				<main className={location.pathname === "/chat" ? "mentor" : ""}>
 					{msg && (
 						<div role="alert">
 							{msg}
@@ -588,13 +381,13 @@ function App() {
 					)}
 					<div className="content">
 						<Routes>
-							<Route path="/" element={<Home />} />
+							<Route path="*" element={<Navigate replace to="/chat" />} />
 							<Route path="/chat" element={<Chat />} />
 							<Route path="/library" element={<LibraryPage />} />
 							<Route path="/settings" element={<SettingsPage />} />
 							<Route path="/studio" element={<Studio />} />
 							<Route path="/repo" element={<Repository />} />
-							<Route path="/code" element={<Code />} />
+
 							<Route
 								path="/performance"
 								element={
@@ -603,7 +396,6 @@ function App() {
 									</Suspense>
 								}
 							/>
-							<Route path="/tools" element={<Tools />} />
 						</Routes>
 					</div>
 				</main>

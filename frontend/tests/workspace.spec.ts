@@ -1,7 +1,17 @@
 import { test, expect } from "@playwright/test";
 test("local navigation, settings and persistence", async ({ page }) => {
+	const prefs = await (await page.request.get("/api/settings")).json();
+	expect(
+		(
+			await page.request.put("/api/settings", {
+				data: { ...prefs, theme: "light" },
+			})
+		).ok(),
+	).toBeTruthy();
 	await page.goto("/");
-	await expect(page.getByText("Start a conversation")).toBeVisible();
+	await expect(
+		page.getByRole("heading", { name: /What would you like to practice/ }),
+	).toBeVisible();
 	await page.screenshot({ path: "../.local/home.png", fullPage: true });
 	await page.getByTitle("Theme").click();
 	await expect(page.locator(".shell")).toHaveClass(/dark/);
@@ -13,7 +23,7 @@ test("local navigation, settings and persistence", async ({ page }) => {
 	).toBeVisible();
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.getByTitle("Menu").click();
-	await page.locator("nav").getByText("Knowledge base").click();
+	await page.locator("nav").getByText("Document Intelligence").click();
 	await expect(
 		page.getByText("No documents yet.", { exact: false }),
 	).toBeVisible();
@@ -30,7 +40,7 @@ test("live local chat, reload and cited Q&A", async ({ page }) => {
 	});
 	await page.reload();
 	await expect(page.locator("article .answer")).toContainText("4");
-	await page.locator("nav").getByText("Knowledge base").click();
+	await page.locator("nav").getByText("Document Intelligence").click();
 	await page
 		.locator("input[type=file]")
 		.setInputFiles("../sample_documents/devcore.md");
@@ -82,20 +92,23 @@ test("live interview and saved report", async ({ page }) => {
 	await expect(page.getByText("Score history")).toBeVisible();
 });
 
-test("MCP discovery and disable", async ({ page }) => {
+test("MCP discovery and disable through legacy API only", async ({ page }) => {
 	await page.goto("/tools");
-	await expect(page.getByText("Packaged stdio")).toBeVisible();
-	const enable = page.getByRole("checkbox", { name: /MCP/ });
-	await enable.check();
-	await expect(enable).toBeChecked();
-	await expect(
-		page.getByText("mcp_local_text_metrics", { exact: true }),
-	).toBeVisible({ timeout: 40000 });
-	await enable.uncheck();
-	await expect(enable).not.toBeChecked();
-	await expect(
-		page.getByText("mcp_local_text_metrics", { exact: true }),
-	).toHaveCount(0);
+	await expect(page).toHaveURL(/\/chat$/);
+	await expect(page.getByRole("checkbox", { name: /MCP/ })).toHaveCount(0);
+	const settings = await (await page.request.get("/api/settings")).json();
+	const inspect = async () =>
+		(await page.request.get("/api/integrations")).json();
+	expect(JSON.stringify((await inspect()).servers)).toContain("Packaged stdio");
+	for (const mcp of [true, false]) {
+		const result = await page.request.put("/api/settings", {
+			data: { ...settings, mcp },
+		});
+		expect((await result.json()).mcp).toBe(mcp);
+		expect(
+			Object.keys((await inspect()).tools).includes("mcp_local_text_metrics"),
+		).toBe(mcp);
+	}
 });
 test("live resume review and correction", async ({ page }) => {
 	test.skip(!process.env.LIVE_OLLAMA);

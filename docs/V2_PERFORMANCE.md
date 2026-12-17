@@ -52,3 +52,21 @@ All six topics received structured responses. Transport completion does not guar
 - Database answers covered routing, replication and scaling. Acknowledgment alone may precede replay. The final reply still relied on lag and timestamp heuristics. For read-your-writes use the primary or verify replay through the required WAL position on the serving replica. See [PostgreSQL synchronous commit](https://www.postgresql.org/docs/current/runtime-config-wal.html#GUC-SYNCHRONOUS-COMMIT).
 - Dijkstra's first negative-edge example reversed an edge. The recheck correctly showed a finalized distance of 1 versus a true shortest path of 2 − 5 = −3.
 - The multi-part answer covered all requested areas. Distinguish repeated delivery from exactly-once effects. Deduplication must be atomic with the effect.
+
+## Stage 2 · Technical Mentor
+
+Measured in Edge through Vite and a separate loopback Uvicorn process with synthetic history. Timers start just before clicking Send and include browser interaction and polling. First measures observed nonblank answer text, saved measures a rendered persisted article, and history measures a separate Playwright GET including JSON decoding. These are observations on one machine with five new chats. The first four use Fast 20B and the last uses Advanced 120B. Both keep the Stage 1 budgets, effort and 35-second timeout.
+
+| Topic | First ms | Saved ms | History ms | Calls | Completion | Reasoning | Finish |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Java dispatch | 4256 | 4262 | 25 | 1 | 441 | 5 | stop |
+| Two sum | 1438 | 2613 | 31 | 1 | 617 | 5 | stop |
+| Python debugging | 1440 | 1849 | 27 | 1 | 308 | 15 | stop |
+| SQL joins | 1442 | 1944 | 30 | 1 | 399 | 5 | stop |
+| Idempotent order API | 2015 | 3116 | 26 | 1 | 660 | 73 | stop |
+
+Median observations were 1,442 ms first, 2,613 ms saved and 27 ms history. Three of five reached visible text under 2 s. All five finished under 8 s. No 429, truncation or extra inference observed. The sample predates a final instruction to trace examples and mutations, consider output cost and check retry invariants. Results cannot establish accuracy or predict tail latency.
+
+The previous main JS was 632.31 kB (194.38 kB gzip). The Stage 2 main JS was 466.38 kB (145.07 kB gzip). Vite now groups syntax highlighting separately at 169.55 kB (50.81 kB gzip). Analytics remains lazy at about 410 kB. Highlighting remains an initial dependency. The split removes the individual chunk warning without raising the warning threshold. Total initial bytes did not fall.
+
+A separate consent and memory check initially saw Fast at 3,036 / 3,043 ms first / saved. Advanced gave only the acronym and the content assertion failed before its timers were printed. The final prompt prioritizes the latest request over previous single-turn formatting instructions. The unchanged Edge test then passed with Fast at 3,540 / 3,546 ms and Advanced at 2,002 / 2,007 ms. Both were above the ideal first-text target. Nine live submissions in total across the five-topic sample and two two-turn runs. No automatic model verification or retry was introduced.

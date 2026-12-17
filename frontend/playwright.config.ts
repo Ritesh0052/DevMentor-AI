@@ -4,7 +4,9 @@ const win = process.platform === "win32";
 export default defineConfig({
 	testDir: "./tests",
 	testMatch:
-		process.env.LIVE_GROQ === "1" ? "**/groq.spec.ts" : "**/workspace.spec.ts",
+		process.env.LIVE_GROQ === "1"
+			? "**/groq.spec.ts"
+			: ["**/workspace.spec.ts", "**/mentor.spec.ts"],
 	workers: 1,
 	timeout: 240000,
 	expect: { timeout: 15000 },

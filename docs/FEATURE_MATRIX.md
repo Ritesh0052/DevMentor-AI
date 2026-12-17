@@ -1,12 +1,12 @@
 # Version 2.0
 
-Stage 0 audited. Stage 1 provider slice IMPLEMENTED and LIVE_VERIFIED for synthetic Groq chat on both models, a Fast JSON probe and local embedding. USER_ACCEPTANCE_PENDING. See V2_TEST_REPORT and V2_PERFORMANCE for evidence. Advanced acceptance retest pending. Separate chat budgets and saved length-limited replies verified live in Edge. Continuation and regeneration covered with simulated provider responses.
+Stage 0 audited. Stage 1 provider slice IMPLEMENTED and LIVE_VERIFIED for synthetic Groq chat on both models, a Fast JSON probe and local embedding. USER_ACCEPTED at 2dffc08. See V2_TEST_REPORT and V2_PERFORMANCE for evidence. Separate chat budgets and saved length-limited replies verified live in Edge. Continuation and regeneration covered with simulated provider responses.
 
 | Target area | Current scope |
 |---|---|
-| Technical Mentor | Existing chat with new provider controls. Consolidation and full acceptance deferred to Stage 2. |
+| Technical Mentor | Stage 2 USER_ACCEPTANCE_PENDING. Default chat, coding and source input, history, model selection and manual recovery. |
 | Document Intelligence | Local embeddings retained. Full v2 evaluation and storage decision deferred to Stage 3. |
-| Adaptive Interview Studio | Original workflow preserved. Stage 4 pending. |
+| Interview Studio | Original workflow preserved. Stage 4 pending. |
 | GitHub Project Interviewer | V1 read-only repository tools preserved. Stage 5 pending. |
 | Performance Analytics | Original calculations preserved. Stage 6 pending. |
 

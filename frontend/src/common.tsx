@@ -6,6 +6,7 @@ import {
 	useContext,
 	useRef,
 	type ReactNode,
+	isValidElement,
 } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -45,13 +46,20 @@ export function useData<T>(path: string, initial: T) {
 	}, [path, version, error]);
 	return [data, useCallback(() => refresh((x) => x + 1), []), set] as const;
 }
-export function CopyButton({ value }: { value: () => string }) {
+export function CopyButton({
+	value,
+	label = "Copy",
+}: {
+	value: () => string;
+	label?: string;
+}) {
 	const [ok, set] = useState(false);
 	const { error } = useApp();
 	return (
 		<button
 			type="button"
-			title="Copy"
+			title={ok ? "Copied" : label}
+			aria-label={ok ? "Copied" : label}
 			onClick={() =>
 				navigator.clipboard
 					.writeText(value())
@@ -70,7 +78,15 @@ function Code({ children }: { children?: ReactNode }) {
 	const ref = useRef<HTMLPreElement>(null);
 	return (
 		<div className="code">
-			<CopyButton value={() => ref.current?.textContent ?? ""} />
+			<div className="language">
+				{(isValidElement<{ className?: string }>(children) &&
+					children.props.className?.match(/language-([\w+#.-]+)/)?.[1]) ||
+					"code"}
+				<CopyButton
+					label="Copy code"
+					value={() => ref.current?.textContent ?? ""}
+				/>
+			</div>
 			<pre ref={ref}>{children}</pre>
 		</div>
 	);

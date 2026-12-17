@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api } from "./api";
-import { useApp, Answer, CopyButton } from "./common";
+import { useApp, Answer } from "./common";
 type Repo = {
 	description: string;
 	repo: string;
@@ -110,10 +110,10 @@ export function Repository() {
 	}
 	return (
 		<>
-			<h1>GitHub analyzer</h1>
+			<h1>GitHub Project Interviewer</h1>
 			{!prefs.external || !prefs.mcp ? (
 				<p>
-					Enable MCP and external queries in Integrations to inspect public
+					Enable public GitHub inspection in Settings to inspect public
 					repositories.
 				</p>
 			) : (
@@ -314,99 +314,6 @@ export function Repository() {
 						</>
 					)}
 				</>
-			)}
-		</>
-	);
-}
-export function Code() {
-	const [code, set] = useState(""),
-		[language, choose] = useState("Python"),
-		[task, ask] = useState("Explain this code"),
-		[answer, show] = useState("");
-	const { run, busy } = useApp();
-	return (
-		<>
-			<h1>Coding assistant</h1>
-			<p>
-				Review suggested changes before using them. Code is never executed here.
-			</p>
-			<section className="fields">
-				<label>
-					Language
-					<input value={language} onChange={(e) => choose(e.target.value)} />
-				</label>
-				<label>
-					Open a text source file
-					<input
-						type="file"
-						onChange={(e) => {
-							const f = e.target.files?.[0];
-							if (f)
-								run(async () => {
-									if (f.size > 40000) throw Error("Choose a smaller file");
-									const text = await f.text();
-									if (text.length > 10000 || text.includes("\0"))
-										throw Error("Use text under 10,000 characters");
-									set(text);
-								});
-						}}
-					/>
-				</label>
-				<textarea
-					className="font-mono h-64"
-					placeholder="Paste code or describe a task below"
-					maxLength={10000}
-					value={code}
-					onChange={(e) => set(e.target.value)}
-				/>
-				<div className="row">
-					{[
-						"Explain this code",
-						"Debug",
-						"Optimize",
-						"Give DSA hints",
-						"Analyze time and space",
-						"Write edge-case tests",
-						"Review quality",
-						"Translate to Python",
-					].map((k) => (
-						<button type="button" key={k} onClick={() => ask(k)}>
-							{k}
-						</button>
-					))}
-				</div>
-				<input
-					aria-label="Coding task"
-					value={task}
-					onChange={(e) => ask(e.target.value)}
-				/>
-				<button
-					type="button"
-					className="primary"
-					disabled={busy || !task.trim()}
-					onClick={() =>
-						run(async () => {
-							show("");
-							show(
-								(
-									await api<{ answer: string }>("/code", {
-										code,
-										task,
-										language,
-									})
-								).answer,
-							);
-						})
-					}
-				>
-					Ask DevMentor
-				</button>
-			</section>
-			{answer && (
-				<section>
-					<Answer text={answer} />
-					<CopyButton value={() => answer} />
-				</section>
 			)}
 		</>
 	);

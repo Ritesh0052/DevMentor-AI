@@ -114,3 +114,102 @@ test("Advanced system design completion and reload", async ({ page }) => {
 	}
 	expect((await usage()) - initial).toBe(1);
 });
+
+test("Stage 2 technical sample", async ({ page }) => {
+	test.skip(process.env.LIVE_MENTOR !== "1");
+	const prefs = await (await page.request.get("/api/settings")).json();
+	const fast = "openai/gpt-oss-20b";
+	const advanced = "openai/gpt-oss-120b";
+	expect(
+		(
+			await page.request.put("/api/settings", {
+				data: { ...prefs, provider: "groq", model: fast, groq_consent: true },
+			})
+		).ok(),
+	).toBeTruthy();
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto("/");
+	await expect(page.getByTitle("Send")).toBeVisible();
+	await page.screenshot({ path: "../.local/mentor-light.png" });
+	const usage = async (model: string) =>
+		(await (await page.request.get("/api/usage")).json())[model].attempts;
+	for (const [topic, question, model] of [
+		[
+			"oop",
+			"Contrast overriding and overloading in Java with one example of each. When is each resolved?",
+			fast,
+		],
+		[
+			"dsa",
+			"How do I find a pair of distinct indices that sum to a target in an unsorted array? Explain duplicate handling and time and space costs.",
+			fast,
+		],
+		[
+			"python",
+			"Debug this Python function. Show a fixed Python code block and a small regression test. Keep it concise.\n\ndef add(x, items=[]):\n    items.append(x)\n    return items",
+			fast,
+		],
+		[
+			"sql",
+			"Explain LEFT JOIN vs INNER JOIN with a tiny example including an unmatched row and a NULL.",
+			fast,
+		],
+		[
+			"design",
+			"Design an idempotent order creation API for concurrent retries. Cover keys, atomicity, conflicting payloads and lost responses. Keep it under 220 words.",
+			advanced,
+		],
+	]) {
+		if (topic !== "oop")
+			await page.getByText("New chat", { exact: true }).click();
+		const models = page.getByLabel("Model", { exact: true });
+		if (model === advanced) await models.selectOption(model);
+		await expect(models).toHaveValue(model);
+		const count = await usage(model);
+		await page.getByPlaceholder("Message DevMentor…").fill(question);
+		const t = Date.now();
+		await page.getByTitle("Send").click();
+		await expect(page.locator(".thread .answer").first()).toHaveText(/\S/, {
+			timeout: 43000,
+		});
+		const first = Date.now() - t;
+		await expect(page.locator("article .answer")).toBeVisible({
+			timeout: 43000,
+		});
+		const total = Date.now() - t;
+		const start = Date.now();
+		const turns = await (
+			await page.request.get(
+				"/api/chat/" + new URL(page.url()).searchParams.get("id"),
+			)
+		).json();
+		const history = Date.now() - start;
+		const calls = (await usage(model)) - count;
+		expect(turns).toHaveLength(1);
+		const [turn] = turns;
+		console.log(
+			topic,
+			first,
+			total,
+			history,
+			calls,
+			turn.completion_tokens,
+			turn.reasoning_tokens,
+			turn.finish_reason,
+		);
+		console.log(JSON.stringify(turn.answer));
+		expect(turn.question).toBe(question);
+		expect(turn.model).toBe(model);
+		expect(turn.finish_reason).toBe("stop");
+		expect(calls).toBe(1);
+		if (topic === "python") {
+			await expect(page.locator(".code .language").first()).toContainText(
+				/python/i,
+			);
+			await page.locator(".thread").evaluate((el) => {
+				el.scrollTop = 0;
+			});
+			await page.screenshot({ path: "../.local/mentor-python.png" });
+		}
+	}
+});

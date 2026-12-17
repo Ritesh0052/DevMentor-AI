@@ -1,6 +1,10 @@
 # DevMentor AI
 
-**2.0 branch · Stage 1 manual preview.** Follow [the Stage 1 setup and acceptance guide](docs/V2_TEST_REPORT.md) for this branch. Fresh profiles use Groq Fast after explicit acknowledgment. Saved v1 providers are preserved. Ollama still supplies local embeddings and optional offline chat. The original setup, architecture and release notes below describe v1. No public deployment or v2 acceptance is implied.
+**2.0 branch · Stage 2 manual preview.** Stage 1 is owner-accepted. Follow the [Stage 2 acceptance guide](docs/V2_TEST_REPORT.md#manual-acceptance) for startup and tests. Technical Mentor opens by default. Use Attach code to insert an editable source file. New profiles use Groq Fast after explicit acknowledgment. Saved providers remain unchanged. Ollama supplies local embeddings and optional offline chat.
+
+The other four pages retain their earlier workflows. Public GitHub inspection permissions are in Settings. See [current progress](docs/V2_PROGRESS.md) and [security limitations](docs/SECURITY.md). Stage 2 awaits owner review.
+
+## Historical v1 guide
 
 Your AI-powered developer mentor and personal interview coach.
 
