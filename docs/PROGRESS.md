@@ -100,3 +100,9 @@ Latest backend and retrieval checkpoint 0fbf72a. TypeScript, Vitest 5/5 and buil
 Third combined Edge run passed 5/5 in 1.9 minutes after the earlier 3/5 and 4/5 runs. Constrained Fast stream now covers normal local Qwen3 requests. Full backend rerun 64/64, 87%, Ruff and pip check passed. Next confirm final live smoke and clean Windows archive.
 
 First clean archive and real restart passed. Next confirm the final packaged build and matching CSS after narrowing utility discovery. No remote work authorized.
+
+## Latest checkpoint · 17 December 2026
+
+Application source 2ec2877. Clean Windows install, 64 Python tests, five Vitest tests, production build and five live Edge tests together passed. The checkout also passed an independent combined Edge run and recorded 87% Python coverage. All seven original live scripts and two new live evaluations passed after fixes. Read RELEASE_REPORT, TEST_REPORT, RAG_EVALUATION and SECURITY for failed attempts and residual limits. No publication or remote changes.
+
+Next externally blocked work is to run the documented Docker checks on a Docker-capable host, then exercise Linux/macOS, credentialed providers and authorized CI separately. Before redistribution recheck the eight advisory IDs and confirm license ownership and dependency terms. Keep shared and public deployment on hold.

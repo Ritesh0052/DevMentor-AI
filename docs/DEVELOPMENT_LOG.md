@@ -30,3 +30,5 @@ Expanded isolation assertions, recorded 59/59 backend and 5/5 frontend results. 
 Fast SDK latency varied enough to block the second combined browser execution (4/5). Tested SDK event counts and native variants without recording private reasoning. Added bounded native JSON streaming for eligible local Fast requests. Third combined run 5/5, full backend 64/64. See TEST_REPORT for timings.
 
 Windows archive 7d6e236 passed dependency resolution, imports, build, 64 backend tests, five UI tests and real process restart checks. Explicit Tailwind source scope addresses surplus utility generation in nested checkouts.
+
+17 December final · A second fresh archive from 2ec2877 passed the Windows install, deterministic checks, model readiness, identical stylesheet hash and a complete 5/5 live Edge run. Checked tracked paths, common private key and credential patterns and relative documentation links. No matching secrets or missing links observed. Synthetic test stores and archive environments remain ignored. No push.

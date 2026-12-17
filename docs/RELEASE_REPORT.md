@@ -25,7 +25,7 @@ Recovered the uncommitted work following 3b13806. The interruption was between t
 |---|---|
 | Python | 64/64 passed, 87% statement coverage. pip check, Ruff lint and formatting passed. |
 | Frontend | Vitest 5/5, TypeScript, formatting and production build passed. Lint exited 0 with 19 warnings. Main bundle 629.65 kB minified. |
-| Live Edge | 3/5 initially, then 4/5, then **5/5 together** in 1.9 minutes. No changes to timeouts. |
+| Live Edge | 3/5 initially, then 4/5, then **5/5 together** in 1.9 minutes. The final clean archive independently passed **5/5 in 2.5 minutes**. No changes to timeouts. |
 | Chat and tools | Local Fast and Deep passed. The Fast stream returned a phrase in nine increments. Calculator, dependent calls, coding complexity, real weather, stdio and loopback HTTP MCP, public GitHub tree, README and two-file review passed. |
 | RAG | Original 9/9. Fresh synthetic first run 6/10 with one misleading partial conflict answer and three false abstentions. Post-fix 10/10 and 12/12 valid citations. |
 | Interview | Live sample profile, editing, question, grade, saved report and chart passed. Grading quality remains model-dependent. |
@@ -36,6 +36,23 @@ The [run history](TEST_REPORT.md) includes failure details and timings. Fixes ad
 ## Remaining limits
 
 No blanket verification of model accuracy across every subject, interview type, code task or provider. Resume extraction is bounded to 14,000 characters. Larger supporting documents use the library separately. Repository questions inspect a limited selection, with up to six recent questions shown for that selection. Each request uses fresh selected evidence. There is no full-project analysis or durable repository conversation. Fast tool decisions and evidence validation buffer output. Plaintext history can retain excerpts after source deletion. No long-running load, crash-recovery, full accessibility or hostile parser certification. See [security review](SECURITY.md) before sharing or using private data.
+
+## Windows packaging and recovery
+
+**Final source 2ec2877 passed a fresh Windows installation.** Wheel-only resolution, install, pip check, core imports, npm ci, lint, TypeScript build, Vitest, 64 Python tests, compiled UI, health, model readiness and all five live browser workflows passed. The stylesheet matched the checkout byte for byte. The clean Windows build of 7d6e236 passed separate-process Uvicorn testing. A new process recovered a live model answer and a searchable vector index. Removal made the document unavailable. The release check exercises the PowerShell commands directly, without activation or policy changes. The setup script was parsed separately. The [README](../README.md) includes folder layout, architecture diagrams, technology versions, prerequisites, installation and configuration. The [API reference](API_REFERENCE.md) and [troubleshooting guide](TROUBLESHOOTING.md) cover local operation.
+
+### Local history
+
+| Commit | Milestone |
+|---|---|
+| 2ec2877 | Restrict Tailwind discovery after the first clean archive produced excess CSS |
+| 7d6e236 | Constrained Fast streaming, integration state, profile test, repository revision reset, packaging and UI verification |
+| 0fbf72a | Dependent tools, source validation, isolation tests and independent evaluation |
+| 0898f63 | Recovered native decisions, MCP status, interview persistence and multi-file review |
+| 3b13806 | Embedded vector storage and failed indexing cleanup |
+| de08678 | Earlier Fast coding fix |
+
+Run `git log -7 --oneline` for the current documentation checkpoint. Review dependency patches, larger blind document evaluations and long-session memory use before expanding support. The working repository remains local.
 
 ## Start the existing Windows checkout
 
