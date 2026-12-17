@@ -2,14 +2,14 @@
 
 Your AI-powered developer mentor and personal interview coach.
 
-Practice technical interviews, inspect code and ask questions about your own documents. The default configuration runs on one machine with Ollama. This is a local development build. See [verification](docs/TEST_REPORT.md) and [security](docs/SECURITY.md) before using sensitive material.
+Practice technical interviews, inspect code and ask questions about your own documents. The default configuration runs on one machine with Ollama. This is a local development build. See [release assessment](docs/RELEASE_REPORT.md), [verification](docs/TEST_REPORT.md) and [security](docs/SECURITY.md) before using sensitive material.
 
 ## What you can do
 
 - Stream Markdown chat, stop or regenerate responses, copy examples, export Markdown and restore sessions.
 - Index PDF, TXT, DOCX and Markdown. Select files to get extractive answers with validated excerpts.
 - Review resume fields and run adaptive technical, project, HR or role-specific interviews. Compare scores and review weak topics.
-- Analyze pasted code or source files without running them. Inspect a public GitHub file at a pinned commit through MCP.
+- Analyze pasted code or source files without running them. Browse a public GitHub tree and review up to three files together at a pinned commit through MCP.
 - Opt into read-only tools, a hosted provider, local accounts or dark mode.
 
 ## Architecture
@@ -44,6 +44,7 @@ backend/            FastAPI routes, SQLite store, providers, RAG, agent, MCP and
 frontend/src/       Screens, shared components, API client and styles
 frontend/tests/     Playwright workflows
 scripts/            Setup scripts and opt-in integration checks
+evaluation/harbor/  Separate synthetic retrieval benchmark
 sample_documents/   Fictional DevCore policies
 sample_resumes/     Synthetic student profile
 docs/               Specification, architecture, recovery and test evidence
@@ -115,7 +116,7 @@ No environment file is required. For overrides, copy .env.example to .env only i
 | DM_SEARCH_KEY | Optional Brave Search subscription key. Enable local tools and external queries for search. |
 | DM_MCP_URL | Optional trusted streamable HTTP endpoint of form http://127.0.0.1:PORT/mcp. Only text_metrics is allowed remotely. |
 
-Fast mode asks Qwen3 to omit extended reasoning. Deep mode is available for local qwen3 tags. The SDK keeps the reasoning parser enabled in both modes because disabling it directly returned hidden text during testing. Structured extraction uses a separate native schema request. Model behavior varies. No automatic cloud fallback.
+Ordinary local Fast Qwen3 chat streams a schema-constrained answer from Ollama. SDK chat handles Deep mode, other models and replay of SDK tool history, keeping the Qwen3 reasoning parser enabled. Deep mode requires a local qwen3 tag. Local extraction, Fast coding and Fast Qwen3 tool selection use native schema requests. Tool-enabled responses are buffered while calls are validated. Model behavior varies. No automatic cloud fallback.
 
 ## Try it
 
@@ -128,8 +129,8 @@ Fast mode asks Qwen3 to omit extended reasoning. Deep mode is available for loca
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\python.exe -m ruff check backend
-.\.venv\Scripts\python.exe -m ruff format --check backend
+.\.venv\Scripts\python.exe -m ruff check backend scripts
+.\.venv\Scripts\python.exe -m ruff format --check backend scripts
 .\.venv\Scripts\python.exe -m pytest backend --cov=backend -q
 npm.cmd --prefix frontend run lint
 npm.cmd --prefix frontend test
@@ -137,7 +138,7 @@ npm.cmd --prefix frontend run build
 npm.cmd --prefix frontend run e2e
 ```
 
-Stop existing servers before Playwright. Windows uses installed Edge. On Linux install Chromium from frontend with `npx playwright install chromium`. To include live local scenarios set `$env:LIVE_OLLAMA='1'` in that shell. Synthetic smoke commands are `.\.venv\Scripts\python.exe -m scripts.live`, then replace scripts.live with scripts.evaluate, scripts.studio or scripts.github_live. For tool selection, coding and a public README analysis, use scripts.tools_live. GitHub needs internet. Live tests create isolated stores under .local. See [evaluation](docs/RAG_EVALUATION.md).
+Free ports 5173 and 18080 before Playwright. Windows uses installed Edge. On Linux install Chromium from frontend with `npx playwright install chromium`. To include live local scenarios set `$env:LIVE_OLLAMA='1'` in that shell. Synthetic smoke commands are `.\.venv\Scripts\python.exe -m scripts.live`, then replace scripts.live with scripts.evaluate, scripts.studio or scripts.github_live. For tool selection, coding and a public README analysis, use scripts.tools_live. Also run scripts.chain_live, scripts.holdout, scripts.repository_live and scripts.transports_live one at a time. GitHub and the Open-Meteo transport check need internet. Live tests create isolated stores under .local. See [evaluation](docs/RAG_EVALUATION.md).
 
 ## Docker
 
@@ -145,7 +146,7 @@ Stop existing servers before Playwright. Windows uses installed Edge. On Linux i
 docker compose up --build
 ```
 
-Open [localhost](http://127.0.0.1:8000). The single image serves compiled React and FastAPI. Compose maps only loopback port 8000 and uses the mentor-data volume. The container needs host Ollama reachable through host.docker.internal. A loopback-only Ollama listener may prevent that. Prefer native startup in that case. Check /api/ready. Use `docker compose down` to stop while retaining the named volume. Docker verification is pending.
+Open [localhost](http://127.0.0.1:8000). The single image serves compiled React and FastAPI. Compose maps only loopback port 8000 and uses the mentor-data volume. The container needs host Ollama reachable through host.docker.internal. A loopback-only Ollama listener may prevent that. Prefer native startup in that case. Check /api/ready. Use `docker compose down` to stop while retaining the named volume. Docker execution is blocked on the verification host.
 
 ## Documentation and limitations
 

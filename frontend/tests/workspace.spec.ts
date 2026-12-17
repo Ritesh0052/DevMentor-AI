@@ -87,10 +87,12 @@ test("MCP discovery and disable", async ({ page }) => {
 	await expect(page.getByText("Packaged stdio")).toBeVisible();
 	const enable = page.getByRole("checkbox", { name: /MCP/ });
 	await enable.check();
+	await expect(enable).toBeChecked();
 	await expect(
 		page.getByText("mcp_local_text_metrics", { exact: true }),
 	).toBeVisible({ timeout: 40000 });
 	await enable.uncheck();
+	await expect(enable).not.toBeChecked();
 	await expect(
 		page.getByText("mcp_local_text_metrics", { exact: true }),
 	).toHaveCount(0);
@@ -101,7 +103,7 @@ test("live resume review and correction", async ({ page }) => {
 	await page
 		.locator("input[type=file]")
 		.setInputFiles("../sample_resumes/student.md");
-	const skills = page.getByLabel("skills", { exact: true });
+	const skills = page.getByRole("textbox", { name: "skills", exact: true });
 	await expect(skills).toHaveValue(/Python/, { timeout: 195000 });
 	await skills.fill("Python\nSQL");
 	await page.getByText("Save and select").click();

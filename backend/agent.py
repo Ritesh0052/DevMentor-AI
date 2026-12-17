@@ -185,17 +185,24 @@ async def fast_decision(p, messages, tools):
 async def run(owner, p, messages, trace, extra=None):
     tools = registry(p) if p.tools else {}
     tools.update(extra or {})
+    local_fast = (
+        p.provider == "local" and not p.deep and p.model.split(":")[0] == "qwen3"
+    )
+    # Native chat cannot replay SDK tool argument strings. Keep those turns intact.
+    if (
+        local_fast
+        and not tools
+        and messages
+        and all(m["role"] != "tool" for m in messages)
+    ):
+        async for part in llm.fast_text(p, messages):
+            yield "token", part
+        return
     seen = set()
     for _ in range(4):
         calls = {}
         answer = ""
-        fast = (
-            tools
-            and p.provider == "local"
-            and not p.deep
-            and p.model.split(":")[0] == "qwen3"
-        )
-        if fast:
+        if tools and local_fast:
             calls, answer = await fast_decision(p, messages, tools)
         else:
             async for delta in llm.deltas(p, messages, tools=list(tools.values())):

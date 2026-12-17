@@ -94,3 +94,7 @@ All seven existing scripts returned 0 sequentially on 17 December. Original RAG 
 Chain corrected after a single-call wrong answer. Both live tool scripts passed. New independent set 6/10 initially, then 10/10 with 12/12 valid excerpts. See RAG_EVALUATION. Next confirm original regression rerun, browser, full checks and clean copy.
 
 Backend milestone · 59/59, coverage 87%, Ruff and pip check passed. Original nine passed again. First expanded browser run exposed a controlled checkbox race. Next finish the UI fixes, repeat the combined suite and verify a fresh archive.
+
+Latest backend and retrieval checkpoint 0fbf72a. TypeScript, Vitest 5/5 and build passed. Fresh browser rerun started after two observed failures. Check TEST_REPORT before marking release gates.
+
+Third combined Edge run passed 5/5 in 1.9 minutes after the earlier 3/5 and 4/5 runs. Constrained Fast stream now covers normal local Qwen3 requests. Full backend rerun 64/64, 87%, Ruff and pip check passed. Next confirm final live smoke and clean Windows archive.

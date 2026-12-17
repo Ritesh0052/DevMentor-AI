@@ -46,3 +46,5 @@ The fresh Windows venv audit (`python -m pip_audit --local -f json`) still exits
 | 4406 | orjson 3.13.0 | Nested arrays avoid this encoder on tested paths | Shared processes amplify the consequences of heap corruption if this serializer becomes reachable. |
 
 Advisory descriptions and upstream records are linked above. Shared deployments remain blocked pending dependency remediation and security review. Recheck the full environment after every provider, storage or serialization change.
+
+Fresh Python 3.12.7 environments can start with pip 24.2. Both Python requirement files now include a pip floor of 26.3.1 to avoid restoring the previously identified installer findings on new installs. Use only the project interpreter for installation. A newer existing pip need not be downgraded.

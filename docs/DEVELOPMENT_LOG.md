@@ -24,3 +24,7 @@ Initial inspection found an empty Git repository. Sandbox blocked py launcher an
 17 December · Recovered 0898f63, rechecked pip-audit, package index and npm audit. All seven existing live scripts passed in sequence including the previously failing Fast tool case. Preserve the 180 s limit.
 
 17 December · Added dependent live calculator and three synthetic North Pier files. Observed premature finalization, three false abstentions and one unreported conflict. Separated user and tool inputs and validated reconstructed chunks, numeric conflicts and rate quantities. Both tool checks, the 10 new questions and all nine prior cases passed on rerun. Added repository revision reset and scoped question history.
+
+Expanded isolation assertions, recorded 59/59 backend and 5/5 frontend results. Corrected pending MCP state and exact-role targeting after the first 3/5 browser pass. Cleared stale file review results on revision change and added a deterministic UI regression. Included the audited pip minimum for fresh virtual environments after dry resolution.
+
+Fast SDK latency varied enough to block the second combined browser execution (4/5). Tested SDK event counts and native variants without recording private reasoning. Added bounded native JSON streaming for eligible local Fast requests. Third combined run 5/5, full backend 64/64. See TEST_REPORT for timings.

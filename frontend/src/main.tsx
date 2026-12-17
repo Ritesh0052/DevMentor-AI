@@ -276,6 +276,7 @@ function SettingsPage() {
 }
 function Tools() {
 	const { prefs, save, error } = useApp();
+	const [pending, setPending] = useState<Prefs>();
 	const [connections, refresh] = useData<{
 		servers: Record<string, string>;
 		tools: Record<string, { function: { description: string } }>;
@@ -294,12 +295,16 @@ function Tools() {
 					<label key={k} className="line">
 						<input
 							type="checkbox"
-							checked={prefs[k]}
-							onChange={() =>
-								save({ ...prefs, [k]: !prefs[k] })
+							checked={(pending ?? prefs)[k]}
+							disabled={!!pending}
+							onChange={(event) => {
+								const next = { ...prefs, [k]: event.target.checked };
+								setPending(next);
+								save(next)
 									.then(refresh)
 									.catch(error)
-							}
+									.finally(() => setPending(undefined));
+							}}
 						/>
 						{
 							[

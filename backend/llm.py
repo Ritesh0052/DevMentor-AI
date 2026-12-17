@@ -1,12 +1,14 @@
 """One inference at a time. Never forward reasoning fields to the browser."""
 
 import asyncio
+import json
 from collections.abc import AsyncIterator
 from typing import Literal
 
 import httpx
 from openai import APIError, APIStatusError, AsyncOpenAI
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic_core import from_json
 
 from .config import settings
 
@@ -72,8 +74,9 @@ def options(p: Preferences, messages: list, structured: bool = False) -> dict:
         # Keep Ollama's reasoning parser active even in fast mode.
         params["reasoning_effort"] = "high"
         if not p.deep:
+            params["temperature"] = 0
             params["messages"] = [
-                {**m, "content": (m.get("content") or "") + "/no_think"}
+                {**m, "content": (m.get("content") or "") + "\n/no_think"}
                 if m.get("role") == "user"
                 else m
                 for m in messages
@@ -92,6 +95,71 @@ def provider_error(exc: Exception) -> Problem:
     return Problem(
         "Model service unavailable or timed out. Check Ollama and model settings.", 503
     )
+
+
+async def fast_text(p: Preferences, messages: list) -> AsyncIterator[str]:
+    """Stream only the growing final-answer field from a constrained local response."""
+    system, *rest = messages
+    instruction = (
+        system["content"]
+        + " Return JSON. Put only the final response in answer. Respect any requested output format exactly."
+    )
+    payload = {
+        "model": p.model,
+        "messages": [{**system, "content": instruction}, *options(p, rest)["messages"]],
+        "stream": True,
+        "think": False,
+        "format": {
+            "type": "object",
+            "properties": {"answer": {"type": "string"}},
+            "required": ["answer"],
+        },
+        "options": {"temperature": 0, "num_predict": 1600},
+    }
+    buffer = ""
+    sent = ""
+    try:
+        async with (
+            gate,
+            asyncio.timeout(settings.timeout),
+            httpx.AsyncClient(timeout=settings.timeout, trust_env=False) as api,
+            api.stream(
+                "POST",
+                settings.local_url.removesuffix("/v1") + "/api/chat",
+                json=payload,
+            ) as response,
+        ):
+            response.raise_for_status()
+            async for line in response.aiter_lines():
+                if not line:
+                    continue
+                event = json.loads(line)
+                if event.get("done_reason") == "length":
+                    raise Problem("Response limit reached. Try a shorter request.")
+                buffer += event["message"]["content"]
+                if len(buffer) > 64000:
+                    raise Problem("Response too large.", 502)
+                if not buffer.strip():
+                    continue
+                done = event.get("done", False)
+                # Decode escapes across token boundaries. Require complete JSON at EOF.
+                parsed = from_json(
+                    buffer, allow_partial=False if done else "trailing-strings"
+                )
+                answer = parsed.get("answer", "")
+                if not isinstance(answer, str) or not answer.startswith(sent):
+                    raise Problem("Invalid answer stream.", 502)
+                if len(answer) > len(sent):
+                    chunk = answer[len(sent) :]
+                    sent = answer
+                    yield chunk
+                if done and sent.strip():
+                    return
+    except (httpx.HTTPError, TimeoutError) as e:
+        raise provider_error(e) from e
+    except (AttributeError, ValueError, KeyError, TypeError) as e:
+        raise Problem("Invalid answer stream.", 502) from e
+    raise Problem("Incomplete answer stream.", 502)
 
 
 async def deltas(p: Preferences, messages: list, structured=False, tools=None):

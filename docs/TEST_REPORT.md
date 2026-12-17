@@ -73,3 +73,19 @@ The new chain test first failed in 17 s wall time. One calculator call was follo
 ### Backend rerun
 
 Python 3.12.7, pip check clean. Ruff lint and formatting passed for 36 backend and script files. pytest backend --cov=backend -q --tb=short passed 59/59 in 20.13 s, 1,278 statements, 166 missed, 87% coverage. Includes cancellation during a pending decision, invalid model references, changed dimensions and chunk configuration, altered page metadata, owner checks on document search, re-index, reports, listings and preferences. The stdio server runs in a child process and appears as 0% in parent coverage. Real transport checks are separate. Original RAG post-fix rerun passed 9/9.
+
+### Frontend rerun
+
+npm.cmd run lint exited 0 with 19 warnings and 25 informational messages. TypeScript passed. Vitest passed 5/5 across three files including mocked repository reinspection, stream decoding and Markdown safety. Vite built successfully with a 629.65 kB main JS chunk warning (193.51 kB gzip). Biome format initially flagged two edited files. After formatting, all 14 files passed.
+
+First combined LIVE_OLLAMA=1 Edge run passed 3/5 in 6.6 minutes. Navigation, live chat with citations and cancellation, and interview report passed. The controlled MCP checkbox reverted during save. Integration controls now show pending values and disable conflicting edits until persistence resolves. Profile extraction succeeded in SQLite and the browser snapshot contained the Python skills value. The exact label locator timed out after 195 s. The test now uses exact accessible textbox role and name and retains both value assertions. MCP also asserts both checked states.
+
+Second combined Edge run 4/5 (3.7 minutes). MCP discovery, disable and edited resume persistence both passed. The initial Fast arithmetic turn remained at Preparing response after 120 s. Two direct SDK probes using the same tutor system message with temperature zero and a separate /no_think line gave correct one-character answers after 322 and 291 delta events (53.407 and 43.64 s). That indicates substantial generation before visible output. No private reasoning was recorded. The direct short SDK smoke passed Fast 9.75 s, Deep 6.64 s. Unconstrained native think=false failed both exact outputs (360 and 161 events). A first native schema produced one exact answer out of two. With explicit format instructions, both passed in 2.812 and 1.859 s, ten events each. Ordinary local Fast Qwen3 chat now incrementally decodes only the answer field. SDK mode remains available for replay of tool histories, Deep and other providers. No timeout was extended.
+
+### Final local checks after streaming changes
+
+LIVE_OLLAMA=1 npm.cmd run e2e exited 0 on the third full one-worker run. All five Edge cases passed together in 1.9 minutes with an isolated API. Navigation and persistence 3.8 s, live chat, reload, cited Q&A and Stop 15.8 s, interview and report 1.0 min, MCP discovery and disable 3.2 s, resume correction and reload 24.6 s. This result is from one execution. No skipped cases.
+
+Full backend repeat on Python 3.12.7 passed 64/64 in 19.29 s. Statement coverage 87% (1,321 statements, 174 missed). Fast stream tests cover partial Unicode and escaped JSON, cancellation and gate release, truncation, length limits and malformed completion. Ruff check and format --check passed across 36 files. pip check passed. PowerShell parser reported no setup errors. Static YAML checks read Compose and CI, checked loopback and volume mappings and the Ubuntu runner. No Docker engine or hosted CI execution.
+
+Final affected-script rerun, sequential. scripts.live exited 0 in 25 s. Short SDK Fast 9.375 s and Deep 6.703 s. The new native phrase produced 9 chunks, first at 2.563 s, total 4.329 s. scripts.chain_live passed in 22 s with the two correct persisted calls. scripts.tools_live passed in 25 s including persisted 3927, O(n) and the public README line 1.

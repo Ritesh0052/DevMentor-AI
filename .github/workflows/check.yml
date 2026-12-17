@@ -17,8 +17,8 @@ jobs:
           python -m venv .venv
           .venv/bin/python -m pip install -r backend/requirements.txt
           .venv/bin/python -m pip check
-          .venv/bin/python -m ruff check backend
-          .venv/bin/python -m ruff format --check backend
+          .venv/bin/python -m ruff check backend scripts
+          .venv/bin/python -m ruff format --check backend scripts
           .venv/bin/python -m pytest backend --cov=backend -q
       - working-directory: frontend
         run: |

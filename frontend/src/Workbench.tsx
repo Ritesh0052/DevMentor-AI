@@ -19,6 +19,7 @@ const prompts = [
 	"Explain the architecture and purpose visible here",
 	"Identify frameworks and dependencies",
 	"Review quality and suggest improvements",
+	"Identify potential bugs and security issues to verify",
 	"Suggest a project interview question",
 ];
 type Finding = {
@@ -86,7 +87,9 @@ function Tree(props: TreeProps) {
 }
 export function Repository() {
 	const [selected, select] = useState<string[]>([]);
-	const [notes, review] = useState<Finding[]>([]);
+	const [notes, review] = useState<
+		{ id: string; question: string; findings: Finding[] }[]
+	>([]);
 	const [filter, search] = useState("");
 	const { prefs, run, busy } = useApp();
 	const [url, set] = useState(""),
@@ -137,6 +140,9 @@ export function Repository() {
 							onClick={() =>
 								run(async () => {
 									read(undefined);
+									select([]);
+									review([]);
+									show(undefined);
 									show(await api("/repository", { url }));
 								})
 							}
@@ -209,7 +215,6 @@ export function Repository() {
 												disabled={busy || !question.trim()}
 												onClick={() =>
 													run(async () => {
-														review([]);
 														const r = await api<{ findings: Finding[] }>(
 															"/repository/analysis",
 															{
@@ -219,7 +224,16 @@ export function Repository() {
 																question,
 															},
 														);
-														review(r.findings);
+														review((previous) =>
+															[
+																{
+																	id: crypto.randomUUID(),
+																	question,
+																	findings: r.findings,
+																},
+																...previous,
+															].slice(0, 6),
+														);
 													})
 												}
 											>
@@ -228,14 +242,26 @@ export function Repository() {
 										</div>
 									</>
 								)}
-								{notes.map((n) => (
-									<article key={n.path + n.start + n.explanation}>
-										<button type="button" onClick={() => load(n.path)}>
-											{n.path} · lines {n.start}–{n.end}
-										</button>
-										<pre>{n.excerpt}</pre>
-										<Answer text={n.explanation} />
-									</article>
+								{notes.map((turn) => (
+									<div key={turn.id}>
+										<h3>{turn.question}</h3>
+										<small>
+											Model interpretation · verify against the quoted source
+										</small>
+										{turn.findings.map((n) => (
+											<article key={n.path + n.start + n.explanation}>
+												<button
+													type="button"
+													disabled={busy}
+													onClick={() => load(n.path)}
+												>
+													{n.path} · lines {n.start}–{n.end}
+												</button>
+												<pre>{n.excerpt}</pre>
+												<Answer text={n.explanation} />
+											</article>
+										))}
+									</div>
 								))}
 							</section>
 							{file && (
@@ -261,12 +287,13 @@ export function Repository() {
 									<div className="row">
 										<input
 											className="grow"
+											aria-label="Question for open file"
 											value={question}
 											onChange={(e) => ask(e.target.value)}
 										/>
 										<button
 											type="button"
-											disabled={busy}
+											disabled={busy || !question.trim()}
 											className="primary"
 											onClick={() => load(file.path, question)}
 										>
@@ -348,7 +375,11 @@ export function Code() {
 						</button>
 					))}
 				</div>
-				<input value={task} onChange={(e) => ask(e.target.value)} />
+				<input
+					aria-label="Coding task"
+					value={task}
+					onChange={(e) => ask(e.target.value)}
+				/>
 				<button
 					type="button"
 					className="primary"

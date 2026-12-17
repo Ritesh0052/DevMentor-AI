@@ -14,3 +14,5 @@
 - Phase 14 — GitHub Distribution — IN_PROGRESS
 
 17 December · Phase 13 now includes dependent agent traces, original and new retrieval sets, both MCP transports, real public source review and expanded browser coverage. Phase 14 requires Windows archive verification and separate external checks. See TEST_REPORT for observed results.
+
+Local phase 13 checks now include a single uninterrupted five-case Edge pass and a 64-test Python regression pass. External validation and unresolved dependency findings keep broader release gates open.
