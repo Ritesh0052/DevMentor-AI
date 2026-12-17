@@ -1,4 +1,8 @@
-# Traceability
+# Version 2.0
+
+Stage 0 audited. Follow V2_ROADMAP and V2_PROGRESS for current authorization. No v2 owner acceptance recorded.
+
+# Version 1 traceability
 IDs reference module letters and sections in PROJECT_SPECIFICATION.md. Paths under backend and frontend/src. IMPLEMENTED means code exists, including when verification remains incomplete. VERIFIED applies only to the named checks. IN_PROGRESS rows list the remaining gaps.
 
 | Requirement | Implementation | Implementation status | Verification and tests | Known limitations |

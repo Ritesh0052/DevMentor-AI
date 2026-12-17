@@ -48,3 +48,7 @@ The fresh Windows venv audit (`python -m pip_audit --local -f json`) still exits
 Advisory descriptions and upstream records are linked above. Shared deployments remain blocked pending dependency remediation and security review. Recheck the full environment after every provider, storage or serialization change.
 
 Fresh Python 3.12.7 environments can start with pip 24.2. Both Python requirement files now include a pip floor of 26.3.1 to avoid restoring the previously identified installer findings on new installs. Use only the project interpreter for installation. A newer existing pip need not be downgraded.
+
+## Version 2 branch audit
+
+Fresh pip-audit --local reproduced the nine rows and the same eight IDs in the table above with no listed fixes. pip index versions reported chromadb 1.5.9 and orjson 3.13.0. Retain embedded-only restrictions, owner authorization and regression tests. No replacement or upgrade in Stage 1. Public deployment remains blocked.
