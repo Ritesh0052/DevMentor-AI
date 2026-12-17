@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import api, auth, interview, store, workbench
+from . import api, auth, interview, rag, store, workbench
 from .config import ADVANCED, FAST, settings
 from .llm import Problem
 
@@ -18,7 +18,9 @@ from .llm import Problem
 @asynccontextmanager
 async def lifespan(app):
     store.init()
-    yield
+    rag.recover()
+    async with rag.embedding_session():
+        yield
 
 
 app = FastAPI(title="DevMentor AI", lifespan=lifespan)
@@ -85,6 +87,7 @@ async def ready() -> dict:
     except (httpx.HTTPError, KeyError, ValueError, TypeError):
         models = []
     return {
+        "upload_bytes": settings.upload_bytes,
         "models": models,
         "ready": all(m in models for m in (settings.chat, settings.embed)),
         "auth": settings.auth,

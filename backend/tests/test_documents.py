@@ -1,0 +1,97 @@
+import asyncio
+import io
+
+import docx
+import pymupdf
+import pytest
+
+from backend import rag, store
+from backend.llm import Preferences, Problem
+
+
+def test_formats_and_boundaries(monkeypatch):
+    with pymupdf.open() as pdf:
+        pdf.new_page()
+        with pytest.raises(Problem, match="OCR"):
+            rag.extract("scan.pdf", pdf.tobytes())
+        pdf.new_page().insert_text((50, 50), "Two")
+        assert list(rag.split(rag.extract("page.pdf", pdf.tobytes())))[0][0] == 2
+        with pytest.raises(Problem, match="Encrypted"):
+            rag.extract(
+                "locked.pdf",
+                pdf.tobytes(
+                    encryption=pymupdf.PDF_ENCRYPT_AES_256,
+                    user_pw="test",
+                    owner_pw="owner",
+                ),
+            )
+    document = docx.Document()
+    document.add_heading("Limits", 1)
+    document.add_table(rows=1, cols=1).cell(0, 0).text = "Not allowed"
+    document.add_paragraph("After table")
+    buf = io.BytesIO()
+    document.save(buf)
+    assert list(rag.split(rag.extract("f.docx", buf.getvalue())))[0][1:] == (
+        "Limits",
+        "Not allowed\n\nAfter table",
+    )
+    for enc in ("utf-16", "cp1252"):
+        assert rag.extract("f.txt", "Cost €35".encode(enc)) == ["Cost €35"]
+    code = "```python\ndef f():\n    return 7\n```"
+    assert list(rag.split(["# Functions\n" + code])) == [(1, "Functions", code)]
+    monkeypatch.setattr(rag.settings, "chunk", 300)
+    assert len(list(rag.split(["Line with 77. Not zero. " * 70 + "End"]))) == 2
+    text = "".join(f"Line with {i}. Not zero. " for i in range(70)) + "End"
+    chunks = list(rag.split([text]))
+    assert len(chunks) > 4 and all(t in text and len(t) <= 300 for _, _, t in chunks)
+    assert chunks[-1][2].endswith("End")
+    for name, data in [
+        ("f.txt", b"x" * 5000001),
+        ("x\n.md", b"bad"),
+        ("binary.txt", b"a\x01"),
+    ]:
+        with pytest.raises(Problem):
+            rag.extract(name, data)
+
+
+async def fake(p, texts, query=False):
+    return [[1.0, 0.0] for _ in texts]
+
+
+def test_recover(local, monkeypatch):
+    p = Preferences()
+
+    async def bad(*a):
+        raise Problem("Ollama offline")
+
+    monkeypatch.setattr(rag, "embed", bad)
+    with pytest.raises(Problem):
+        asyncio.run(rag.upload(local, "retry.md", b"# Retry\nFirst\n# Second\nNext", p))
+    item = store.listing(local, "doc")[0]
+    assert item["body"]["state"] == "Failed"
+    monkeypatch.setattr(rag, "embed", fake)
+    item = asyncio.run(rag.index(local, item, p))
+    assert item["body"]["state"] == "Ready"
+    assert len(rag.reusable(item, p, list(rag.split(item["body"]["pages"])))) == 2
+    item["body"].update(state="Processing", pending="docpending")
+    store.save(local, item)
+    rag.recover()
+    assert store.get(local, "doc", item["id"])["body"]["state"] == "Ready"
+    assert asyncio.run(rag.search(local, [item["id"]], "First", p))
+    rag.remove(item["body"]["collection"])
+
+
+def test_legacy(local, monkeypatch):
+    monkeypatch.setattr(rag, "embed", fake)
+    p = Preferences()
+    with monkeypatch.context() as m:
+        m.setattr(
+            rag, "config", lambda: f"v1-{rag.settings.chunk}-{rag.settings.overlap}"
+        )
+        m.setattr(rag, "split", rag.legacy_split)
+        item = asyncio.run(rag.upload(local, "old.md", b"# File\nOld   text. Yes.", p))
+    assert (
+        asyncio.run(rag.search(local, [item["id"]], "Old", p))[0]["text"]
+        == "Old   text.\nYes."
+    )
+    rag.remove(item["body"]["collection"])

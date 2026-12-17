@@ -1,10 +1,14 @@
 """Per-document vector collections with SQLite as the authoritative manifest."""
 
+import asyncio
 import hashlib
 import io
 import itertools
+import math
 import re
+import time
 import zipfile
+from contextlib import asynccontextmanager, nullcontext
 from functools import lru_cache
 from pathlib import Path
 from uuid import uuid4
@@ -15,6 +19,7 @@ import httpx
 import pymupdf
 from chromadb.config import Settings
 from chromadb.errors import ChromaError
+from docx.text.paragraph import Paragraph
 from lxml.etree import XMLSyntaxError
 from openai import APIError
 from pydantic import BaseModel, Field
@@ -25,9 +30,15 @@ from .llm import Preferences, Problem
 
 
 def extract(name: str, data: bytes) -> list[str]:
-    if not data or len(data) > 5_000_000:
-        raise Problem("Choose a non-empty file up to 5 MB.")
-    if re.search(r"[\\/:*\x00]", name) or len(name) > 180:
+    if not data or len(data) > settings.upload_bytes:
+        raise Problem(f"Choose a non-empty file up to {settings.upload_bytes:,} bytes.")
+    if (
+        not name.strip()
+        or name.startswith(".")
+        or name != name.strip()
+        or re.search(r'[\\/:*?"<>|\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]', name)
+        or len(name) > 180
+    ):
         raise Problem("Unsafe filename.")
     suffix = Path(name).suffix.lower()
     try:
@@ -37,24 +48,48 @@ def extract(name: str, data: bytes) -> list[str]:
             with pymupdf.open(stream=data, filetype="pdf") as pdf:
                 if pdf.needs_pass or len(pdf) > 100:
                     raise Problem("Encrypted PDF or over 100 pages.")
-                pages = [page.get_text() for page in pdf]
+                pages = []
+                length = 0
+                for page in pdf:
+                    text = page.get_text("text", sort=True).replace("\u00ad", "")
+                    length += len(text)
+                    if length > 160000:
+                        raise Problem("Document exceeds 160,000 characters.")
+                    pages.append(text)
+                if not any(any(c.isalnum() for c in page) for page in pages):
+                    raise Problem(
+                        "No readable PDF text. Scanned files require OCR, which is unavailable."
+                    )
         elif suffix == ".docx":
             with zipfile.ZipFile(io.BytesIO(data)) as z:
                 if sum(i.file_size for i in z.infolist()) > 20_000_000:
                     raise Problem("DOCX expands beyond 20 MB.")
             document = docx.Document(io.BytesIO(data))
-            pages = [
-                "\n\n".join(
-                    [p.text for p in document.paragraphs]
-                    + [
-                        " | ".join(c.text for c in r.cells)
-                        for t in document.tables
-                        for r in t.rows
-                    ]
-                )
-            ]
+            blocks = []
+            for block in document.iter_inner_content():
+                if isinstance(block, Paragraph):
+                    prefix = (
+                        "# "
+                        if block.style and block.style.name.startswith("Heading")
+                        else ""
+                    )
+                    blocks.append(prefix + block.text)
+                else:
+                    blocks.extend(
+                        " | ".join(c.text for c in r.cells) for r in block.rows
+                    )
+            pages = ["\n\n".join(blocks)]
         elif suffix in (".md", ".txt"):
-            pages = [data.decode("utf-8-sig")]
+            if data.startswith((b"\xff\xfe", b"\xfe\xff")):
+                text = data.decode("utf-16")
+            else:
+                try:
+                    text = data.decode("utf-8-sig")
+                except UnicodeDecodeError:
+                    if not any(32 <= b < 127 for b in data):
+                        raise
+                    text = data.decode("cp1252")
+            pages = [text.replace("\r\n", "\n").replace("\r", "\n")]
         else:
             raise Problem("Use PDF, DOCX, Markdown or UTF-8 TXT.")
     except (
@@ -68,14 +103,87 @@ def extract(name: str, data: bytes) -> list[str]:
         TypeError,
     ) as e:
         raise Problem("Cannot read document. Check format and encoding.") from e
-    if not any(p.strip() for p in pages) or any("\x00" in p for p in pages):
+    if not any(p.strip() for p in pages) or any(
+        re.search(r"[\x00-\x08\x0e-\x1f]", p) for p in pages
+    ):
         raise Problem("No readable text. Scanned PDFs require OCR.")
     if sum(map(len, pages)) > 160000:
         raise Problem("Document exceeds 160,000 characters.")
     return pages
 
 
+def passages(text):
+    """Prefer full paragraphs or sentences, keeping exact source substrings."""
+    start = 0
+    while start < len(text):
+        end = min(len(text), start + settings.chunk)
+        if end < len(text):
+            window = text[start:end]
+            for pattern in (r"\n\s*\n", r"(?<=[.!?])\s+", r"\n", r"\s+"):
+                cuts = [
+                    m.end()
+                    for m in re.finditer(pattern, window)
+                    if m.end() >= settings.chunk // 2
+                ]
+                if cuts:
+                    end = start + cuts[-1]
+                    break
+        part = text[start:end].strip("\r\n")
+        if part.strip():
+            yield part
+        if end >= len(text):
+            return
+        tail = text[max(start + 1, end - settings.overlap) : end]
+        match = re.search(r"\s+", tail)
+        start = end - len(tail) + match.end() if match else end
+
+
 def split(pages):
+    section = ""
+    seen = set()
+    for page, text in enumerate(pages, 1):
+        lines = []
+        fence = ""
+        for line in [*text.splitlines(), None]:
+            if line is not None:
+                marker = re.match(r"^\s*(`{3,}|~{3,})", line)
+                if marker:
+                    if not fence:
+                        fence = marker[1]
+                    elif marker[1].startswith(fence):
+                        fence = ""
+                heading = not fence and (re.match(r"^#{1,6}\s+\S", line))
+                if not heading:
+                    lines.append(line)
+                    continue
+            for part in passages("\n".join(lines)):
+                identity = (page, section, part)
+                if identity not in seen:
+                    seen.add(identity)
+                    yield identity
+            lines = []
+            if line is not None:
+                section = line.lstrip("# ").strip()[:150]
+
+
+def config():
+    return f"v2-{settings.chunk}-{settings.overlap}"
+
+
+def manifest(item):
+    body = item["body"]
+    if body.get("config") == config():
+        return list(split(body["pages"]))
+    if body.get("config") == f"v1-{settings.chunk}-{settings.overlap}":
+        return list(legacy_split(body["pages"]))
+    raise Problem("Chunking configuration changed. Re-index.")
+
+
+def source_id(uid, position, text):
+    return "S" + hashlib.sha256(f"{uid}:{position}:{text}".encode()).hexdigest()[:16]
+
+
+def legacy_split(pages):
     section = ""
     for page, text in enumerate(pages, 1):
         buf = ""
@@ -116,22 +224,60 @@ def vectors(path):
     )
 
 
+_pool = None
+
+
+@asynccontextmanager
+async def embedding_session():
+    """One lazy client per single-worker application, closed on shutdown."""
+    global _pool
+    _pool = {}
+    try:
+        yield
+    finally:
+        clients = _pool
+        _pool = None
+        for client in clients.values():
+            await client.close()
+
+
+def connection(p):
+    if _pool is None:
+        return llm.client(p, True)
+    if settings.local_url not in _pool:
+        _pool[settings.local_url] = llm.client(p, True)
+    return nullcontext(_pool[settings.local_url])
+
+
 async def embed(p: Preferences, texts: list[str], query=False):
+    if httpx.URL(settings.local_url).host not in ("localhost", "127.0.0.1", "::1"):
+        raise Problem("Embeddings require a loopback Ollama endpoint.")
     prefix = (
         ("search_query: " if query else "search_document: ")
         if p.embed.startswith("nomic-embed-text")
         else ""
     )
     try:
-        async with llm.gate, llm.client(p, True) as api:
+        async with (
+            llm.gate,
+            asyncio.timeout(settings.embed_timeout),
+            connection(p) as api,
+        ):
             result = await api.embeddings.create(
                 model=p.embed,
                 input=[prefix + t for t in texts],
                 encoding_format="float",
             )
-            return [x.embedding for x in result.data]
-    except (APIError, httpx.HTTPError) as e:
-        raise llm.provider_error(e) from e
+            values = [x.embedding for x in sorted(result.data, key=lambda x: x.index)]
+            if not values or len(values) != len(texts):
+                raise Problem("Ollama returned incomplete embeddings.")
+            check_vectors(values, len(values[0]))
+            return values
+    except (APIError, httpx.HTTPError, TimeoutError) as e:
+        raise Problem(
+            "Local embedding failed. Start Ollama and check the embedding model, then retry.",
+            503,
+        ) from e
 
 
 def remove(key):
@@ -161,28 +307,89 @@ async def index(owner, item, p):
     }
     try:
         return await build_index(owner, item, p, job)
+    except (Exception, asyncio.CancelledError):
+        failed(owner, item["id"])
+        raise
     finally:
         jobs.pop(job_key, None)
 
 
+def reusable(item, p, chunks):
+    """A manual rebuild can reuse unchanged vectors after a model probe."""
+    b = item["body"]
+    if (
+        not b.get("collection")
+        or b.get("model") != p.embed
+        or b.get("config") != config()
+    ):
+        return []
+    try:
+        rows = (
+            vectors(settings.data)
+            .get_collection(b["collection"], embedding_function=None)
+            .get(include=["documents", "metadatas", "embeddings"])
+        )
+        order = {key: i for i, key in enumerate(rows["ids"])}
+        result = []
+        for i, (_, heading, text) in enumerate(chunks):
+            j = order[str(i)]
+            meta = rows["metadatas"][j]
+            if (
+                meta["hash"] != item["digest"]
+                or meta["doc"] != item["id"]
+                or meta["section"] != heading
+                or meta["model"] != p.embed
+                or rows["documents"][j] != text
+            ):
+                return []
+            result.append(list(map(float, rows["embeddings"][j])))
+        check_vectors(result, b["dimension"])
+        return result
+    except (ChromaError, KeyError, TypeError, ValueError, Problem):
+        return []
+
+
 async def build_index(owner, item, p, job):
     body = item["body"]
+    start = time.perf_counter()
     chunks = list(split(body["pages"]))
     if not chunks:
         raise Problem("No evidence beyond headings.")
+    if len(chunks) > 1000:
+        raise Problem("Over 1,000 passages. Split the file before indexing.")
     job["total"] = len(chunks)
     old = body.get("collection")
     key = "doc" + uuid4().hex
-    config = f"v1-{settings.chunk}-{settings.overlap}"
+    body["chunk_ms"] = round((time.perf_counter() - start) * 1000, 2)
+    start = time.perf_counter()
+    version = config()
+    cached = reusable(item, p, chunks) if len(chunks) > 1 else []
+    dimension = None
+    body.update(state="Processing", pending=key)
+    item = store.save(owner, item)
+    body = item["body"]
     col = vectors(settings.data).create_collection(
         key, embedding_function=None, configuration={"hnsw": {"space": "cosine"}}
     )
     committed = False
     try:
+        if cached:
+            _, section, text = chunks[0]
+            probe = await embed(p, [section + "\n" + text])
+            if len(probe[0]) != len(cached[0]) or any(
+                abs(x - y) > 1e-5 for x, y in zip(probe[0], cached[0], strict=True)
+            ):
+                cached = []
         for i in range(0, len(chunks), 24):
             batch = chunks[i : i + 24]
             texts = [t for _, _, t in batch]
-            values = await embed(p, [f"{s}\n{t}" for _, s, t in batch])
+            values = cached[i : i + 24] or await embed(
+                p, [f"{s}\n{t}" for _, s, t in batch]
+            )
+            if len(values) != len(batch):
+                raise Problem("Missing embedding vectors. Retry indexing.")
+            dimension = dimension or len(values[0])
+            check_vectors(values, dimension)
             metadata = [
                 {
                     "doc": item["id"],
@@ -191,11 +398,13 @@ async def build_index(owner, item, p, job):
                     "hash": item["digest"],
                     "uploaded": item["created"],
                     "model": p.embed,
-                    "config": config,
+                    "config": version,
+                    "position": i + j,
+                    "source_id": source_id(item["id"], i + j, t),
                     "section": s,
                     "page": n if item["name"].lower().endswith(".pdf") else 0,
                 }
-                for n, s, _ in batch
+                for j, (n, s, t) in enumerate(batch)
             ]
             col.add(
                 ids=[str(i + j) for j in range(len(batch))],
@@ -206,7 +415,10 @@ async def build_index(owner, item, p, job):
             job["done"] = i + len(batch)
         body.update(
             collection=key,
-            config=config,
+            config=version,
+            state="Ready",
+            pending=None,
+            index_ms=round((time.perf_counter() - start) * 1000, 2),
             model=p.embed,
             dimension=len(values[0]),
             chunks=len(chunks),
@@ -221,20 +433,61 @@ async def build_index(owner, item, p, job):
 
 
 async def upload(owner, name, data, p):
-    pages = extract(name, data)
+    start = time.perf_counter()
+    pages = await asyncio.to_thread(extract, name, data)
+    if not next(split(pages), None):
+        raise Problem("No evidence beyond headings.")
     item = store.create(
-        owner, "doc", name, {"pages": pages}, hashlib.sha256(data).hexdigest()
+        owner,
+        "doc",
+        name,
+        {
+            "pages": pages,
+            "state": "Pending",
+            "size": len(data),
+            "page_count": len(pages) if name.lower().endswith(".pdf") else None,
+            "extract_ms": round((time.perf_counter() - start) * 1000, 2),
+        },
+        hashlib.sha256(data).hexdigest(),
     )
     try:
         return await index(owner, item, p)
     finally:
-        # Delete only the uncommitted reservation. A failed SQLite save may
-        # already have mutated the in-memory body.
+        # If the initial reservation could not be saved there is no retryable job.
         with store.db() as db:
             db.execute(
-                "DELETE FROM items WHERE owner=? AND kind='doc' AND id=? AND json_extract(body,'$.collection') IS NULL",
+                "DELETE FROM items WHERE owner=? AND id=? AND json_extract(body,'$.state')='Pending'",
                 (owner, item["id"]),
             )
+
+
+def check_vectors(values, size):
+    if not size or any(
+        len(row) != size or not all(map(math.isfinite, row)) or not any(row)
+        for row in values
+    ):
+        raise Problem(
+            "Invalid embedding dimensions or values. Check Ollama and re-index."
+        )
+
+
+def recover():
+    # Only touch unfinished jobs. The previous committed index remains intact.
+    with store.db() as db:
+        rows = db.execute(
+            "SELECT owner,id FROM items WHERE kind='doc' AND json_extract(body,'$.state') IN ('Processing','Pending')"
+        ).fetchall()
+    for owner, uid in rows:
+        failed(owner, uid)
+
+
+def failed(owner, uid):
+    item = store.get(owner, "doc", uid)
+    body = item["body"]
+    if body.get("state") in ("Processing", "Pending"):
+        remove(body.pop("pending", None))
+        body["state"] = "Ready" if body.get("collection") else "Failed"
+        store.save(owner, item)
 
 
 async def search(owner, ids, q, p):
@@ -244,18 +497,19 @@ async def search(owner, ids, q, p):
     if any(i["body"].get("model") != p.embed for i in items):
         raise Problem("Embedding model changed or indexing incomplete. Re-index first.")
     vector = (await embed(p, [q[:1500]], True))[0]
+    check_vectors([vector], len(vector))
     hits = []
     for item in items:
         b = item["body"]
         if b["dimension"] != len(vector):
             raise Problem("Embedding dimensions changed. Re-index.")
-        if b["config"] != f"v1-{settings.chunk}-{settings.overlap}":
-            raise Problem("Chunking configuration changed. Re-index.")
-        expected = list(split(b["pages"]))
+        expected = manifest(item)
         try:
             col = vectors(settings.data).get_collection(
                 b["collection"], embedding_function=None
             )
+            if col.count() != len(expected) or b["chunks"] != len(expected):
+                raise Problem("Index mismatch. Re-index.")
             rows = col.query(query_embeddings=[vector], n_results=min(b["chunks"], p.k))
         except ChromaError as e:
             raise Problem("Index unavailable. Re-index document.") from e
@@ -279,6 +533,7 @@ async def search(owner, ids, q, p):
             hits.append(
                 {
                     **meta,
+                    "source_id": source_id(item["id"], int(chunk), text),
                     "chunk": rows["ids"][0][j],
                     "text": rows["documents"][0][j],
                     "distance": rows["distances"][0][j],

@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     embed: str = "nomic-embed-text:latest"
     timeout: int = Field(180, ge=5, le=600)
     auth: bool = False
+    upload_bytes: int = Field(5_000_000, ge=1024, le=5_000_000)
+    embed_timeout: int = Field(60, ge=5, le=180)
     chunk: int = Field(950, ge=300, le=2000)
     overlap: int = Field(100, ge=0, le=250)
     search_key: SecretStr | None = None

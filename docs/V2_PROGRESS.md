@@ -32,3 +32,7 @@ Frontend changes cover main, Chat, Practice, common, api, style, the three exist
 
 Branch devmentor-v2 was clean at 85c44b2. Audit found semantic-only search, loss of indentation and colon lines, a second inference attempt on abstentions and no persistent failure state. Measure the new Relay set before changing production code. Preserve v1 data and benchmarks. Stage 4 blocked pending owner approval.
 Baseline completed with scripts.relay against local Ollama. See RAG_EVALUATION. Next 3B extraction, indexing and lifecycle tests.
+
+### 3B · extraction and persistence
+
+32 targeted tests passed with .venv/Scripts/python.exe -m pytest backend/tests/test_rag.py backend/tests/test_documents.py backend/tests/test_regressions.py -q. Updated config, sample environment, API, lifespan, rag.py and document tests. Preserve old v1 chunk reconstruction until explicit reindex. New uploads retain retry state after model failures. No user data opened. Next compare rankings and chunk sizes in scripts/relay.py.

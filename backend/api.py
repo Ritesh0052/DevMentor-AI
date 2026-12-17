@@ -55,7 +55,7 @@ def public(item):
             "body": {
                 k: v
                 for k, v in item["body"].items()
-                if k not in ("pages", "collection")
+                if k not in ("pages", "collection", "pending")
             },
         }
     if item["kind"] == "interview":
@@ -133,9 +133,17 @@ async def progress(owner: Owner):
 async def upload(owner: Owner, file: UploadFile):
     return public(
         await rag.upload(
-            owner, file.filename or "", await file.read(5000001), store.prefs(owner)
+            owner,
+            file.filename or "",
+            await file.read(settings.upload_bytes + 1),
+            store.prefs(owner),
         )
     )
+
+
+@router.get("/documents/{uid}/preview")
+def preview(owner: Owner, uid: str):
+    return {"pages": store.get(owner, "doc", uid)["body"]["pages"]}
 
 
 @router.post("/documents/{uid}/index")
