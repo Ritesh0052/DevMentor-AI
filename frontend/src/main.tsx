@@ -194,6 +194,20 @@ function Landscape() {
 function SettingsPage() {
 	const { prefs, ready, save, run, busy } = useApp();
 	const [p, set] = useState(prefs);
+	const [usage] = useData<
+		Record<
+			string,
+			{
+				attempts: number;
+				reported_tokens: number;
+				reports: number;
+				rate_limits: number;
+				rpm_cap: number;
+				last_remaining: { requests?: number; tokens?: number };
+			}
+		>
+	>(ready.auth ? "" : "/usage", {});
+	const meter = usage[p.model];
 	return (
 		<>
 			<h1>Settings</h1>
@@ -206,16 +220,73 @@ function SettingsPage() {
 							set({
 								...p,
 								provider: e.target.value as Prefs["provider"],
+								groq_consent: false,
+								model:
+									e.target.value === "groq"
+										? ready.groq_models[0]
+										: e.target.value === "local"
+											? ready.chat
+											: "",
 								deep: false,
 							})
 						}
 					>
-						<option value="local">Local Ollama</option>
+						<option value="groq">Groq · online</option>
+						<option value="local">Local Ollama · offline</option>
 						<option value="hosted" disabled={!ready.hosted}>
 							Hosted {ready.hosted ? "" : "(configure DM_KEY)"}
 						</option>
 					</select>
 				</label>
+				{p.provider === "groq" && (
+					<>
+						<label>
+							Chat model
+							<select
+								value={p.model}
+								onChange={(e) => set({ ...p, model: e.target.value })}
+							>
+								{ready.groq_models.map((m, i) => (
+									<option key={m} value={m}>
+										{i === 0 ? "Fast" : "Advanced"} · {m}
+									</option>
+								))}
+							</select>
+						</label>
+						<small>
+							Fast uses low reasoning effort. Choose Advanced for complex
+							problems. It may consume more quota. Groq chat does not run agent
+							tools.
+						</small>
+						{!ready.groq && (
+							<p role="alert">
+								Set GROQ_API_KEY on the backend and restart, or select Local
+								Ollama.
+							</p>
+						)}
+						<label>
+							<input
+								type="checkbox"
+								checked={p.groq_consent}
+								onChange={(e) => set({ ...p, groq_consent: e.target.checked })}
+							/>{" "}
+							I agree to send messages, recent history, selected document
+							excerpts, resumes, interview answers and repository content to
+							Groq for generation. Embeddings stay local. Uncheck and save to
+							revoke.
+						</label>
+						{meter && (
+							<small>
+								Since server start · {meter.attempts} requests ·{" "}
+								{meter.reported_tokens} tokens reported across {meter.reports}{" "}
+								responses · {meter.rate_limits} rate limits. Local cap{" "}
+								{meter.rpm_cap} requests/min. Last Groq headers · daily requests
+								remaining {meter.last_remaining.requests ?? "unknown"} · minute
+								tokens remaining {meter.last_remaining.tokens ?? "unknown"}.
+							</small>
+						)}
+					</>
+				)}
 				{p.provider === "hosted" && (
 					<p>
 						Hosted inference sends messages, history, retrieved content, resumes
@@ -223,21 +294,23 @@ function SettingsPage() {
 						local.
 					</p>
 				)}
-				{(["model", "embed", "style"] as const).map((k, i) => (
-					<label key={k}>
-						{
-							[
-								"Chat model",
-								"Local embedding model · re-index after changes",
-								"Response preferences",
-							][i]
-						}
-						<input
-							value={p[k]}
-							onChange={(e) => set({ ...p, [k]: e.target.value })}
-						/>
-					</label>
-				))}
+				{(["model", "embed", "style"] as const).map((k, i) =>
+					k === "model" && p.provider === "groq" ? null : (
+						<label key={k}>
+							{
+								[
+									"Chat model",
+									"Local embedding model · re-index after changes",
+									"Response preferences",
+								][i]
+							}
+							<input
+								value={p[k]}
+								onChange={(e) => set({ ...p, [k]: e.target.value })}
+							/>
+						</label>
+					),
+				)}
 				<label>
 					Retrieved chunks (1–10)
 					<input
@@ -246,14 +319,16 @@ function SettingsPage() {
 						onChange={(e) => set({ ...p, k: Number(e.target.value) })}
 					/>
 				</label>
-				<label>
-					<input
-						type="checkbox"
-						checked={p.deep}
-						onChange={() => set({ ...p, deep: !p.deep })}
-					/>
-					Deep thinking
-				</label>
+				{p.provider === "local" && (
+					<label>
+						<input
+							type="checkbox"
+							checked={p.deep}
+							onChange={() => set({ ...p, deep: !p.deep })}
+						/>
+						Deep thinking
+					</label>
+				)}
 				<button
 					type="button"
 					className="primary"
@@ -465,8 +540,15 @@ function App() {
 						</button>
 					)}
 					<div className="model">
-						<i className={ready.ready ? "on" : ""} />
-						{ready.ready ? "Ollama ready" : "Check Ollama"}
+						{prefs.provider === "groq"
+							? ready.groq
+								? "Groq key configured"
+								: "Groq key missing"
+							: prefs.provider === "hosted"
+								? "Hosted provider"
+								: ready.ready
+									? "Ollama ready"
+									: "Check Ollama"}
 						<small>{prefs.model}</small>
 					</div>
 				</nav>
@@ -478,9 +560,11 @@ function App() {
 						{pages.find((a) => a[0] === location.pathname)?.[2]}
 						<span />
 						{busy && "Working…"}
-						{prefs.provider === "hosted"
-							? "Hosted · data leaves this device"
-							: "Local inference"}
+						{prefs.provider === "groq"
+							? "Groq · online"
+							: prefs.provider === "hosted"
+								? "Hosted · data leaves this device"
+								: "Local inference"}
 						<button
 							type="button"
 							title="Theme"

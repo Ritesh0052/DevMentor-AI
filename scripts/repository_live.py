@@ -12,6 +12,7 @@ from backend.main import app
 def run():
     settings.data = Path(".local") / uuid4().hex
     settings.auth = False
+    settings.provider = "local"
     url = "https://github.com/octocat/Spoon-Knife"
     with TestClient(app) as client:
         client.put(

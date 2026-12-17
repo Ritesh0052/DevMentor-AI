@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 const win = process.platform === "win32";
 export default defineConfig({
 	testDir: "./tests",
+	testMatch:
+		process.env.LIVE_GROQ === "1" ? "**/groq.spec.ts" : "**/workspace.spec.ts",
 	workers: 1,
 	timeout: 240000,
 	expect: { timeout: 15000 },
@@ -16,7 +18,11 @@ export default defineConfig({
 				(win ? ".venv\\Scripts\\python.exe" : ".venv/bin/python") +
 				" -m uvicorn backend.main:app --host 127.0.0.1 --port 18080",
 			cwd: "..",
-			env: { DM_DATA: ".local/" + randomUUID(), DM_AUTH: "false" },
+			env: {
+				DM_DATA: ".local/" + randomUUID(),
+				DM_AUTH: "false",
+				DM_PROVIDER: process.env.LIVE_GROQ === "1" ? "groq" : "local",
+			},
 			url: "http://127.0.0.1:18080/api/health",
 			timeout: 90000,
 		},

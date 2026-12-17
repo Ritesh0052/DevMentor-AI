@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -6,6 +7,14 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", env_prefix="DM_")
+    provider: Literal["groq", "local"] = "groq"
+    groq_key: SecretStr | None = Field(
+        default=None, validation_alias="GROQ_API_KEY", repr=False
+    )
+    groq_rpm: int = Field(6, ge=1, le=1000)
+    groq_timeout: int = Field(35, ge=5, le=120)
+    groq_output: int = Field(1200, ge=128, le=4096)
+    history_chars: int = Field(6000, ge=500, le=20000)
     data: Path = Path("data")
     local_url: str = "http://localhost:11434/v1"
     hosted_url: str = "https://api.openai.com/v1"
@@ -18,6 +27,17 @@ class Settings(BaseSettings):
     overlap: int = Field(100, ge=0, le=250)
     search_key: SecretStr | None = None
     mcp_url: str = ""
+
+
+FAST = "openai/gpt-oss-20b"
+ADVANCED = "openai/gpt-oss-120b"
+GROQ_URL = "https://api.groq.com/openai/v1"
+
+
+class Problem(Exception):
+    def __init__(self, message: str, status: int = 400):
+        self.status = status
+        super().__init__(message)
 
 
 settings = Settings()

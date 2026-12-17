@@ -52,3 +52,11 @@ Fresh Python 3.12.7 environments can start with pip 24.2. Both Python requiremen
 ## Version 2 branch audit
 
 Fresh pip-audit --local reproduced the nine rows and the same eight IDs in the table above with no listed fixes. pip index versions reported chromadb 1.5.9 and orjson 3.13.0. Retain embedded-only restrictions, owner authorization and regression tests. No replacement or upgrade in Stage 1. Public deployment remains blocked.
+
+## Groq trust boundary · Stage 1
+
+The only Groq secret is the backend GROQ_API_KEY read from the environment or ignored root .env. Its fixed HTTPS base is https://api.groq.com/openai/v1. No redirect following, environment proxies, SDK automatic retries, provider error body reflection, or frontend credential entry. The old DM_KEY and DM_HOSTED_URL remain separate for legacy hosted profiles. Do not put secrets in VITE variables, screenshots, prompts or debug logs. Restart after changing a key.
+
+New profiles default to Fast with generation disabled until acknowledgment. A saved account preference allows messages, bounded history (including earlier private answers), style, document evidence, resume fields, interviews, code and repository content to leave the machine. Clear the checkbox and save to revoke future calls. Changing away from Groq clears this permission. Already submitted calls cannot be recalled. Keep private content offline if transmission is inappropriate. Local mode trusts all loopback clients. The consent flag is per profile, not a separate security identity. Legacy generic hosted mode retains its v1 warning and separate key. Use only trusted endpoints.
+
+Per-model rolling request caps, 429 cooldowns and counters are in process memory and shared across local requests. They reset on restart. Usage snapshots contain numeric counters and last provider-reported remaining values only. The usage endpoint is disabled in authenticated mode. No automatic provider fallback. No changes to vector format or authorization.

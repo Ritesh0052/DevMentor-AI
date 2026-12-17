@@ -1,4 +1,4 @@
-"""One inference at a time. Never forward reasoning fields to the browser."""
+"""Serialize local inference. Never forward reasoning fields to the browser."""
 
 import asyncio
 import json
@@ -10,15 +10,10 @@ from openai import APIError, APIStatusError, AsyncOpenAI
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from pydantic_core import from_json
 
-from .config import settings
+from . import groq
+from .config import Problem, settings
 
 gate = asyncio.Semaphore(1)
-
-
-class Problem(Exception):
-    def __init__(self, message: str, status: int = 400):
-        self.status = status
-        super().__init__(message)
 
 
 class Preferences(BaseModel):
@@ -29,7 +24,8 @@ class Preferences(BaseModel):
     embed: str = Field(
         default_factory=lambda: settings.embed, min_length=1, max_length=100
     )
-    provider: Literal["local", "hosted"] = "local"
+    provider: Literal["local", "hosted", "groq"] = "local"
+    groq_consent: bool = False
     deep: bool = False
     style: str = Field("", max_length=300)
     k: int = Field(5, ge=1, le=10)
@@ -49,6 +45,8 @@ class Preferences(BaseModel):
 
 
 def client(p: Preferences, embedding=False):
+    if p.provider == "groq" and not embedding:
+        raise Problem("Use the Groq generation client.")
     hosted = p.provider == "hosted" and not embedding
     if hosted and (not settings.key or not settings.hosted_url.startswith("https://")):
         raise Problem("Configure a hosted key and HTTPS URL first.")
@@ -187,6 +185,13 @@ async def stream_text(
     p: Preferences, messages: list, structured=False
 ) -> AsyncIterator[str]:
     found = False
+    if p.provider == "groq":
+        async for text in groq.complete(p, messages, structured):
+            found |= bool(text.strip())
+            yield text
+        if not found:
+            raise Problem("Groq returned no final answer.", 502)
+        return
     async for delta in deltas(p, messages, structured):
         if delta.content:
             found |= bool(delta.content.strip())
@@ -207,7 +212,7 @@ async def generate[T: BaseModel](
     prompt = (
         instruction + " Return only JSON matching " + str(schema.model_json_schema())
     )
-    for _attempt in range(2):
+    for _attempt in range(1 if p.provider == "groq" else 2):
         messages = [
             {"role": "system", "content": prompt},
             {"role": "user", "content": data},

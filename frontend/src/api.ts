@@ -1,5 +1,6 @@
 export interface Prefs {
-	provider: "local" | "hosted";
+	provider: "local" | "hosted" | "groq";
+	groq_consent: boolean;
 	model: string;
 	embed: string;
 	style: string;
@@ -15,6 +16,8 @@ export interface Ready {
 	ready: boolean;
 	auth: boolean;
 	hosted: boolean;
+	groq: boolean;
+	groq_models: string[];
 	chat: string;
 	embed: string;
 }

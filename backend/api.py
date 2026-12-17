@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import agent, bridge, llm, rag, store
+from . import agent, bridge, groq, llm, rag, store
 from .config import settings
 from .llm import Preferences, Problem
 
@@ -43,7 +43,7 @@ class Turn(Query):
     regenerate: bool = False
     model: str = Field(min_length=1, max_length=100)
     deep: bool = False
-    provider: Literal["local", "hosted"]
+    provider: Literal["local", "hosted", "groq"]
 
 
 def public(item):
@@ -68,9 +68,22 @@ def preferences(owner: Owner) -> Preferences:
     return store.prefs(owner)
 
 
+@router.get("/usage")
+def usage(owner: Owner):
+    if settings.auth:
+        raise Problem("Shared provider statistics are private.", 403)
+    return {model: meter.snapshot() for model, meter in groq.usage.items()}
+
+
 @router.put("/settings")
 def configure(owner: Owner, p: Preferences) -> Preferences:
+    if "provider" not in p.model_fields_set and store.prefs(owner).provider != "local":
+        raise Problem("Specify the provider when updating preferences.", 409)
     llm.options(p, [])
+    if p.provider == "groq" and p.model not in groq.usage:
+        raise Problem("Select a supported Groq model.")
+    if p.provider != "groq":
+        p.groq_consent = False
     if p.provider == "hosted" and not settings.key:
         raise Problem("Hosted provider not configured.")
     return store.prefs(owner, p)
@@ -156,6 +169,11 @@ def event(kind, value):
     return "data: " + json.dumps({"type": kind, "value": value}) + "\n\n"
 
 
+async def mentor(p, messages):
+    async for part in llm.stream_text(p, messages):
+        yield "token", part
+
+
 @router.post("/chat/{uid}/stream")
 async def stream(owner: Owner, uid: str, q: Turn, request: Request):
     p = store.prefs(owner)
@@ -163,6 +181,10 @@ async def stream(owner: Owner, uid: str, q: Turn, request: Request):
         raise Problem("Provider changed. Reload before sending.", 409)
     if p.provider == "local" and "cloud" in q.model.lower():
         raise Problem("Cloud model tags are disabled locally.")
+    if p.provider == "groq":
+        if p.model != q.model:
+            raise Problem("Model changed. Reload before sending.", 409)
+        groq.validate(p)
     p.model, p.deep = q.model, q.deep
     llm.options(p, [])
     chat = store.get(owner, "chat", uid)
@@ -191,11 +213,21 @@ async def stream(owner: Owner, uid: str, q: Turn, request: Request):
                 )
                 context = [
                     {"role": "system", "content": prompt},
-                    *store.context(turns),
+                    *store.context(turns, settings.history_chars),
                     {"role": "user", "content": q.question},
                 ]
-                extra = await bridge.discover(p) if p.mcp else {}
-                async for kind, value in agent.run(owner, p, context, trace, extra):
+                if p.provider == "groq":
+                    # Do not replay local tool calls or results to Groq.
+                    context = [
+                        m
+                        for m in context
+                        if m["role"] != "tool" and not m.get("tool_calls")
+                    ]
+                    events_iter = mentor(p, context)
+                else:
+                    extra = await bridge.discover(p) if p.mcp else {}
+                    events_iter = agent.run(owner, p, context, trace, extra)
+                async for kind, value in events_iter:
                     if await request.is_disconnected():
                         return
                     if kind == "token":

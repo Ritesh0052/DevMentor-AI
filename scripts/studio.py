@@ -10,6 +10,7 @@ from backend.main import app
 def run():
     settings.data = Path(".local") / uuid4().hex
     settings.auth = False
+    settings.provider = "local"
     with TestClient(app) as c:
         resume = c.post(
             "/api/resumes",

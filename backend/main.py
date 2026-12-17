@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import api, auth, interview, store, workbench
-from .config import settings
+from .config import ADVANCED, FAST, settings
 from .llm import Problem
 
 
@@ -89,6 +89,8 @@ async def ready() -> dict:
         "ready": all(m in models for m in (settings.chat, settings.embed)),
         "auth": settings.auth,
         "hosted": bool(settings.key),
+        "groq": bool(settings.groq_key),
+        "groq_models": [FAST, ADVANCED],
         "chat": settings.chat,
         "embed": settings.embed,
     }

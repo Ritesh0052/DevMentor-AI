@@ -173,6 +173,9 @@ export function Chat() {
 	const [params, nav] = useSearchParams(),
 		uid = params.get("id") ?? "";
 	const { prefs, save, error, ready, run } = useApp();
+	const blocked =
+		prefs.provider === "groq" && (!ready.groq || !prefs.groq_consent);
+	const [switching, setSwitching] = useState(false);
 	const [items, refresh] = useData<Item[]>("/items/chat", []);
 	const [docs] = useData<Library[]>("/items/doc", []);
 	const [turns, update, setTurns] = useData<Turn[]>(
@@ -200,7 +203,7 @@ export function Chat() {
 			end.current?.scrollIntoView({ block: "nearest" });
 	}, [reply, turns, status]);
 	async function send(q: string, regenerate = false) {
-		if (!q.trim() || control.current) return;
+		if (!q.trim() || control.current || blocked || switching) return;
 		const c = new AbortController();
 		control.current = c;
 		state("Connecting");
@@ -340,6 +343,14 @@ export function Chat() {
 					)}
 				</div>
 				<div className="thread">
+					{blocked && (
+						<p role="alert">
+							{ready.groq
+								? "Review Groq data sharing before sending."
+								: "Groq key missing. Configure the backend or choose offline mode."}{" "}
+							<Link to="/settings">Open Settings</Link>
+						</p>
+					)}
 					{!turns.length && !question && (
 						<div className="empty">
 							<MessageSquare />
@@ -426,30 +437,40 @@ export function Chat() {
 					<div className="row">
 						<select
 							aria-label="Model"
+							disabled={!!status || switching}
 							value={prefs.model}
-							onChange={(e) =>
-								save({ ...prefs, model: e.target.value, deep: false }).catch(
-									error,
-								)
-							}
+							onChange={(e) => {
+								setSwitching(true);
+								save({ ...prefs, model: e.target.value, deep: false })
+									.catch(error)
+									.finally(() => setSwitching(false));
+							}}
 						>
-							{Array.from(
-								new Set([
-									prefs.model,
-									...(prefs.provider === "local"
-										? ready.models.filter((m) => !m.includes("embed"))
-										: []),
-								]),
-							).map((m) => (
-								<option key={m}>{m}</option>
-							))}
+							{prefs.provider === "groq"
+								? ready.groq_models.map((m, i) => (
+										<option key={m} value={m}>
+											{i === 0 ? "Fast" : "Advanced"} · {m}
+										</option>
+									))
+								: Array.from(
+										new Set([
+											prefs.model,
+											...(prefs.provider === "local"
+												? ready.models.filter((m) => !m.includes("embed"))
+												: []),
+										]),
+									).map((m) => <option key={m}>{m}</option>)}
 						</select>
-						<button
-							type="button"
-							onClick={() => save({ ...prefs, deep: !prefs.deep }).catch(error)}
-						>
-							{prefs.deep ? "Deep" : "Fast"}
-						</button>
+						{prefs.provider === "local" && (
+							<button
+								type="button"
+								onClick={() =>
+									save({ ...prefs, deep: !prefs.deep }).catch(error)
+								}
+							>
+								{prefs.deep ? "Deep" : "Fast"}
+							</button>
+						)}
 						{status ? (
 							<button
 								type="button"
@@ -463,7 +484,7 @@ export function Chat() {
 								type="button"
 								className="primary"
 								title="Send"
-								disabled={!text.trim()}
+								disabled={!text.trim() || blocked || switching}
 								onClick={() => send(text)}
 							>
 								<Send />

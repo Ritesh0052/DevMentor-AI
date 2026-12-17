@@ -14,6 +14,7 @@ from backend.main import app
 def run():
     settings.data = Path(".local") / uuid4().hex
     settings.auth = False
+    settings.provider = "local"
     with TestClient(app) as client:
         client.put("/api/settings", json={"tools": True}).raise_for_status()
         uid = client.post("/api/chat", json={"name": "chain"}).json()["id"]

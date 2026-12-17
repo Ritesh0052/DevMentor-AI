@@ -1,6 +1,14 @@
 # Version 2.0
 
-Stage 0 audited. Follow V2_ROADMAP and V2_PROGRESS for current authorization. No v2 owner acceptance recorded.
+Stage 0 audited. Stage 1 provider slice IMPLEMENTED and LIVE_VERIFIED for synthetic Groq chat on both models, a Fast JSON probe and local embedding. USER_ACCEPTANCE_PENDING. See V2_TEST_REPORT and V2_PERFORMANCE for evidence. No v2 owner acceptance recorded.
+
+| Target area | Current scope |
+|---|---|
+| Technical Mentor | Existing chat with new provider controls. Consolidation and full acceptance deferred to Stage 2. |
+| Document Intelligence | Local embeddings retained. Full v2 evaluation and storage decision deferred to Stage 3. |
+| Adaptive Interview Studio | Original workflow preserved. Stage 4 pending. |
+| GitHub Project Interviewer | V1 read-only repository tools preserved. Stage 5 pending. |
+| Performance Analytics | Original calculations preserved. Stage 6 pending. |
 
 # Version 1 traceability
 IDs reference module letters and sections in PROJECT_SPECIFICATION.md. Paths under backend and frontend/src. IMPLEMENTED means code exists, including when verification remains incomplete. VERIFIED applies only to the named checks. IN_PROGRESS rows list the remaining gaps.

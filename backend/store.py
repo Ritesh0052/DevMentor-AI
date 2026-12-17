@@ -6,7 +6,7 @@ import time
 from contextlib import contextmanager
 from uuid import uuid4
 
-from .config import settings
+from .config import FAST, settings
 from .llm import Preferences, Problem
 
 
@@ -50,9 +50,10 @@ def prefs(owner: str, value: Preferences | None = None) -> Preferences:
             c.execute(
                 "UPDATE users SET prefs=? WHERE id=?", (value.model_dump_json(), owner)
             )
-        return Preferences.model_validate_json(
-            c.execute("SELECT prefs FROM users WHERE id=?", (owner,)).fetchone()[0]
-        )
+        raw = c.execute("SELECT prefs FROM users WHERE id=?", (owner,)).fetchone()[0]
+        if raw == "{}" and settings.provider == "groq":
+            return Preferences(provider="groq", model=FAST)
+        return Preferences.model_validate_json(raw)
 
 
 def create(owner, kind, name, body=None, digest=None):
