@@ -48,7 +48,7 @@ The provider adapter used to raise on any non-stop reason before delivering the 
 
 For a single live check run `.\.venv\Scripts\python.exe -m scripts.v2_chat advanced --case url` from the root. Omitting --case runs all six synthetic prompts with pauses. For Edge set LIVE_GROQ and LIVE_GROQ_DESIGN to 1 in a temporary PowerShell session in frontend. Run `npm.cmd run e2e -- --grep "Advanced system design"` with DM_GROQ_ADVANCED_OUTPUT set first to 4096 and then to 256 in that session. Each run consumes one real request. The low cap relies on the model producing some visible text before reaching the limit.
 
-### Owner checks · USER_ACCEPTANCE_PENDING
+### Owner checks · USER_ACCEPTED
 
 1. Start with a new synthetic conversation. With Groq consent unchecked and saved, confirm Send is disabled and Settings is linked. Grant consent and save. Use no private material.
 2. Choose Fast and ask “Compare a stack and a queue in three sentences.” Check visible text, correctness, clarity and response speed. Ask a follow-up, reload and check both answers. Inspect Settings for usage.
@@ -99,8 +99,8 @@ npm.cmd run e2e -- --grep "local navigation|live local chat"
 
 A separate Edge run with LIVE_OLLAMA=1 and LIVE_GROQ=0 passed both selected cases in 59.8 seconds. Navigation and theme persistence took 5.4 s. Chat, reload, document search, cited Q&A and Stop took 39.2 s. This was a targeted regression. The later-stage interview and MCP browser suite was not rerun. The original workspace tests remain available.
 
-### Advanced correction results · USER_ACCEPTANCE_PENDING
+### Advanced correction results · USER_ACCEPTED
 
 84 Python tests passed (88% coverage on the coverage run), including simulated terminal deltas, trailing usage, manual continuation, regeneration, empty length, unexpected end, timeout, network failure, rate limits, consent and cancellation. Final pytest rerun passed in 38.59 s. Ruff, pip check, TypeScript, formatting, six Vitest tests and the production build passed. Biome reported 19 warnings and Vite warned about chunk size.
 
-Two live Groq Edge tests passed in 33.2 s, including Fast, Advanced memory, the original URL prompt and history reload. One isolated 256-token Edge test passed in 22 s, verifying a saved partial, warning and enabled recovery controls after reload with one call. Continuation and regeneration requests were exercised with simulated Groq streams. Two local Edge regressions passed in 1.1 minutes including Ollama chat, local embeddings, cited search, Stop and reload. No deliberate live rate limit. See V2_PERFORMANCE for the six-case SSE sample, specific answer defects and targeted rechecks. Owner retest remains required.
+Two live Groq Edge tests passed in 33.2 s, including Fast, Advanced memory, the original URL prompt and history reload. One isolated 256-token Edge test passed in 22 s, verifying a saved partial, warning and enabled recovery controls after reload with one call. Continuation and regeneration requests were exercised with simulated Groq streams. Two local Edge regressions passed in 1.1 minutes including Ollama chat, local embeddings, cited search, Stop and reload. No deliberate live rate limit. See V2_PERFORMANCE for the six-case SSE sample, specific answer defects and targeted rechecks. Owner retest passed at 2dffc08.

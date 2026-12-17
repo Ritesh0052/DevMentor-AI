@@ -35,3 +35,35 @@ def test_api(local, monkeypatch):
             c.post("/api/chat", headers={"origin": "https://other.example"}).status_code
             == 403
         )
+
+
+def test_mentor_bypasses_legacy_tools(local, monkeypatch):
+    from backend import bridge, llm, rag
+
+    calls = []
+
+    async def answer(p, messages):
+        calls.append(messages)
+        yield "One reply"
+
+    def unexpected(*args, **kwargs):
+        raise AssertionError("Unexpected tool or retrieval")
+
+    monkeypatch.setattr(llm, "fast_text", answer)
+    monkeypatch.setattr(bridge, "discover", unexpected)
+    monkeypatch.setattr(agent, "run", unexpected)
+    monkeypatch.setattr(rag, "grounded", unexpected)
+    with TestClient(app) as c:
+        prefs = dict(provider="local", model="qwen3:4b", tools=True, mcp=True)
+        assert c.put("/api/settings", json=prefs).is_success
+        uid = c.post("/api/chat", json={"name": "practice"}).json()["id"]
+        data = dict(
+            provider="local",
+            model=prefs["model"],
+            question="Review my code",
+            request="mentor-01",
+            mentor=True,
+        )
+        result = c.post(f"/api/chat/{uid}/stream", json=data)
+        assert '"done"' in result.text and len(calls) == 1
+        assert calls[0][-1]["content"] == data["question"]

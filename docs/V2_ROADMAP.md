@@ -11,4 +11,4 @@ On devmentor-v2 the owner's 2.0 brief supersedes conflicting v1 scope. Retain th
 6. Performance Analytics. Verify deterministic summaries and actionable links to preparation.
 7. Recheck all five features, security, browser, Windows archive, documentation and distribution instructions. Never push.
 
-Only 0 and 1 authorized now. Each later stage requires explicit owner approval. Record IMPLEMENTED, AUTOMATED_TESTS_PASSED, LIVE_VERIFIED, BLOCKED and USER_ACCEPTANCE_PENDING separately. Only the owner can assign USER_ACCEPTED.
+Stage 1 USER_ACCEPTED at 2dffc08. Stage 2 authorized. Stage 3 and later remain gated. Each later stage requires explicit owner approval. Record IMPLEMENTED, AUTOMATED_TESTS_PASSED, LIVE_VERIFIED, BLOCKED and USER_ACCEPTANCE_PENDING separately. Only the owner can assign USER_ACCEPTED.

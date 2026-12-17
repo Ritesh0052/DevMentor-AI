@@ -2,7 +2,7 @@
 
 Stage 0 audit complete at v1 base 7f4de72. No user modifications present. Branch devmentor-v2. Files changed in this milestone are AGENTS.md, V2_AUDIT, V2_ROADMAP, V2_PROGRESS, V2_TEST_REPORT, V2_PERFORMANCE, FEATURE_MATRIX and SECURITY. Next implement Stage 1 only. Owner acceptance pending. No Stage 2 authorization.
 
-## Stage 1 · USER_ACCEPTANCE_PENDING
+## Stage 1 · USER_ACCEPTED
 
 Stage 0 commit 02d4ecd. Stage 1 provider integration IMPLEMENTED and AUTOMATED_TESTS_PASSED, with LIVE_VERIFIED synthetic chat for both Groq models, a separate JSON probe, independent local embedding and optional offline chat. No credential blocker remains. No application data was migrated. Manual test instructions are in V2_TEST_REPORT. Timings and limitations are in V2_PERFORMANCE.
 
@@ -10,12 +10,16 @@ Files changed in Stage 1 include .env.example, README, backend/{config,groq,llm,
 
 Observed 78 passing Python tests, 88% coverage, 5 passing frontend units, one passing Groq Edge workflow and two passing local Edge regressions. First visible text sometimes exceeded two seconds. Remaining constraints include per-process usage, live account limits, eight open advisory IDs and v1 UI complexity. Production and later-stage acceptance remain out of scope.
 
-**Next task** is for the owner to test Stage 1 and explicitly approve or request corrections. Do not start Stage 2 Technical Mentor and navigation simplification without approval.
+Owner accepted all six final cases after 2dffc08 and authorized Stage 2 only.
 
 Original integration commit 8abd674 on devmentor-v2. main and backup/devmentor-v1 remain at 7f4de72. The staged implementation patch, tracked files, compiled assets and v2 logs were checked for the configured key without printing its value. No matches found. No push.
 
-## Stage 1 Advanced correction · USER_ACCEPTANCE_PENDING
+## Stage 1 Advanced correction · USER_ACCEPTED
 
 The owner passed basic technical questions, DSA and complexity, memory, debugging, interview preparation and persistence. Advanced URL design failed. The old configuration reproduced a length finish. The updated chat budgets, usage capture, persisted warning and manual continuation passed automated verification. Technical accuracy remains variable. See the correction sections in V2_PERFORMANCE and V2_TEST_REPORT before retesting.
 
-Changed .env.example, backend/{api,config,groq,llm,store}.py, backend/tests/test_groq.py, frontend/src/{Chat.tsx,api.ts,api.test.ts}, frontend/tests/groq.spec.ts, scripts/v2_chat.py and the progress, performance, testing, security and feature records. The correction is the local checkpoint following 8c10313. No push. Next action is the owner's Advanced retest. Stage 2 remains deferred.
+Changed .env.example, backend/{api,config,groq,llm,store}.py, backend/tests/test_groq.py, frontend/src/{Chat.tsx,api.ts,api.test.ts}, frontend/tests/groq.spec.ts, scripts/v2_chat.py and the progress, performance, testing, security and feature records. The correction is the local checkpoint following 8c10313. No push. The owner confirmed the Advanced correction.
+
+## Stage 2 · in progress
+
+Technical Mentor uses the existing chat API with mentor=true. It bypasses agent discovery and calls the selected streaming provider once for plain chat. Legacy API clients retain their tool path. 87 backend tests passed, including a local profile with legacy permissions. Navigation and browser verification are next.

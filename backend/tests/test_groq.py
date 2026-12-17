@@ -107,7 +107,7 @@ def test_groq_chat(remote, monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "status", [401, 403, 429, 500, "timeout", "partial", "length", "empty"]
+    "status", [401, 403, 404, 429, 500, 504, "timeout", "partial", "length", "empty"]
 )
 def test_errors(remote, monkeypatch, status):
     calls = []
@@ -136,6 +136,10 @@ def test_errors(remote, monkeypatch, status):
     with pytest.raises(Problem) as caught:
         asyncio.run(collect(remote))
     assert "private" not in str(caught.value)
+    if status == 404:
+        assert "model unavailable" in str(caught.value)
+    if status == 504:
+        assert "timed out" in str(caught.value)
     if status == 429:
         assert "37 seconds" in str(caught.value)
         with pytest.raises(Problem, match="rate limit"):

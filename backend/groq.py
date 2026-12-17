@@ -84,6 +84,15 @@ class Usage:
                 "Groq denied access. Check the backend key and account permissions.",
                 502,
             )
+        if exc.status_code == 404 or getattr(exc, "code", None) in (
+            "model_not_found",
+            "model_decommissioned",
+        ):
+            return Problem(
+                "Groq model unavailable. Check access or select another model.", 502
+            )
+        if exc.status_code in (408, 504):
+            return Problem("Groq request timed out. Please retry.", 504)
         return Problem(
             f"Groq returned HTTP {exc.status_code}. Check model access or shorten the input.",
             502,
