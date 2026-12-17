@@ -133,6 +133,7 @@ def token_counts(usage):
     data = usage if isinstance(usage, dict) else usage.model_dump()
     details = data.get("completion_tokens_details") or {}
     counts = {
+        "prompt_tokens": data.get("prompt_tokens"),
         "completion_tokens": data.get("completion_tokens"),
         "reasoning_tokens": details.get("reasoning_tokens"),
     }

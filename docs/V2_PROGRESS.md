@@ -40,3 +40,7 @@ Baseline completed with scripts.relay against local Ollama. See RAG_EVALUATION. 
 ### 3C · retrieval
 
 33 targeted tests passed. backend/ranking.py and rag.py combine local cosine results with BM25 over the selected verified passages. scripts/relay.py measures both on identical queries, with secondary chunk and identifier probes. Next implement validated streaming and citations.
+
+### 3D · grounded generation
+
+39 targeted tests passed. backend/grounding.py validates streamed evidence commands and renders only extracted statements and bounded local transformations. API and Groq usage now include workflow, timings and input counts. scripts.relay_live verified eight direct API streams, including three refusals, one partial, one contradiction and injection filtering. Removed repeated conflict quotes after review. Next implement library, workflows and clickable evidence in React, then full regressions.

@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import agent, bridge, groq, llm, rag, store
+from . import agent, bridge, groq, grounding, llm, rag, store
 from .config import settings
 from .llm import Preferences, Problem
 
@@ -40,6 +40,8 @@ class Query(BaseModel):
 
 
 class Turn(Query):
+    workflow: Literal["ask", "summary", "compare", "study"] | None = None
+    resume: bool = False
     mentor: bool = False  # Older API clients can still request the legacy tool flow.
     request: str = Field(pattern="^[a-zA-Z0-9-]{8,64}$")
     regenerate: bool = False
@@ -202,6 +204,10 @@ async def mentor(p, messages, info):
 @router.post("/chat/{uid}/stream")
 async def stream(owner: Owner, uid: str, q: Turn, request: Request):
     p = store.prefs(owner)
+    if (q.workflow or q.resume) and not q.ids:
+        raise Problem("Select a ready document first.")
+    if q.workflow == "compare" and len(set(q.ids)) < 2:
+        raise Problem("Select at least two documents to compare.")
     if p.provider != q.provider:
         raise Problem("Provider changed. Reload before sending.", 409)
     if p.provider == "local" and "cloud" in q.model.lower():
@@ -228,7 +234,18 @@ async def stream(owner: Owner, uid: str, q: Turn, request: Request):
         refs = []
         yield event("status", "Retrieving evidence" if q.ids else "Preparing response")
         try:
-            if q.ids:
+            if q.ids and (q.workflow or q.mentor or p.provider == "groq" or q.resume):
+                async for kind, value in grounding.stream(
+                    owner, q, p, turns, refs, info
+                ):
+                    if await request.is_disconnected():
+                        return
+                    if kind == "token":
+                        answer += value
+                    yield event(kind, value)
+                for uid_used in set(q.ids):
+                    store.get(owner, "doc", uid_used)
+            elif q.ids:
                 answer, refs = await rag.grounded(owner, q.ids, q.question, p)
                 yield event("token", answer)
                 yield event("sources", refs)
@@ -259,7 +276,9 @@ async def stream(owner: Owner, uid: str, q: Turn, request: Request):
                     prompt += "\nIn distributed systems explain how global invariants hold across partitions. Use atomic conditional writes to prevent conflicting overwrites. Check invariants under retries and simultaneous writes. Explain the identity scope and conflict policy. Distinguish replication acknowledgement from replay and read visibility. Omit speculative capacity and latency figures."
                 context = [
                     {"role": "system", "content": prompt},
-                    *store.context(turns, settings.history_chars),
+                    *store.context(
+                        [t for t in turns if not t.get("ids")], settings.history_chars
+                    ),
                     {"role": "user", "content": q.question},
                 ]
                 if p.provider == "groq" or q.mentor:
