@@ -7,7 +7,7 @@ from collections import deque
 from dataclasses import dataclass, field
 
 import httpx
-from openai import APIError, APIStatusError, AsyncOpenAI
+from openai import APIError, APIStatusError, APITimeoutError, AsyncOpenAI
 
 from .config import ADVANCED, FAST, GROQ_URL, Problem, settings
 
@@ -114,14 +114,33 @@ def client():
     )
 
 
-async def complete(p, messages, structured=False):
+class CompletionLimit(Problem):
+    """Only a provider-confirmed length finish can save a partial chat answer."""
+
+
+def token_counts(usage):
+    if not usage:
+        return {}
+    data = usage if isinstance(usage, dict) else usage.model_dump()
+    details = data.get("completion_tokens_details") or {}
+    counts = {
+        "completion_tokens": data.get("completion_tokens"),
+        "reasoning_tokens": details.get("reasoning_tokens"),
+    }
+    return {k: v for k, v in counts.items() if type(v) is int and v >= 0}
+
+
+async def complete(p, messages, structured=False, *, info=None):
     validate(p)
     meter = usage[p.model]
+    budget = (
+        settings.groq_fast_output if p.model == FAST else settings.groq_advanced_output
+    )
     params = dict(
         model=p.model,
         messages=messages,
         reasoning_effort="low" if p.model == FAST else "medium",
-        max_completion_tokens=settings.groq_output,
+        max_completion_tokens=settings.groq_output if structured else budget,
         extra_body={"include_reasoning": False},
     )
     meter.start()
@@ -141,7 +160,7 @@ async def complete(p, messages, structured=False):
                     )
                 yield choice.message.content
                 return
-            finished = False
+            finish = None
             reported = None
             async with await api.chat.completions.create(
                 **params, stream=True
@@ -154,21 +173,28 @@ async def complete(p, messages, structured=False):
                         continue
                     choice = chunk.choices[0]
                     if choice.finish_reason:
-                        if choice.finish_reason != "stop":
+                        finish = choice.finish_reason
+                        if finish not in ("length", "stop"):
                             raise Problem(
-                                "Groq response cut short. Ask a shorter question.", 502
+                                "Groq stopped generation unexpectedly. No answer saved.",
+                                502,
                             )
-                        finished = True
                     if choice.delta.content:
                         yield choice.delta.content
             meter.record(reported)
-            if not finished:
+            if info is not None:
+                info.update(finish_reason=finish, **token_counts(reported))
+            if finish == "length":
+                raise CompletionLimit("Groq reached the completion token limit.", 502)
+            if not finish:
                 raise Problem("Groq stream interrupted. Please retry.", 502)
     except APIStatusError as exc:
         raise meter.error(exc) from None
-    except (APIError, httpx.HTTPError, TimeoutError):
+    except (APITimeoutError, httpx.TimeoutException, TimeoutError):
+        raise Problem("Groq request timed out. Please retry.", 504) from None
+    except (APIError, httpx.HTTPError):
         raise Problem(
-            "Groq unavailable or timed out. Check your connection.", 503
+            "Groq connection failed. Check your network and retry.", 503
         ) from None
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
         raise Problem("Unexpected Groq response. Please retry.", 502) from None

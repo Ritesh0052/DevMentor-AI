@@ -66,7 +66,7 @@ def test_groq_chat(remote, monkeypatch):
         body = json.loads(r.content)
         assert body["stream"] and body["reasoning_effort"] == "low"
         assert body["include_reasoning"] is False and "tools" not in body
-        assert body["max_completion_tokens"] == settings.groq_output
+        assert body["max_completion_tokens"] == settings.groq_fast_output
         calls.append(body)
         return response()
 
@@ -179,6 +179,7 @@ def test_structured(remote, monkeypatch):
         body = json.loads(r.content)
         assert body["response_format"] == {"type": "json_object"} and not body["stream"]
         assert body["reasoning_effort"] == "medium"
+        assert body["max_completion_tokens"] == settings.groq_output
         return httpx.Response(
             200,
             json={
@@ -271,3 +272,139 @@ def test_account_usage_hidden(remote, monkeypatch):
     monkeypatch.setattr(settings, "auth", True)
     with TestClient(app) as c:
         assert c.get("/api/usage").status_code == 401
+
+
+def test_partial_answer_and_manual_recovery(remote, monkeypatch):
+    calls = []
+    remote.model = ADVANCED
+
+    def handle(r):
+        body = json.loads(r.content)
+        calls.append(body)
+        assert body["reasoning_effort"] == "medium"
+        assert body["max_completion_tokens"] == settings.groq_advanced_output
+        if len(calls) > 1:
+            return response()
+        first = {
+            "choices": [
+                {"index": 0, "delta": {"content": "a" * 7000}, "finish_reason": None}
+            ]
+        }
+        last = {
+            "choices": [
+                {
+                    "index": 0,
+                    "delta": {"content": "final fragment"},
+                    "finish_reason": "length",
+                }
+            ]
+        }
+        usage = {
+            "choices": [],
+            "x_groq": {
+                "usage": {
+                    "total_tokens": 4200,
+                    "completion_tokens": 4096,
+                    "completion_tokens_details": {"reasoning_tokens": 315},
+                }
+            },
+        }
+        body = "".join(
+            "data: " + json.dumps(item) + "\n\n" for item in [first, last, usage]
+        )
+        return httpx.Response(
+            200,
+            text=body + "data: [DONE]\n\n",
+            headers={"content-type": "text/event-stream"},
+        )
+
+    with TestClient(app) as c:
+        c.put("/api/settings", json=remote.model_dump()).raise_for_status()
+        path = "/api/chat/" + c.post("/api/chat", json={"name": "limit"}).json()["id"]
+        data = {
+            "question": "Explain a design",
+            "request": "abcd1234",
+            "model": ADVANCED,
+            "provider": "groq",
+        }
+        mock_client(monkeypatch, handle)
+        result = c.post(path + "/stream", json=data)
+        assert (
+            '"incomplete"' in result.text
+            and '"done"' in result.text
+            and '"error"' not in result.text
+        )
+        assert len(calls) == 1 and groq.usage[ADVANCED].tokens == 4200
+        (partial,) = c.get(path).json()
+        assert (
+            partial["finish_reason"] == "length"
+            and partial["completion_tokens"] == 4096
+        )
+        assert (
+            partial["reasoning_tokens"] == 315
+            and partial["answer"] == "a" * 7000 + "final fragment"
+        )
+        retry = {**data, "request": "abcd5678", "question": "Continue"}
+        assert '"done"' in c.post(path + "/stream", json=retry).text
+        assert calls[1]["messages"][-2]["content"].endswith("final fragment")
+        assert len(calls[1]["messages"][-2]["content"]) < 7000
+        assert (
+            '"done"'
+            in c.post(
+                path + "/stream",
+                json={**retry, "request": "replaced1", "regenerate": True},
+            ).text
+        )
+        history = c.get(path).json()
+        assert len(calls) == 3 and len(history) == 2
+        assert (
+            history[0] == partial
+            and history[-1]["request"] == "replaced1"
+            and history[-1]["finish_reason"] == "stop"
+        )
+
+
+@pytest.mark.parametrize(
+    "kind", ["missing", "no_text", "network", "timeout", "filtered"]
+)
+def test_no_false_completion(remote, monkeypatch, kind):
+    def handle(request):
+        if kind == "network":
+            raise httpx.ConnectError("secret")
+        if kind == "timeout":
+            raise httpx.ReadTimeout("secret")
+        if kind == "no_text":
+            return httpx.Response(
+                200,
+                headers={"content-type": "text/event-stream"},
+                text='data: {"choices":[{"index":0,"delta":{},"finish_reason":"length"}]}\n\ndata: [DONE]\n\n',
+            )
+        return response(None if kind == "missing" else "content_filter")
+
+    expected = {
+        "missing": "interrupted",
+        "no_text": "before returning",
+        "network": "connection failed",
+        "timeout": "timed out",
+        "filtered": "unexpectedly",
+    }
+    with TestClient(app) as c:
+        c.put("/api/settings", json=remote.model_dump()).raise_for_status()
+        path = "/api/chat/" + c.post("/api/chat", json={"name": "partial"}).json()["id"]
+        mock_client(monkeypatch, handle)
+        result = c.post(
+            path + "/stream",
+            json={
+                "question": "test",
+                "request": "abcd1234",
+                "model": FAST,
+                "provider": "groq",
+            },
+        )
+        assert (
+            expected[kind] in result.text
+            and '"done"' not in result.text
+            and "secret" not in result.text
+        )
+        assert c.get(path).json() == []
+        assert groq.usage[FAST].attempts == 1

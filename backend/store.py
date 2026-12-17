@@ -176,8 +176,23 @@ def context(turns, budget=6000):
             *turn.get("trace", []),
             {"role": "assistant", "content": turn["answer"]},
         ]
-        budget -= len(json.dumps(pair, ensure_ascii=False))
-        if budget < 0:
+        cost = len(json.dumps(pair, ensure_ascii=False))
+        if cost > budget:
+            # Never drop the cutoff point when the latest partial exceeds history.
+            if (
+                not groups
+                and turn.get("finish_reason") == "length"
+                and not turn.get("trace")
+            ):
+                question = turn["question"][: budget // 3]
+                return [
+                    {"role": "user", "content": question},
+                    {
+                        "role": "assistant",
+                        "content": turn["answer"][-(budget - len(question)) :],
+                    },
+                ]
             break
+        budget -= cost
         groups.append(pair)
     return [msg for group in reversed(groups) for msg in group]

@@ -36,6 +36,9 @@ export type Source = {
 	chunk: string;
 };
 export type Turn = {
+	finish_reason?: "stop" | "length";
+	completion_tokens?: number;
+	reasoning_tokens?: number;
 	request: string;
 	question: string;
 	answer: string;

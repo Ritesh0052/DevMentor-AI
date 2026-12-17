@@ -13,6 +13,9 @@ class Settings(BaseSettings):
     )
     groq_rpm: int = Field(6, ge=1, le=1000)
     groq_timeout: int = Field(35, ge=5, le=120)
+    groq_fast_output: int = Field(2048, ge=128, le=8192)
+    groq_advanced_output: int = Field(4096, ge=128, le=8192)
+    # Retain the original limit for nonstreaming structured operations.
     groq_output: int = Field(1200, ge=128, le=4096)
     history_chars: int = Field(6000, ge=500, le=20000)
     data: Path = Path("data")

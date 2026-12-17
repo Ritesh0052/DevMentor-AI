@@ -15,8 +15,17 @@ import uvicorn
 from backend.config import ADVANCED, FAST, settings
 from backend.main import app
 
+CASES = {
+    "url": "Design a scalable URL shortening system. Explain the architecture, database schema, collision handling and trade-offs.",
+    "lru": "Implement an O(1) average-time LRU cache in Python without OrderedDict. Explain the invariants, handle zero capacity and show a short eviction example.",
+    "rag": "Design a multi-tenant RAG architecture. Explain ingestion, permission filtering, retrieval, citation validation, prompt injection defenses and evaluation. Keep it under 400 words.",
+    "db": "Design a read-heavy PostgreSQL service that scales with replicas. Explain replication lag, read-your-writes after an update, safe failover and when to shard. Keep it under 400 words.",
+    "algorithm": "Explain Dijkstra's algorithm with a binary heap, why its greedy step works, a small worked example, complexity and a negative edge counterexample. Keep it under 400 words.",
+    "multipart": "For a distributed job queue explain at-least-once delivery, idempotency, exponential backoff with jitter, poison messages, and how to test crash recovery. Use five short sections.",
+}
 
-def measure(client, model, repeats):
+
+def measure(client, model, repeats, case=None):
     remote = model in (FAST, ADVANCED)
     prefs = {
         "provider": "groq" if remote else "local",
@@ -25,8 +34,11 @@ def measure(client, model, repeats):
     }
     client.put("/api/settings", json=prefs).raise_for_status()
     question = "In one sentence, what is binary search's worst-case time complexity and what must be true of the input?"
+    if case:
+        question = CASES[case]
     samples = []
     for _ in range(repeats):
+        before = client.get("/api/usage").json()[model]["attempts"] if remote else 0
         path = (
             "/api/chat/"
             + client.post("/api/chat", json={"name": "Synthetic"}).json()["id"]
@@ -62,6 +74,26 @@ def measure(client, model, repeats):
         history = time.perf_counter() - t
         assert done and first and turns[-1]["answer"] == answer
         assert "<think>" not in answer.lower()
+        if case:
+            turn = turns[-1]
+            calls = client.get("/api/usage").json()[model]["attempts"] - before
+            print(
+                case,
+                round(first, 3),
+                round(elapsed, 3),
+                turn.get("completion_tokens"),
+                turn.get("reasoning_tokens"),
+                turn.get("finish_reason"),
+                calls,
+                flush=True,
+            )
+            (settings.data / (case + ".md")).write_text(answer, encoding="utf8")
+            assert (
+                calls == 1
+                and turn.get("finish_reason") == "stop"
+                and answer.count("```") % 2 == 0
+            )
+            return
         print(
             model,
             round(first, 3),
@@ -81,7 +113,8 @@ def measure(client, model, repeats):
 
 def run():
     parser = argparse.ArgumentParser()
-    parser.add_argument("provider", choices=["groq", "local"])
+    parser.add_argument("provider", choices=["groq", "local", "advanced"])
+    parser.add_argument("--case", choices=CASES)
     arg = parser.parse_args()
     settings.data = Path(".local") / uuid4().hex
     settings.auth = False
@@ -104,7 +137,13 @@ def run():
             with httpx.Client(
                 base_url=f"http://127.0.0.1:{port}", timeout=190, trust_env=False
             ) as client:
-                if arg.provider == "groq":
+                if arg.provider == "advanced":
+                    print("Synthetic answers", settings.data, flush=True)
+                    for i, name in enumerate([arg.case] if arg.case else CASES):
+                        if i:
+                            time.sleep(22)
+                        measure(client, ADVANCED, 1, name)
+                elif arg.provider == "groq":
                     measure(client, FAST, 3)
                     measure(client, ADVANCED, 2)
                 else:

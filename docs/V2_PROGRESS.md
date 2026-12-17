@@ -12,4 +12,10 @@ Observed 78 passing Python tests, 88% coverage, 5 passing frontend units, one pa
 
 **Next task** is for the owner to test Stage 1 and explicitly approve or request corrections. Do not start Stage 2 Technical Mentor and navigation simplification without approval.
 
-Latest implementation commit 8abd674 on devmentor-v2. main and backup/devmentor-v1 remain at 7f4de72. The staged implementation patch, tracked files, compiled assets and v2 logs were checked for the configured key without printing its value. No matches found. No push.
+Original integration commit 8abd674 on devmentor-v2. main and backup/devmentor-v1 remain at 7f4de72. The staged implementation patch, tracked files, compiled assets and v2 logs were checked for the configured key without printing its value. No matches found. No push.
+
+## Stage 1 Advanced correction · USER_ACCEPTANCE_PENDING
+
+The owner passed basic technical questions, DSA and complexity, memory, debugging, interview preparation and persistence. Advanced URL design failed. The old configuration reproduced a length finish. The updated chat budgets, usage capture, persisted warning and manual continuation passed automated verification. Technical accuracy remains variable. See the correction sections in V2_PERFORMANCE and V2_TEST_REPORT before retesting.
+
+Changed .env.example, backend/{api,config,groq,llm,store}.py, backend/tests/test_groq.py, frontend/src/{Chat.tsx,api.ts,api.test.ts}, frontend/tests/groq.spec.ts, scripts/v2_chat.py and the progress, performance, testing, security and feature records. The correction is the local checkpoint following 8c10313. No push. Next action is the owner's Advanced retest. Stage 2 remains deferred.

@@ -312,6 +312,9 @@ export function Chat() {
 													"## " +
 													t.question +
 													"\n\n" +
+													(t.finish_reason === "length"
+														? "[Incomplete · token limit reached]\n\n"
+														: "") +
 													t.answer +
 													"\n" +
 													t.sources
@@ -362,6 +365,28 @@ export function Chat() {
 						<article key={t.request}>
 							<blockquote>{t.question}</blockquote>
 							<Answer text={t.answer} sources={t.sources} />
+							{t.finish_reason === "length" && (
+								<p role="status">
+									<strong>Incomplete answer</strong> · Groq reached the
+									completion token limit. The partial answer is saved.
+									{i === turns.length - 1 &&
+										!status &&
+										prefs.provider === "groq" &&
+										!ids.length && (
+											<button
+												type="button"
+												disabled={blocked || switching}
+												onClick={() =>
+													send(
+														"Continue the previous answer from the cutoff. Complete the remaining parts without repeating earlier sections.",
+													)
+												}
+											>
+												Continue answer
+											</button>
+										)}
+								</p>
+							)}
 							<div className="row">
 								<small>{t.model}</small>
 								<CopyButton value={() => t.answer} />

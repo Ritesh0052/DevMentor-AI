@@ -16,6 +16,8 @@ DM_EMBED=nomic-embed-text:latest
 DM_GROQ_RPM=6
 DM_GROQ_TIMEOUT=35
 DM_GROQ_OUTPUT=1200
+DM_GROQ_FAST_OUTPUT=2048
+DM_GROQ_ADVANCED_OUTPUT=4096
 DM_HISTORY_CHARS=6000
 ```
 
@@ -31,6 +33,20 @@ npm.cmd --prefix frontend run build
 ```
 
 Open [Settings](http://127.0.0.1:8000/settings). Select Groq · online, Fast, review data sharing, check the acknowledgment and save. Use [AI assistant](http://127.0.0.1:8000/chat). Existing local profiles stay offline until you select Groq. The old Hosted option uses separate credentials. No browser key field exists.
+
+### Advanced acceptance retest
+
+Restart the backend as above and refresh the built UI. No .env edit is required. DM_GROQ_OUTPUT now controls structured JSON only. Fast chat uses low reasoning effort and Advanced uses medium. The two chat limits include reasoning and visible output. Groq accepted both settings live. Timeout remains 35 seconds.
+
+Select Groq Advanced, save and open a new conversation. Ask exactly
+
+> Design a scalable URL shortening system. Explain the architecture, database schema, collision handling and trade-offs.
+
+Check all four parts, verify code uniqueness across shards and confirm the answer survives reload. Send a follow-up. An intentional token cutoff with visible text should show **Incomplete answer** even after reload. **Continue answer** on the latest plain Groq turn sends one follow-up using bounded history. **Regenerate** replaces the turn on successful generation. Neither fires automatically.
+
+The provider adapter used to raise on any non-stop reason before delivering the terminal delta and recording usage. The route never committed that answer. Now a length finish with content emits tokens, then `incomplete`, then `done` after saving. History includes `finish_reason` and available numeric completion and reasoning counts. Reasoning text stays excluded. A length finish without text, missing terminal reason, unexpected finish, timeout, network failure or 429 reports an error. Stop cancels the stream. None of these error paths deliberately commits a partial turn. A missing SSE `done` is a client failure even after `incomplete`.
+
+For a single live check run `.\.venv\Scripts\python.exe -m scripts.v2_chat advanced --case url` from the root. Omitting --case runs all six synthetic prompts with pauses. For Edge set LIVE_GROQ and LIVE_GROQ_DESIGN to 1 in a temporary PowerShell session in frontend. Run `npm.cmd run e2e -- --grep "Advanced system design"` with DM_GROQ_ADVANCED_OUTPUT set first to 4096 and then to 256 in that session. Each run consumes one real request. The low cap relies on the model producing some visible text before reaching the limit.
 
 ### Owner checks · USER_ACCEPTANCE_PENDING
 
@@ -82,3 +98,9 @@ npm.cmd run e2e -- --grep "local navigation|live local chat"
 ### Offline regression
 
 A separate Edge run with LIVE_OLLAMA=1 and LIVE_GROQ=0 passed both selected cases in 59.8 seconds. Navigation and theme persistence took 5.4 s. Chat, reload, document search, cited Q&A and Stop took 39.2 s. This was a targeted regression. The later-stage interview and MCP browser suite was not rerun. The original workspace tests remain available.
+
+### Advanced correction results · USER_ACCEPTANCE_PENDING
+
+84 Python tests passed (88% coverage on the coverage run), including simulated terminal deltas, trailing usage, manual continuation, regeneration, empty length, unexpected end, timeout, network failure, rate limits, consent and cancellation. Final pytest rerun passed in 38.59 s. Ruff, pip check, TypeScript, formatting, six Vitest tests and the production build passed. Biome reported 19 warnings and Vite warned about chunk size.
+
+Two live Groq Edge tests passed in 33.2 s, including Fast, Advanced memory, the original URL prompt and history reload. One isolated 256-token Edge test passed in 22 s, verifying a saved partial, warning and enabled recovery controls after reload with one call. Continuation and regeneration requests were exercised with simulated Groq streams. Two local Edge regressions passed in 1.1 minutes including Ollama chat, local embeddings, cited search, Stop and reload. No deliberate live rate limit. See V2_PERFORMANCE for the six-case SSE sample, specific answer defects and targeted rechecks. Owner retest remains required.

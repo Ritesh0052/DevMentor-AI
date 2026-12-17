@@ -1,6 +1,6 @@
 # Version 2.0
 
-Stage 0 audited. Stage 1 provider slice IMPLEMENTED and LIVE_VERIFIED for synthetic Groq chat on both models, a Fast JSON probe and local embedding. USER_ACCEPTANCE_PENDING. See V2_TEST_REPORT and V2_PERFORMANCE for evidence. No v2 owner acceptance recorded.
+Stage 0 audited. Stage 1 provider slice IMPLEMENTED and LIVE_VERIFIED for synthetic Groq chat on both models, a Fast JSON probe and local embedding. USER_ACCEPTANCE_PENDING. See V2_TEST_REPORT and V2_PERFORMANCE for evidence. Advanced acceptance retest pending. Separate chat budgets and saved length-limited replies verified live in Edge. Continuation and regeneration covered with simulated provider responses.
 
 | Target area | Current scope |
 |---|---|

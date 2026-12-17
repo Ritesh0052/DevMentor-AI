@@ -182,11 +182,11 @@ async def deltas(p: Preferences, messages: list, structured=False, tools=None):
 
 
 async def stream_text(
-    p: Preferences, messages: list, structured=False
+    p: Preferences, messages: list, structured=False, *, info=None
 ) -> AsyncIterator[str]:
     found = False
     if p.provider == "groq":
-        async for text in groq.complete(p, messages, structured):
+        async for text in groq.complete(p, messages, structured, info=info):
             found |= bool(text.strip())
             yield text
         if not found:

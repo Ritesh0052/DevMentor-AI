@@ -36,3 +36,19 @@ it("surfaces provider errors", async () => {
 		stream("/chat", {}, new AbortController().signal, vi.fn()),
 	).rejects.toThrow("provider offline");
 });
+
+it("delivers incomplete status and still requires confirmation of persistence", async () => {
+	const partial =
+		'data: {"type":"token","value":"partial"}\n\ndata: {"type":"incomplete","value":"token limit"}\n\n';
+	const update = vi.fn();
+	respond(partial + 'data: {"type":"done","value":true}\n\n');
+	await stream("/chat", {}, new AbortController().signal, update);
+	expect(update.mock.calls).toEqual([
+		["token", "partial"],
+		["incomplete", "token limit"],
+	]);
+	respond(partial);
+	await expect(
+		stream("/chat", {}, new AbortController().signal, vi.fn()),
+	).rejects.toThrow("interrupted");
+});

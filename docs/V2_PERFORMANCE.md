@@ -15,3 +15,40 @@ The Windows laptop ran one loopback Uvicorn server at a time, with a new synthet
 All eight responses persisted and gave logarithmic worst-case time and sorted input. Some answers also specified random access. Zero failed samples or observed 429s. First Fast request missed the two-second target. All five Groq totals met eight seconds. The first local run missed both. Samples include startup variability. No randomized crossover or p95, and no inference that Advanced is generally faster.
 
 Edge Playwright measured time from immediately before Send click through observation of visible text. One Fast stack question took 3.577 s visible, 3.582 s saved. One Advanced contextual follow-up took 1.420 s visible, 1.431 s saved. Browser assertions include click and polling overhead. One additional Fast nonstreaming structured probe took 2.797 s and reported 340 tokens. These workloads differ from the table. Browser token usage was not separately recorded. No Stage 2–7 performance claims.
+
+## Stage 1 Advanced acceptance investigation · 17 December 2026
+
+The old configuration reproduced the failure on the exact URL prompt with the original tutor instructions, empty history and medium effort. HTTP 200 ended at the 1,200 completion cap with 41 reasoning tokens and 4,344 visible characters ending mid-link. This establishes token exhaustion in the reproduction. The owner's original turn has no retained finish telemetry. The 35 s timeout did not trigger.
+
+Seconds to first nonblank content and stream completion (Edge measures rendered text and saved turn). Completion includes reasoning. Each row used a single request with no retry. All rows use GPT-OSS 120B except Fast. The SDK baseline bypassed persistence. All six SSE answers matched saved history and had balanced code fences. Their median first and total times were 1.20 s and 3.41 s. No 429 observed.
+
+| Probe | First s | Total s | Completion | Reasoning | Finish | Calls |
+|---|---:|---:|---:|---:|---|---:|
+| SDK original 1200 | 3.242 | 5.925 | 1200 | 41 | length | 1 |
+| SSE URL shortener | 2.936 | 5.699 | 1284 | 40 | stop | 1 |
+| SSE LRU | 1.237 | 3.517 | 1011 | 64 | stop | 1 |
+| SSE RAG | 0.996 | 3.311 | 1148 | 52 | stop | 1 |
+| SSE database scaling | 1.144 | 3.740 | 1368 | 123 | stop | 1 |
+| SSE Dijkstra | 1.166 | 3.169 | 1000 | 57 | stop | 1 |
+| SSE multi-part | 1.246 | 2.816 | 633 | 44 | stop | 1 |
+| Database recheck | 3.608 | 6.080 | 1126 | 68 | stop | 1 |
+| Dijkstra recheck | 3.900 | 6.695 | 1158 | 95 | stop | 1 |
+| Edge Fast | 3.232 | 3.237 | 15 | 5 | stop | 1 |
+| Edge Advanced follow-up | 1.430 | 1.434 | 77 | 56 | stop | 1 |
+| Edge URL 4096 | 1.508 | 4.386 | 1285 | 58 | stop | 1 |
+| Edge URL forced 256 | 3.697 | 3.703 | 256 | 139 | length | 1 |
+| Final SSE URL | 3.031 | 5.059 | 1042 | 71 | stop | 1 |
+| Final SSE database | 2.927 | 5.054 | 1098 | 76 | stop | 1 |
+
+The first six SSE prompts preceded a consistency instruction. The first rechecks and Edge runs used that instruction. The last two probes added guidance on partition invariants and replication. Only the Edge 256 run intentionally forced truncation. Fast and some Advanced calls exceeded the two-second first-text target.
+
+### Answer review
+
+All six topics received structured responses. Transport completion does not guarantee technical accuracy.
+
+- URL answers covered architecture, schema, collisions and trade-offs. Independent shard counters can duplicate IDs. The final reply improved this with atomic conditional insertion on the code's partition, but its width and retry claims were incorrect. Eight Base62 symbols cover 218,340,105,584,896 values. Full unsigned 64-bit IDs require up to eleven. Conflicts should never overwrite an existing mapping.
+- The LRU map and doubly linked list handled eviction and zero capacity on inspection. The explanation overstated savings on sentinel allocation. Generated code was not executed.
+- RAG covered access filtering, retrieval, citations and evaluation. Verify model identifiers independently. A hash alone cannot prove that text supports an answer.
+- Database answers covered routing, replication and scaling. Acknowledgment alone may precede replay. The final reply still relied on lag and timestamp heuristics. For read-your-writes use the primary or verify replay through the required WAL position on the serving replica. See [PostgreSQL synchronous commit](https://www.postgresql.org/docs/current/runtime-config-wal.html#GUC-SYNCHRONOUS-COMMIT).
+- Dijkstra's first negative-edge example reversed an edge. The recheck correctly showed a finalized distance of 1 versus a true shortest path of 2 − 5 = −3.
+- The multi-part answer covered all requested areas. Distinguish repeated delivery from exactly-once effects. Deduplication must be atomic with the effect.
