@@ -20,10 +20,15 @@ The owner passed basic technical questions, DSA and complexity, memory, debuggin
 
 Changed .env.example, backend/{api,config,groq,llm,store}.py, backend/tests/test_groq.py, frontend/src/{Chat.tsx,api.ts,api.test.ts}, frontend/tests/groq.spec.ts, scripts/v2_chat.py and the progress, performance, testing, security and feature records. The correction is the local checkpoint following 8c10313. No push. The owner confirmed the Advanced correction.
 
-## Stage 2 · USER_ACCEPTANCE_PENDING
+## Stage 2 · USER_ACCEPTED
 
 IMPLEMENTED and AUTOMATED_TESTS_PASSED. LIVE_VERIFIED for the documented synthetic chat cases only. Technical review found errors in generated examples. No claim of general answer correctness.
 
 Technical Mentor uses the existing chat API with mentor=true. It bypasses agent discovery and calls the selected streaming provider once for plain chat. Legacy API clients retain their tool path. 87 backend tests passed, including a local profile with legacy permissions. The first local milestone is 914ace0. The browser now opens Technical Mentor with five primary destinations and Settings as a utility. Overview, standalone coding and Integrations have left the shell. Legacy code, tools and repository backends remain available. The source picker inserts text for review before Send. Standalone bounded arithmetic can complete locally without model inference.
 
-Frontend changes cover main, Chat, Practice, common, api, style, the three existing page headings and provider permission guidance, Vite grouping, Playwright configuration, unit tests and Edge workflows. Backend changes cover api, groq and their regression tests. See V2_TEST_REPORT for reproduction, V2_PERFORMANCE for measurements and SECURITY for the unresolved advisory identifiers. No data migration, branch switch, dependency installation or push. Stage 3 and later are deferred. Next step is manual Stage 2 acceptance.
+Frontend changes cover main, Chat, Practice, common, api, style, the three existing page headings and provider permission guidance, Vite grouping, Playwright configuration, unit tests and Edge workflows. Backend changes cover api, groq and their regression tests. See V2_TEST_REPORT for reproduction, V2_PERFORMANCE for measurements and SECURITY for the unresolved advisory identifiers. No data migration, branch switch, dependency installation or push. Owner approved 85c44b2 with the five technical limitations tracked in V2_ROADMAP.
+
+## Stage 3A · baseline
+
+Branch devmentor-v2 was clean at 85c44b2. Audit found semantic-only search, loss of indentation and colon lines, a second inference attempt on abstentions and no persistent failure state. Measure the new Relay set before changing production code. Preserve v1 data and benchmarks. Stage 4 blocked pending owner approval.
+Baseline completed with scripts.relay against local Ollama. See RAG_EVALUATION. Next 3B extraction, indexing and lifecycle tests.
