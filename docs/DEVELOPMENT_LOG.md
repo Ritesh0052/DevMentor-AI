@@ -28,3 +28,5 @@ Initial inspection found an empty Git repository. Sandbox blocked py launcher an
 Expanded isolation assertions, recorded 59/59 backend and 5/5 frontend results. Corrected pending MCP state and exact-role targeting after the first 3/5 browser pass. Cleared stale file review results on revision change and added a deterministic UI regression. Included the audited pip minimum for fresh virtual environments after dry resolution.
 
 Fast SDK latency varied enough to block the second combined browser execution (4/5). Tested SDK event counts and native variants without recording private reasoning. Added bounded native JSON streaming for eligible local Fast requests. Third combined run 5/5, full backend 64/64. See TEST_REPORT for timings.
+
+Windows archive 7d6e236 passed dependency resolution, imports, build, 64 backend tests, five UI tests and real process restart checks. Explicit Tailwind source scope addresses surplus utility generation in nested checkouts.

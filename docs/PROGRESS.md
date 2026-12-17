@@ -98,3 +98,5 @@ Backend milestone · 59/59, coverage 87%, Ruff and pip check passed. Original ni
 Latest backend and retrieval checkpoint 0fbf72a. TypeScript, Vitest 5/5 and build passed. Fresh browser rerun started after two observed failures. Check TEST_REPORT before marking release gates.
 
 Third combined Edge run passed 5/5 in 1.9 minutes after the earlier 3/5 and 4/5 runs. Constrained Fast stream now covers normal local Qwen3 requests. Full backend rerun 64/64, 87%, Ruff and pip check passed. Next confirm final live smoke and clean Windows archive.
+
+First clean archive and real restart passed. Next confirm the final packaged build and matching CSS after narrowing utility discovery. No remote work authorized.
