@@ -552,3 +552,16 @@ th {
 		max-width: 52%;
 	}
 }
+
+.folder {
+	max-height: none;
+	border: 0;
+	margin: 0;
+	padding: 6px;
+}
+.folder summary::before {
+	content: "▸";
+}
+.folder[open] > summary::before {
+	content: "▾";
+}

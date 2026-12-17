@@ -119,6 +119,14 @@ def save(owner, item):
 
 def delete(owner, kind, uid):
     with db() as c:
+        if kind == "resume":
+            # Leave previous questions and grades intact. Future questions
+            # must not depend on a deleted profile.
+            c.execute(
+                """UPDATE items SET body=json_set(body,'$.setup.resume',''),updated=?
+                    WHERE owner=? AND kind='interview' AND json_extract(body,'$.setup.resume')=?""",
+                (time.time(), owner, uid),
+            )
         if not c.execute(
             "DELETE FROM items WHERE owner=? AND kind=? AND id=?", (owner, kind, uid)
         ).rowcount:

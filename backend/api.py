@@ -135,6 +135,17 @@ async def search(owner: Owner, q: Query):
     return await rag.search(owner, q.ids, q.question, store.prefs(owner))
 
 
+@router.get("/integrations")
+async def integrations(owner: Owner):
+    p = store.prefs(owner)
+    servers, discovered = await bridge.inspect_servers(p)
+    return {
+        "servers": servers,
+        "tools": {**(agent.registry(p) if p.tools else {}), **discovered},
+        "search": bool(settings.search_key),
+    }
+
+
 @router.get("/tools")
 async def tools(owner: Owner):
     p = store.prefs(owner)

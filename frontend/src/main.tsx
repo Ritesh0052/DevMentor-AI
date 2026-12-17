@@ -276,9 +276,12 @@ function SettingsPage() {
 }
 function Tools() {
 	const { prefs, save, error } = useApp();
-	const [tools, refresh] = useData<
-		Record<string, { function: { description: string } }>
-	>("/tools", {});
+	const [connections, refresh] = useData<{
+		servers: Record<string, string>;
+		tools: Record<string, { function: { description: string } }>;
+		search: boolean;
+	} | null>("/integrations", null);
+	const tools = connections?.tools ?? {};
 	return (
 		<>
 			<h1>Integrations</h1>
@@ -307,6 +310,22 @@ function Tools() {
 						}
 					</label>
 				))}
+			</section>
+			<h2>MCP servers</h2>
+			<section>
+				{connections
+					? Object.entries(connections.servers).map(([name, status]) => (
+							<p key={name}>
+								<b>{name}</b> · {status}
+							</p>
+						))
+					: "Checking connections…"}
+				{connections && !connections.search && (
+					<small>
+						Web and documentation search unavailable. Configure DM_SEARCH_KEY to
+						use Brave.
+					</small>
+				)}
 			</section>
 			<h2>Available tools</h2>
 			<section>

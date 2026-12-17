@@ -35,23 +35,43 @@ async def session(remote=False):
         raise Problem("MCP failed. Check server and permissions.", 502) from e
 
 
-async def discover(p):
+async def inspect_servers(p):
     tools = {}
-    if not p.mcp:
-        return tools
+    servers = {}
     for remote in [False, True] if settings.mcp_url else [False]:
-        async with session(remote) as client:
-            for t in (await client.list_tools()).tools:
-                if t.name not in (
-                    ["text_metrics", "github"]
-                    if p.external and not remote
-                    else ["text_metrics"]
-                ):
-                    continue
-                name = ("mcp_http_" if remote else "mcp_local_") + t.name
-                if name in tools:
-                    raise Problem("Duplicate MCP tool.")
-                tools[name] = function(name, t.description or t.name, t.inputSchema)
+        label = "Loopback HTTP" if remote else "Packaged stdio"
+        if not p.mcp:
+            servers[label] = "Disabled"
+            continue
+        found = {}
+        try:
+            async with session(remote) as client:
+                for t in (await client.list_tools()).tools:
+                    if t.name not in (
+                        ["text_metrics", "github"]
+                        if p.external and not remote
+                        else ["text_metrics"]
+                    ):
+                        continue
+                    name = ("mcp_http_" if remote else "mcp_local_") + t.name
+                    if name in found:
+                        raise Problem("Duplicate MCP tool.")
+                    found[name] = function(name, t.description or t.name, t.inputSchema)
+        except Problem as e:
+            servers[label] = str(e)
+        else:
+            tools.update(found)
+            servers[label] = f"Connected · {len(found)} allowed"
+    return servers, tools
+
+
+async def discover(p):
+    servers, tools = await inspect_servers(p)
+    if p.mcp and not tools:
+        raise Problem(
+            "No allowed MCP tools. Check Integrations. " + " ".join(servers.values()),
+            502,
+        )
     return tools
 
 

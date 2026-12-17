@@ -1,3 +1,6 @@
+import re
+from collections import OrderedDict
+
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
@@ -15,24 +18,98 @@ class Repo(BaseModel):
     question: str = Field("", max_length=600)
 
 
+class Overview(BaseModel):
+    url: str = Field(max_length=200)
+    commit: str = Field(pattern="^[0-9a-f]{40}$")
+    paths: list[str] = Field(min_length=1, max_length=3)
+    question: str = Field(min_length=1, max_length=600)
+
+
 class Finding(BaseModel):
     start: int
     end: int
     explanation: str = Field(min_length=1, max_length=2000)
 
 
-@router.post("/repository")
-async def inspect(owner: Owner, r: Repo):
+class Note(Finding):
+    file: int = Field(ge=1, le=3)
+
+
+class Analysis(BaseModel):
+    findings: list[Note] = Field(min_length=1, max_length=5)
+
+
+# Only immutable public files, bounded to 32 entries. Recheck permissions on cache hits.
+_cache = OrderedDict()
+
+
+async def read_repo(owner, p, url, commit, path):
+    if not (p.mcp and p.external):
+        raise llm.Problem("Enable MCP and external queries.", 403)
     try:
-        repo_name(r.url)
+        repo_name(url)
     except ValueError as e:
         raise llm.Problem(str(e)) from e
-    p = store.prefs(owner)
+    key = (owner, url, commit, path)
+    if path and key in _cache:
+        _cache.move_to_end(key)
+        return _cache[key].copy()
     data = await bridge.invoke(
-        "mcp_local_github", r.model_dump(exclude={"question"}), p
+        "mcp_local_github", {"url": url, "commit": commit, "path": path}, p
     )
     if "error" in data:
         raise llm.Problem(data["error"], 502)
+    if path:
+        if (
+            data.get("path") != path
+            or data.get("commit") != commit
+            or not re.fullmatch("[0-9a-f]{40}", commit)
+        ):
+            raise llm.Problem("Repository reference mismatch.", 502)
+        _cache[key] = data.copy()
+        if len(_cache) > 32:
+            _cache.popitem(last=False)
+    return data
+
+
+@router.post("/repository/analysis")
+async def overview(owner: Owner, r: Overview):
+    p = store.prefs(owner)
+    files = []
+    for path in dict.fromkeys(r.paths):
+        if not path or len(path) > 500:
+            raise llm.Problem("Invalid path.")
+        data = await read_repo(owner, p, r.url, r.commit, path)
+        files.append((path, data["text"][:3000].splitlines()))
+    context = []
+    for i, (path, lines) in enumerate(files, 1):
+        context.append(f"File {i}: {path}")
+        context.extend(f"{n}: {line}" for n, line in enumerate(lines, 1))
+    review = await llm.generate(
+        p,
+        "Review the selected files together. Give specific observations with 1-based file number and supporting line range. Label tentative interpretations. Do not invent missing files or dependencies.",
+        r.question + "\n" + "\n".join(context),
+        Analysis,
+    )
+    findings = []
+    for note in review.findings:
+        if note.file > len(files):
+            continue
+        path, lines = files[note.file - 1]
+        if not 1 <= note.start <= note.end <= len(lines):
+            continue
+        excerpt = "\n".join(lines[note.start - 1 : note.end])
+        if excerpt.strip():
+            findings.append({**note.model_dump(), "path": path, "excerpt": excerpt})
+    if not findings:
+        raise llm.Problem("No supported line references.")
+    return {"commit": r.commit, "findings": findings}
+
+
+@router.post("/repository")
+async def inspect(owner: Owner, r: Repo):
+    p = store.prefs(owner)
+    data = await read_repo(owner, p, r.url, r.commit, r.path)
     if r.question:
         if not r.path:
             raise llm.Problem("Choose a file first.")

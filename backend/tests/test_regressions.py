@@ -169,7 +169,7 @@ def test_multi_and_rates():
 
 def test_workbench(local, monkeypatch):
     async def fake(*args):
-        return {"text": "line one"}
+        return {"text": "line one", "path": "README", "commit": "b" * 40}
 
     async def find(*args):
         if args[-1] is CodeAnswer:
@@ -183,12 +183,14 @@ def test_workbench(local, monkeypatch):
     monkeypatch.setattr(llm, "generate", find)
     monkeypatch.setattr(llm, "stream_text", stream)
     with TestClient(app) as c:
+        assert c.put("/api/settings", json={"mcp": True, "external": True}).is_success
         assert (
             c.post(
                 "/api/repository",
                 json={
                     "url": "https://github.com/owner/repo",
                     "path": "README",
+                    "commit": "b" * 40,
                     "question": "q",
                 },
             ).status_code

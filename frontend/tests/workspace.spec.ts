@@ -35,6 +35,11 @@ test("live local chat, reload and cited Q&A", async ({ page }) => {
 		.locator("input[type=file]")
 		.setInputFiles("../sample_documents/devcore.md");
 	await page.getByRole("checkbox").check();
+	await page.getByPlaceholder("Search selected documents").fill("sick leave");
+	await page.getByText("Search content", { exact: true }).click();
+	await expect(page.locator("details summary").first()).toContainText(
+		"devcore.md",
+	);
 	await page.getByText(/Ask about 1/).click();
 	await page
 		.getByPlaceholder("Message DevMentor…")
@@ -75,4 +80,33 @@ test("live interview and saved report", async ({ page }) => {
 	);
 	await page.getByText("Performance history").click();
 	await expect(page.getByText("Score history")).toBeVisible();
+});
+
+test("MCP discovery and disable", async ({ page }) => {
+	await page.goto("/tools");
+	await expect(page.getByText("Packaged stdio")).toBeVisible();
+	const enable = page.getByRole("checkbox", { name: /MCP/ });
+	await enable.check();
+	await expect(
+		page.getByText("mcp_local_text_metrics", { exact: true }),
+	).toBeVisible({ timeout: 40000 });
+	await enable.uncheck();
+	await expect(
+		page.getByText("mcp_local_text_metrics", { exact: true }),
+	).toHaveCount(0);
+});
+test("live resume review and correction", async ({ page }) => {
+	test.skip(!process.env.LIVE_OLLAMA);
+	await page.goto("/studio");
+	await page
+		.locator("input[type=file]")
+		.setInputFiles("../sample_resumes/student.md");
+	const skills = page.getByLabel("skills", { exact: true });
+	await expect(skills).toHaveValue(/Python/, { timeout: 195000 });
+	await skills.fill("Python\nSQL");
+	await page.getByText("Save and select").click();
+	await expect(skills).toHaveCount(0);
+	await page.reload();
+	await page.getByRole("button", { name: "Review", exact: true }).click();
+	await expect(skills).toHaveValue("Python\nSQL");
 });

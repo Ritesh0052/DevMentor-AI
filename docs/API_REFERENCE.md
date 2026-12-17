@@ -14,9 +14,12 @@ Use the same origin as the web client. JSON unless indicated. Open [interactive 
 | POST /chat, PATCH /chat/{uid} | name → item |
 | GET /chat/{uid} | Ordered turns including question, answer, model, trace, ids and sources |
 | POST /chat/{uid}/stream | question, request UUID, model, provider, deep, optional ids and regenerate → SSE |
+| GET /documents/progress | Current owner's active indexing jobs with id, name, done and total chunk counts |
+| POST /repository/analysis | Public url, commit, paths (1–3), question → commit and validated findings with source excerpts |
 | POST /documents, /resumes | multipart file → indexed document or reviewable profile |
 | POST /documents/{uid}/index | Replace index from saved pages → metadata |
 | POST /search | ids and question → ranked chunks with validated owner |
+| GET /integrations | Per-server status, tool schemas and search availability |
 | GET /tools | Enabled built-ins and discovered MCP schemas keyed by name |
 | PUT /resumes/{uid} | Profile of string lists → saved profile |
 | POST /interviews | role, kind, level, count, optional resume ID, topics, description and immediate → session |

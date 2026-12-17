@@ -62,3 +62,29 @@ def test_studio(local, monkeypatch):
         stats = c.get("/api/performance").json()
         assert stats["misses"] == {"DB": 1}
         assert stats["trend"][0]["score"] == 50 and stats["completed"] == 1
+
+
+def test_resume_deletion(local):
+    with TestClient(app) as c:
+        resume = m.store.create(local, "resume", "profile", {"skills": ["Python"]})
+        session = m.store.create(
+            local,
+            "interview",
+            "practice",
+            {
+                "status": "paused",
+                "setup": {"resume": resume["id"], "immediate": True},
+                "rounds": [],
+            },
+        )
+        assert c.delete("/api/items/resume/" + resume["id"]).is_success
+        updated = m.store.get(local, "interview", session["id"])
+        assert not updated["body"]["setup"]["resume"]
+        assert updated["updated"] != session["updated"]
+        assert (
+            c.post(
+                "/api/interviews/" + session["id"],
+                json={"action": "resume", "revision": updated["updated"]},
+            ).json()["body"]["status"]
+            == "active"
+        )

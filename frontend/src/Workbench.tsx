@@ -21,7 +21,73 @@ const prompts = [
 	"Review quality and suggest improvements",
 	"Suggest a project interview question",
 ];
+type Finding = {
+	path: string;
+	start: number;
+	end: number;
+	excerpt: string;
+	explanation: string;
+};
+type TreeProps = {
+	paths: string[];
+	prefix: string;
+	selected: string[];
+	toggle: (path: string) => void;
+	load: (path: string) => void;
+	busy: boolean;
+};
+function Tree(props: TreeProps) {
+	const folders = new Map<string, string[]>();
+	const leaves: string[] = [];
+	for (const path of props.paths) {
+		const relative = path.slice(props.prefix.length);
+		const cut = relative.indexOf("/");
+		if (cut < 0) {
+			leaves.push(path);
+			continue;
+		}
+		const dir = relative.slice(0, cut + 1);
+		if (!folders.has(dir)) folders.set(dir, []);
+		folders.get(dir)?.push(path);
+	}
+	return (
+		<div className="pl-2">
+			{leaves.map((path) => (
+				<div className="row" key={path}>
+					<input
+						aria-label={"Include " + path}
+						type="checkbox"
+						checked={props.selected.includes(path)}
+						disabled={
+							props.busy ||
+							(!props.selected.includes(path) && props.selected.length === 3)
+						}
+						onChange={() => props.toggle(path)}
+					/>
+					<button
+						type="button"
+						disabled={props.busy}
+						onClick={() => props.load(path)}
+					>
+						{path.slice(props.prefix.length)}
+					</button>
+				</div>
+			))}
+			{Array.from(folders, ([dir, paths]) => (
+				<details key={dir} className="folder">
+					<summary>
+						{dir} ({paths.length})
+					</summary>
+					<Tree {...props} prefix={props.prefix + dir} paths={paths} />
+				</details>
+			))}
+		</div>
+	);
+}
 export function Repository() {
+	const [selected, select] = useState<string[]>([]);
+	const [notes, review] = useState<Finding[]>([]);
+	const [filter, search] = useState("");
 	const { prefs, run, busy } = useApp();
 	const [url, set] = useState(""),
 		[repo, show] = useState<Repo>(),
@@ -57,6 +123,9 @@ export function Repository() {
 							disabled={busy}
 							onChange={(e) => {
 								set(e.target.value);
+								select([]);
+								review([]);
+								search("");
 								show(undefined);
 								read(undefined);
 							}}
@@ -89,18 +158,85 @@ export function Repository() {
 									Choose a README, dependency manifest or source file. Only
 									small files are listed. {repo.truncated && "Partial tree."}
 								</p>
-								<div className="max-h-56 overflow-auto">
-									{repo.files.map((f) => (
-										<button
-											type="button"
-											key={f}
-											disabled={busy}
-											onClick={() => load(f)}
-										>
-											{f}
-										</button>
-									))}
+								<input
+									placeholder="Filter repository files"
+									value={filter}
+									onChange={(e) => search(e.target.value)}
+								/>
+								<div className="max-h-80 overflow-auto">
+									<Tree
+										paths={repo.files.filter((f) =>
+											f.toLowerCase().includes(filter.toLowerCase()),
+										)}
+										prefix=""
+										busy={busy}
+										selected={selected}
+										load={load}
+										toggle={(path) => {
+											review([]);
+											select(
+												selected.includes(path)
+													? selected.filter((p) => p !== path)
+													: [...selected, path],
+											);
+										}}
+									/>
 								</div>
+								<p>
+									Check up to three files to review together. Includes the first
+									3,000 characters of each file.
+								</p>
+								{selected.length > 0 && (
+									<>
+										<small>{selected.join(" · ")}</small>
+										<div className="row">
+											{prompts.map((t) => (
+												<button type="button" key={t} onClick={() => ask(t)}>
+													{t}
+												</button>
+											))}
+										</div>
+										<div className="row">
+											<input
+												className="grow"
+												aria-label="Question for selected files"
+												value={question}
+												onChange={(e) => ask(e.target.value)}
+											/>
+											<button
+												type="button"
+												className="primary"
+												disabled={busy || !question.trim()}
+												onClick={() =>
+													run(async () => {
+														review([]);
+														const r = await api<{ findings: Finding[] }>(
+															"/repository/analysis",
+															{
+																url,
+																commit: repo.commit,
+																paths: selected,
+																question,
+															},
+														);
+														review(r.findings);
+													})
+												}
+											>
+												Review selection
+											</button>
+										</div>
+									</>
+								)}
+								{notes.map((n) => (
+									<article key={n.path + n.start + n.explanation}>
+										<button type="button" onClick={() => load(n.path)}>
+											{n.path} · lines {n.start}–{n.end}
+										</button>
+										<pre>{n.excerpt}</pre>
+										<Answer text={n.explanation} />
+									</article>
+								))}
 							</section>
 							{file && (
 								<section>

@@ -4,6 +4,7 @@ import json
 import math
 import operator
 from datetime import datetime
+from uuid import uuid4
 
 import httpx
 import jsonschema
@@ -106,7 +107,12 @@ async def execute(name, args, owner, p):
         return await invoke(name, args, p)
     if not p.external:
         raise Problem("External tools disabled.")
-    async with httpx.AsyncClient(timeout=10, trust_env=False) as api:
+    # Retry at most once before a read-only GET connects. No retry after
+    # dispatch, including quota failures and timeouts reading a response.
+    transport = httpx.AsyncHTTPTransport(retries=1, trust_env=False)
+    async with httpx.AsyncClient(
+        timeout=10, trust_env=False, transport=transport
+    ) as api:
         if name == "weather":
             r = await api.get(
                 "https://api.open-meteo.com/v1/forecast",
@@ -128,6 +134,38 @@ async def execute(name, args, owner, p):
     raise Problem("Unknown tool.")
 
 
+class Decision(BaseModel):
+    action: str = Field(min_length=1, max_length=80)
+    content: str = Field(max_length=6000)
+
+
+async def fast_decision(p, messages, tools):
+    # A small constrained decision prevents an open-ended reasoning stream
+    # while selecting tools on CPU. Arguments are checked again before execution.
+    descriptions = {
+        name: tool["function"]["parameters"] for name, tool in tools.items()
+    }
+    instruction = (
+        messages[0]["content"]
+        + "\nAnswer the latest user request. Choose one action from the available tools or 'final'. "
+        "For a tool call, content must be a JSON object encoded as a string of its arguments. "
+        "Use requested tools before answering. After receiving a sufficient result, use action final and put the answer in content. "
+        "Never repeat a tool call. Available tools: " + json.dumps(descriptions)
+    )
+    decision = await llm.generate(
+        p, instruction, json.dumps(messages[1:], ensure_ascii=False), Decision
+    )
+    if decision.action == "final":
+        return {}, decision.content
+    return {
+        0: {
+            "id": "call_" + uuid4().hex,
+            "type": "function",
+            "function": {"name": decision.action, "arguments": decision.content},
+        }
+    }, ""
+
+
 async def run(owner, p, messages, trace, extra=None):
     tools = registry(p) if p.tools else {}
     tools.update(extra or {})
@@ -135,27 +173,36 @@ async def run(owner, p, messages, trace, extra=None):
     for _ in range(4):
         calls = {}
         answer = ""
-        async for delta in llm.deltas(p, messages, tools=list(tools.values())):
-            if delta.content:
-                answer += delta.content
-                if not tools:
-                    yield "token", delta.content
-            for part in delta.tool_calls or []:
-                if part.index not in range(4):
-                    raise Problem("Too many tool calls.")
-                call = calls.setdefault(
-                    part.index,
-                    {
-                        "id": "",
-                        "type": "function",
-                        "function": {"name": "", "arguments": ""},
-                    },
-                )
-                if part.id:
-                    call["id"] = part.id
-                if part.function:
-                    call["function"]["name"] += part.function.name or ""
-                    call["function"]["arguments"] += part.function.arguments or ""
+        fast = (
+            tools
+            and p.provider == "local"
+            and not p.deep
+            and p.model.split(":")[0] == "qwen3"
+        )
+        if fast:
+            calls, answer = await fast_decision(p, messages, tools)
+        else:
+            async for delta in llm.deltas(p, messages, tools=list(tools.values())):
+                if delta.content:
+                    answer += delta.content
+                    if not tools:
+                        yield "token", delta.content
+                for part in delta.tool_calls or []:
+                    if part.index not in range(4):
+                        raise Problem("Too many tool calls.")
+                    call = calls.setdefault(
+                        part.index,
+                        {
+                            "id": "",
+                            "type": "function",
+                            "function": {"name": "", "arguments": ""},
+                        },
+                    )
+                    if part.id:
+                        call["id"] = part.id
+                    if part.function:
+                        call["function"]["name"] += part.function.name or ""
+                        call["function"]["arguments"] += part.function.arguments or ""
         if not calls:
             if not answer.strip():
                 raise Problem("No final response.", 502)

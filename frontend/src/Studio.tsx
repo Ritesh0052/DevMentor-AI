@@ -206,9 +206,14 @@ export function Studio() {
 						<button
 							type="button"
 							onClick={() => {
-								if (confirm("Delete this profile?"))
+								if (
+									confirm(
+										"Delete this profile? Existing interviews will keep their history and continue without it.",
+									)
+								)
 									run(async () => {
 										await api("/items/resume/" + p.id, undefined, "DELETE");
+										reload();
 										refresh();
 										set(undefined);
 										update({ ...setup, resume: "" });

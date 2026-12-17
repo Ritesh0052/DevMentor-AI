@@ -7,6 +7,11 @@ export default defineConfig({
 		host: "127.0.0.1",
 		port: 5173,
 		strictPort: true,
-		proxy: { "/api": "http://127.0.0.1:8000" },
+		proxy: {
+			"/api":
+				process.env.DM_TEST_API === "1"
+					? "http://127.0.0.1:18080"
+					: "http://127.0.0.1:8000",
+		},
 	},
 });
