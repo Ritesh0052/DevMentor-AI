@@ -36,3 +36,7 @@ Baseline completed with scripts.relay against local Ollama. See RAG_EVALUATION. 
 ### 3B · extraction and persistence
 
 32 targeted tests passed with .venv/Scripts/python.exe -m pytest backend/tests/test_rag.py backend/tests/test_documents.py backend/tests/test_regressions.py -q. Updated config, sample environment, API, lifespan, rag.py and document tests. Preserve old v1 chunk reconstruction until explicit reindex. New uploads retain retry state after model failures. No user data opened. Next compare rankings and chunk sizes in scripts/relay.py.
+
+### 3C · retrieval
+
+33 targeted tests passed. backend/ranking.py and rag.py combine local cosine results with BM25 over the selected verified passages. scripts/relay.py measures both on identical queries, with secondary chunk and identifier probes. Next implement validated streaming and citations.

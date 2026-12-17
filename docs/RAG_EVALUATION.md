@@ -32,3 +32,18 @@ The original nine regression questions passed again after the fixes in 85 s wall
 At 85c44b2 with the added scripts/relay.py harness, run .venv/Scripts/python.exe -m scripts.relay using local nomic-embed-text:latest, 950 characters and 100 overlap. Three synthetic Markdown files, 37 original chunks. No model generation. The 46 cases in evaluation/relay/questions.json label required facts by zero-based file number and literal passage text, scope, prior question and expected full abstention. Labels frozen before production changes. Dev 28 (24 answerable), held 18 (15 answerable). Partial cases require only supported facts for retrieval. Full abstentions have no required passage.
 
 Macro Recall@5 averages the fraction of required facts present in the top five per answerable query. MRR averages reciprocal first relevant rank with zero on misses. Original cosine search using current question alone reached 1.000 / 1.000 development, 0.9333 / 0.9000 held, 0.9744 / 0.9615 overall. First search 1.149 s, remaining 45 median 0.905 s. Index wall times 8.182, 2.122 and 1.980 s in file order. Baseline measurements exclude the failed sandbox connection. Reproduced loss of the Python function signature and indentation when a colon ended a fenced line.
+
+### 3C · paired retrieval
+
+Use .venv/Scripts/python.exe -m scripts.relay (--flat 350, --flat 950 or --codes for separate challenges). Both methods share a single real query embedding and Chroma read. Timings add each ranking pass separately. Both see the same bounded prior question on contextual cases. K=5. No Groq calls.
+
+| Set | Semantic recall / MRR | Hybrid recall / MRR |
+|---|---|---|
+| Relay dev | 1 / 1 | 1 / 1 |
+| Relay held | .9333 / .9333 | .9333 / .9333 |
+| All 39 answerable | .9744 / .9744 | .9744 / .9744 |
+| 24 similar diagnostic codes | 1 / 1 | 1 / 1 |
+| Dev without subheading markup, 350 characters | .9792 / .9722 | 1 / 1 |
+| Same dev, 950 characters | 1 / .9375 | 1 / .9375 |
+
+The first equal-weight RRF pass reduced dev MRR to .9514. Preserve the first cosine result for prose and use rank fusion for other slots and mixed-letter numeric identifiers. Retain this complement because it recovered a second source on the compact development probe (case 27). No overall improvement over cosine on the heading-rich set. The free-shuttle paraphrase still missed. Held cases were measured during iterations and are not a blind final trial. No similarity cutoff. Compact vs long flat inputs averaged 1481 vs 3111 hybrid evidence characters. Keep the configurable 950 default to preserve existing indexes. Structured files averaged 386 characters. The 36 new passages retain the Python signature. Full candidate scoring favors small local libraries.

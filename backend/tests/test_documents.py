@@ -95,3 +95,20 @@ def test_legacy(local, monkeypatch):
         == "Old   text.\nYes."
     )
     rag.remove(item["body"]["collection"])
+
+
+def test_fusion():
+    from backend import ranking
+
+    rows = [
+        dict(doc="a", source_id="a", text="A database entry", section="", distance=0.2),
+        dict(doc="a", source_id="b", text="Queue TTL-73", section="", distance=0.4),
+        dict(doc="a", source_id="c", text="Queue TTL-73", section="", distance=0.5),
+        dict(doc="b", source_id="d", text="Timeout policy", section="", distance=0.6),
+    ]
+    assert ranking.rank([], "word", 5) == []
+    assert ranking.rank(rows, "TTL-73", 1, False)[0]["source_id"] == "a"
+    result = ranking.rank(rows, "TTL-73", 5)
+    assert len(result) == 3 and result[0]["source_id"] == "b"
+    assert ranking.rank(rows, "TTL-73", 2, balance=True)[1]["doc"] == "b"
+    assert "visitor" in ranking.contextual("When do they expire?", "visitor badges")

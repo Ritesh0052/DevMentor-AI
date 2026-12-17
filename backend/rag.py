@@ -24,7 +24,7 @@ from lxml.etree import XMLSyntaxError
 from openai import APIError
 from pydantic import BaseModel, Field
 
-from . import llm, store
+from . import llm, ranking, store
 from .config import settings
 from .llm import Preferences, Problem
 
@@ -491,6 +491,10 @@ def failed(owner, uid):
 
 
 async def search(owner, ids, q, p):
+    return ranking.rank(await candidates(owner, ids, q, p), q, p.k)
+
+
+async def candidates(owner, ids, q, p):
     items = [store.get(owner, "doc", i) for i in dict.fromkeys(ids)]
     if not items:
         raise Problem("Select a document.")
@@ -510,7 +514,7 @@ async def search(owner, ids, q, p):
             )
             if col.count() != len(expected) or b["chunks"] != len(expected):
                 raise Problem("Index mismatch. Re-index.")
-            rows = col.query(query_embeddings=[vector], n_results=min(b["chunks"], p.k))
+            rows = col.query(query_embeddings=[vector], n_results=b["chunks"])
         except ChromaError as e:
             raise Problem("Index unavailable. Re-index document.") from e
         for j, meta in enumerate(rows["metadatas"][0]):
@@ -539,7 +543,7 @@ async def search(owner, ids, q, p):
                     "distance": rows["distances"][0][j],
                 }
             )
-    return sorted(hits, key=lambda h: h["distance"])[: p.k]
+    return hits
 
 
 class Selection(BaseModel):

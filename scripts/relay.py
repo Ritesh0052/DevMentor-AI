@@ -1,5 +1,6 @@
 """Isolated local Relay retrieval benchmark. No generation calls."""
 
+import argparse
 import asyncio
 import json
 import statistics
@@ -7,7 +8,7 @@ import time
 from pathlib import Path
 from uuid import uuid4
 
-from backend import rag, store
+from backend import rag, ranking, store
 from backend.config import settings
 from backend.llm import Preferences
 
@@ -33,36 +34,82 @@ def score(case, hits, items):
     return ranks
 
 
-async def bench():
+async def bench(flat=False, codes=False):
     settings.data = Path(".local") / uuid4().hex
     store.init()
     p = Preferences(k=5)
     items = []
     print("data", settings.data, flush=True)
-    for f in FILES:
+    files = FILES
+    cases = CASES
+    if codes:
+        files = ["Diagnostics.md"]
+        cases = [
+            dict(
+                id=i,
+                split="dev",
+                q=f"Which channel handles RX-{i:03}?",
+                expected=[f"0:route {i + 230}"],
+                scope=[0],
+                prior="",
+            )
+            for i in range(1, 25)
+        ]
+    for f in files:
         start = time.perf_counter()
-        item = await rag.upload("local", f, (ROOT / f).read_bytes(), p)
+        data = (
+            "\n".join(
+                f"## Warning RX-{i:03}\nA connection warning goes to route {i + 230}."
+                for i in range(1, 25)
+            ).encode()
+            if codes
+            else (ROOT / f).read_bytes()
+        )
+        if flat:
+            data = data.replace(b"## ", b"\n")
+        item = await rag.upload("local", f, data, p)
+        print({k: v for k, v in item["body"].items() if k.endswith("_ms")})
         items.append(item)
         print(
             f, item["body"]["chunks"], round(time.perf_counter() - start, 3), flush=True
         )
-    results = []
-    for case in CASES:
+    results = {"semantic": [], "hybrid": []}
+    for case in cases:
+        if flat and case["split"] != "dev":
+            continue
         ids = [items[i]["id"] for i in case["scope"]]
         start = time.perf_counter()
-        hits = await rag.search("local", ids, case["q"], p)
-        elapsed = time.perf_counter() - start
-        results.append(
-            dict(
-                id=case["id"],
-                split=case["split"],
-                ranks=score(case, hits, items),
-                seconds=elapsed,
+        q = ranking.contextual(case["q"], case["prior"])
+        hits = await rag.candidates("local", ids, q, p)
+        retrieval = time.perf_counter() - start
+        for mode in results:
+            t = time.perf_counter()
+            ranked = ranking.rank(hits, q, 5, hybrid=mode == "hybrid")
+            elapsed = retrieval + time.perf_counter() - t
+            results[mode].append(
+                dict(
+                    id=case["id"],
+                    split=case["split"],
+                    ranks=score(case, ranked, items),
+                    seconds=elapsed,
+                    chars=sum(len(h["text"]) for h in ranked),
+                )
             )
-        )
     (settings.data / "scores.json").write_text(json.dumps(results))
+    for mode, rows in results.items():
+        print(
+            mode,
+            "mean retrieved chars",
+            round(statistics.mean(r["chars"] for r in rows)),
+        )
+        report(rows)
+
+
+def report(results):
     for subset in ("dev", "held", "all"):
         rows = [r for r in results if r["split"] == subset or subset == "all"]
+        if not rows:
+            continue
         ranks = [r["ranks"] for r in rows if r["ranks"]]
         print(
             subset,
@@ -80,5 +127,16 @@ async def bench():
         )
 
 
+async def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--flat", type=int, choices=[350, 950])
+    parser.add_argument("--codes", action="store_true")
+    args = parser.parse_args()
+    if args.flat:
+        settings.chunk = args.flat
+    async with rag.embedding_session():
+        await bench(bool(args.flat), args.codes)
+
+
 if __name__ == "__main__":
-    asyncio.run(bench())
+    asyncio.run(main())
