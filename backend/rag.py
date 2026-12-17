@@ -11,6 +11,7 @@ import zipfile
 from contextlib import asynccontextmanager, nullcontext
 from functools import lru_cache
 from pathlib import Path
+from threading import Lock
 from uuid import uuid4
 
 import chromadb
@@ -27,6 +28,8 @@ from pydantic import BaseModel, Field
 from . import llm, ranking, store
 from .config import settings
 from .llm import Preferences, Problem
+
+_pdf_lock = Lock()
 
 
 def extract(name: str, data: bytes) -> list[str]:
@@ -45,7 +48,7 @@ def extract(name: str, data: bytes) -> list[str]:
         if suffix == ".pdf":
             if not data.startswith(b"%PDF"):
                 raise Problem("Invalid PDF.")
-            with pymupdf.open(stream=data, filetype="pdf") as pdf:
+            with _pdf_lock, pymupdf.open(stream=data, filetype="pdf") as pdf:
                 if pdf.needs_pass or len(pdf) > 100:
                     raise Problem("Encrypted PDF or over 100 pages.")
                 pages = []
@@ -224,29 +227,34 @@ def vectors(path):
     )
 
 
-_pool = None
+_pools = {}
 
 
 @asynccontextmanager
 async def embedding_session():
-    """One lazy client per single-worker application, closed on shutdown."""
-    global _pool
-    _pool = {}
+    """Each application event loop owns its own lazy embedding client."""
+    loop = asyncio.get_running_loop()
+    previous = _pools.get(loop)
+    clients = {}
+    _pools[loop] = clients
     try:
         yield
     finally:
-        clients = _pool
-        _pool = None
+        if previous is None:
+            _pools.pop(loop)
+        else:
+            _pools[loop] = previous
         for client in clients.values():
             await client.close()
 
 
 def connection(p):
-    if _pool is None:
+    pool = _pools.get(asyncio.get_running_loop())
+    if pool is None:
         return llm.client(p, True)
-    if settings.local_url not in _pool:
-        _pool[settings.local_url] = llm.client(p, True)
-    return nullcontext(_pool[settings.local_url])
+    if settings.local_url not in pool:
+        pool[settings.local_url] = llm.client(p, True)
+    return nullcontext(pool[settings.local_url])
 
 
 async def embed(p: Preferences, texts: list[str], query=False):

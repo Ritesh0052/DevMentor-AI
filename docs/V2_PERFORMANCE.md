@@ -70,3 +70,45 @@ Median observations were 1,442 ms first, 2,613 ms saved and 27 ms history. Three
 The previous main JS was 632.31 kB (194.38 kB gzip). The Stage 2 main JS was 466.38 kB (145.07 kB gzip). Vite now groups syntax highlighting separately at 169.55 kB (50.81 kB gzip). Analytics remains lazy at about 410 kB. Highlighting remains an initial dependency. The split removes the individual chunk warning without raising the warning threshold. Total initial bytes did not fall.
 
 A separate consent and memory check initially saw Fast at 3,036 / 3,043 ms first / saved. Advanced gave only the acronym and the content assertion failed before its timers were printed. The final prompt prioritizes the latest request over previous single-turn formatting instructions. The unchanged Edge test then passed with Fast at 3,540 / 3,546 ms and Advanced at 2,002 / 2,007 ms. Both were above the ideal first-text target. Nine live submissions in total across the five-topic sample and two two-turn runs. No automatic model verification or retry was introduced.
+
+## Stage 3 · synthetic Relay measurements, 18 December 2026
+
+Windows, local nomic-embed-text:latest, embedded Chroma, 36 passages. All values below are wall clock. The index phase includes embedding, validation and vector writes. Total upload includes SQLite and other overhead.
+
+| File | Extract ms | Split ms | Embed and index ms | Upload ms |
+|---|---:|---:|---:|---:|
+| operations.md | 2.56 | 0.40 | 3968.39 | 4019 |
+| engineering.md | 0.77 | 0.35 | 909.83 | 953 |
+| field.md | 0.85 | 0.19 | 857.67 | 905 |
+
+Replay with `.\.venv\Scripts\python.exe -m scripts.relay`. First hybrid retrieval after indexing took 115 ms. Median of the remaining 45 was 111.46 ms versus 109.90 ms for cosine alone and about 905 ms at baseline. The main saving came from reusing the local client. A separate probe measured 525–646 ms with setup versus 59–67 ms after reuse. A fresh process reading existing vectors took **4021 ms** for its first query and 112 and 136 ms subsequently, with no reindex. This includes initialization and does not isolate a cold model load.
+
+### Eight ordinary questions
+
+`scripts.relay_live` uses synthetic files and consumes quota. First measures the first answer event from the API iterator. Total includes persistence through stream close, excluding browser and HTTP buffering. Prompt time includes evidence preparation. F uses 20B low / 2048 and A uses 120B medium / 4096. Each row took one request.
+
+| Case | Model | Retrieval ms | Prompt ms | First s | Total s | Input tokens | Completion tokens |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 1 | F | 111.95 | .41 | 1.273 | 1.301 | 548 | 57 |
+| 16 | A | 133.03 | .37 | 1.453 | 1.482 | 516 | 175 |
+| 10 | F | 113.34 | .24 | 1.268 | 1.310 | 507 | 59 |
+| 13 | A | 116.24 | .36 | 1.228 | 1.267 | 510 | 156 |
+| 14 | F | 130.06 | .43 | 1.260 | 1.291 | 468 | 48 |
+| 23 | A | 112.74 | .28 | 1.262 | 1.297 | 520 | 52 |
+| 25 | F | 113.24 | .29 | 1.464 | 1.497 | 493 | 20 |
+| 42 | A | 93.58 | .38 | 1.272 | 1.294 | 467 | 69 |
+
+Median first 1.270 s and total 1.299 s. The additional four Edge submissions measured click to nonempty answer and saved article via polling. Advanced Compare 2.023 / 2.243 s, Fast Summarize 3.111 / 3.299 s, Study 2.077 / 2.082 s and Ask 1.823 / 1.827 s. Summary exceeded three seconds individually. The browser timings include rendering and polling and do not identify the cause of that extra delay. Browser token counts were not captured. The ordinary warm medians met provisional targets on this small corpus. Larger collections, slower disks, quota pressure and offline inference can change these times.
+
+### Remaining four missing-answer cases
+
+Separate follow-up run with `--remaining-missing`, one request per row.
+
+| Case | Model | Retrieval ms | Prompt ms | First s | Total s | Input tokens | Completion tokens |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 12 | F | 131.60 | .43 | 1.350 | 1.382 | 427 | 26 |
+| 24 | A | 116.95 | .50 | 1.360 | 1.393 | 522 | 67 |
+| 41 | F | 108.91 | .35 | 1.070 | 1.099 | 555 | 22 |
+| 46 | A | 113.12 | .24 | 1.548 | 1.578 | 525 | 78 |
+
+Across the 12 API samples including seven abstentions the medians were approximately 1.273 s to first answer and 1.306 s to completion. Twelve API calls plus four browser submissions used 16 live generations in total.

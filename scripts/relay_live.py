@@ -1,5 +1,6 @@
 """Opt-in synthetic integration run. Measure the actual API iterator before HTTP buffering."""
 
+import argparse
 import asyncio
 import json
 from pathlib import Path
@@ -17,7 +18,7 @@ class Connected:
         return False
 
 
-async def run():
+async def run(numbers):
     settings.data = Path(".local") / uuid4().hex
     store.init()
     owner = "local"
@@ -28,7 +29,7 @@ async def run():
             items.append(
                 await rag.upload(owner, name, (ROOT / name).read_bytes(), Preferences())
             )
-        for i, number in enumerate([1, 16, 10, 13, 14, 23, 25, 42]):
+        for i, number in enumerate(numbers):
             model = ADVANCED if i % 2 else FAST
             p = Preferences(provider="groq", groq_consent=True, model=model)
             store.prefs(owner, p)
@@ -82,4 +83,17 @@ async def run():
 
 
 if __name__ == "__main__":
-    asyncio.run(run())
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--remaining-missing",
+        action="store_true",
+        help="Only the four other abstention checks",
+    )
+    args = parser.parse_args()
+    asyncio.run(
+        run(
+            [12, 24, 41, 46]
+            if args.remaining_missing
+            else [1, 16, 10, 13, 14, 23, 25, 42]
+        )
+    )

@@ -1,8 +1,6 @@
 # DevMentor AI
 
-**2.0 branch · Stage 2 manual preview.** Stage 1 is owner-accepted. Follow the [Stage 2 acceptance guide](docs/V2_TEST_REPORT.md#manual-acceptance) for startup and tests. Technical Mentor opens by default. Use Attach code to insert an editable source file. New profiles use Groq Fast after explicit acknowledgment. Saved providers remain unchanged. Ollama supplies local embeddings and optional offline chat.
-
-The other four pages retain their earlier workflows. Public GitHub inspection permissions are in Settings. See [current progress](docs/V2_PROGRESS.md) and [security limitations](docs/SECURITY.md). Stage 2 awaits owner review.
+**2.0 branch · Stage 3 manual preview.** Stages 1 and 2 are owner-accepted with documented limitations. Technical Mentor opens by default. Document Intelligence adds upload, evidence search, cited Q&A, comparison, bounded summaries and study cards. See the [acceptance guide](docs/V2_TEST_REPORT.md#stage-3-manual-acceptance), [current progress](docs/V2_PROGRESS.md) and [security limitations](docs/SECURITY.md). Local embeddings require Ollama. Online generation sends selected evidence to Groq after acknowledgment. Stage 3 awaits owner review.
 
 ## Historical v1 guide
 
@@ -114,6 +112,7 @@ No environment file is required. For overrides, copy .env.example to .env only i
 |---|---|
 | DM_LOCAL_URL | Ollama base ending in /v1. Defaults to http://localhost:11434/v1. Native structured generation uses /api/chat on the same host. |
 | DM_CHAT, DM_EMBED | Initial chat and embedding model tags. Re-index documents after changing embedding model or replacing weights. |
+| DM_UPLOAD_BYTES, DM_EMBED_TIMEOUT | File limit 5,000,000 bytes (can be lowered), local embedding timeout 60 seconds. |
 | DM_CHUNK, DM_OVERLAP | Target characters and overlap for splitting, default 950 and 100. Set retrieval K in Settings. |
 | DM_TIMEOUT | Model timeout in seconds, default 180. Timing depends on model load and CPU. |
 | DM_DATA | SQLite and vector directory. Defaults to data under the working directory. Keep outside tracked source. |
@@ -127,7 +126,7 @@ Ordinary local Fast Qwen3 chat streams a schema-constrained answer from Ollama. 
 ## Try it
 
 1. Ask for a Python binary search explanation. Reload the conversation and copy a code block.
-2. Upload sample_documents/devcore.md in Knowledge base, select it, and ask how many sick leaves are available. Try an absent benefit next.
+2. Upload sample_documents/devcore.md in Document Intelligence, select it, and ask how many sick leaves are available. Try an absent benefit next.
 3. In Interview studio upload sample_resumes/student.md, review the fields, then save and select. Start with one question. Open Performance after submitting an answer.
 4. Enable MCP and external queries in Integrations to inspect a public repository. Use the README or a short source file. Code interpretations and interview assessments require review.
 

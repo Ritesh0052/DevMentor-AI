@@ -171,9 +171,10 @@ def test_verified_stream(local, monkeypatch, mode):
         assert len(turn["sources"]) == 1 and turn["sources"][0]["doc"] in ids
         assert "source-1" in turn["answer"] and "private marker" not in turn["answer"]
         assert "source_id" in turn["sources"][0]
-        assert c.post(
+        continued = c.post(
             path + "/stream", json={**data, "request": "continue-01", "resume": True}
-        ).is_success
+        )
+        assert continued.is_success and '"done"' in continued.text, continued.text
         assert len(calls) == 2
         for uid in ids:
             assert c.delete("/api/items/doc/" + uid).is_success
@@ -227,3 +228,55 @@ def test_contradiction_and_invalid_ids():
     assert "1 days" not in render("CONFLICT 1 2", rows, refs, "compare", "")
     with pytest.raises(ValueError):
         render("FACT 0", rows, refs, "ask", "")
+
+
+def test_study_questions():
+    from backend.grounding import study_card
+
+    card = study_card("TLS uses asymmetric encryption.")
+    assert "What does TLS use?" in card and "asymmetric encryption" in card
+    revision = study_card("Its default is 88 seconds.")
+    assert r"\_\_\_\_" in revision and revision.endswith("88")
+
+
+def test_cancel_document_stream_and_private_preview(local, monkeypatch):
+    from backend import api, llm
+
+    monkeypatch.setattr(rag, "embed", fake)
+    p = store.prefs(local)
+    doc = asyncio.run(rag.upload(local, "cancel.txt", b"Only this.", p))
+    with pytest.raises(Problem):
+        api.preview("other", doc["id"])
+    assert api.preview(local, doc["id"])["pages"] == ["Only this."]
+    chat = store.create(local, "chat", "Stop")
+    q = api.Turn(
+        question="What?",
+        request="cancel-doc",
+        provider="local",
+        model=p.model,
+        ids=[doc["id"]],
+        workflow="ask",
+    )
+
+    class Connected:
+        async def is_disconnected(self):
+            return False
+
+    async def answer(*args):
+        yield "FACT 1\n"
+        await asyncio.Event().wait()
+
+    async def cancel():
+        stream = (await api.stream(local, chat["id"], q, Connected())).body_iterator
+        assert "status" in await anext(stream)
+        assert "Only this" in await anext(stream)
+        task = asyncio.create_task(anext(stream))
+        await asyncio.sleep(0)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    monkeypatch.setattr(llm, "fast_text", answer)
+    asyncio.run(cancel())
+    assert not store.history(local, chat["id"])
+    rag.remove(doc["body"]["collection"])

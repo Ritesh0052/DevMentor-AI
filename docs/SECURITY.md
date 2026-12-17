@@ -68,3 +68,11 @@ Per-model rolling request caps, 429 cooldowns and counters are in process memory
 The source picker inserts reviewed UTF-8 text into an editable draft. It performs no upload until Send. Only attach code you can share. Remove credentials, tokens and private data first. Source text becomes ordinary conversation content, including stored history, exports and any subsequent bounded context. The extension and size checks are usability limits, not secret detection. Drafts live in browser memory within Mentor. No execution environment was added.
 
 The Mentor client sets the direct chat flag for all providers. Plain chat excludes tool traces and skips tool discovery. The public GitHub permission in Settings controls both pre-existing MCP and external-query flags. Those flags also affect compatible legacy API clients. Existing API tools and their security boundaries remain in place. The eight advisory identifiers above remain unresolved. Use loopback only.
+
+## Stage 3 · 18 December 2026
+
+Rechecked the project environment with pip-audit --local -f json. Nine rows, the same eight identifiers above affecting ChromaDB 1.5.9 and orjson 3.13.0. No fixes listed. npm audit found zero. Public release remains blocked. Keep Chroma embedded, telemetry disabled and the single-worker server on loopback.
+
+Only use trusted non-sensitive files. Enforced limits include 5,000,000 upload bytes, 20 MB DOCX expansion, 100 PDF pages and 160,000 extracted characters. No parser sandbox or OCR. Owner checks also cover preview, indexing and retrieval. Embedding uses loopback Ollama. The app stores extracted text, vectors, settings and history locally without application-level encryption. Deleting a file removes its searchable index and record. Prior chats, copied excerpts, exports and backups may retain content.
+
+Groq requires acknowledgment. Selected statements, section labels, identifiers, question and limited same-scope context can leave the machine. A short file may fit entirely inside that evidence budget. Use offline mode for private work. Document instructions are untrusted. Filters and row validation reduce injection risks, but malicious or irrelevant text can still be selected. The opt-in evaluation scripts print synthetic answers and must stay on synthetic inputs. Keep local artifacts and .env out of Git.

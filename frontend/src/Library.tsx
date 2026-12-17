@@ -134,7 +134,7 @@ export function LibraryPage() {
 				onClick={() => toggle(!mobile)}
 			>
 				<LibraryBig />
-				Document library · {selected.length} selected
+				Document library · {selected.length} files
 			</button>
 			<div className="library">
 				<h1>Document Intelligence</h1>

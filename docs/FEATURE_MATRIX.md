@@ -4,8 +4,8 @@ Stage 0 audited. Stage 1 provider slice IMPLEMENTED and LIVE_VERIFIED for synthe
 
 | Target area | Current scope |
 |---|---|
-| Technical Mentor | Stage 2 USER_ACCEPTANCE_PENDING. Default chat, coding and source input, history, model selection and manual recovery. |
-| Document Intelligence | Local embeddings retained. Full v2 evaluation and storage decision deferred to Stage 3. |
+| Technical Mentor | Stage 2 USER_ACCEPTED with documented accuracy limitations. Default chat, coding and source input, history, model selection and manual recovery. |
+| Document Intelligence | Stage 3 USER_ACCEPTANCE_PENDING. Local Ollama and embedded Chroma, hybrid search, source inspection, Ask, Summarize, Compare and Study questions. Four workflows live in Edge. No OCR. |
 | Interview Studio | Original workflow preserved. Stage 4 pending. |
 | GitHub Project Interviewer | V1 read-only repository tools preserved. Stage 5 pending. |
 | Performance Analytics | Original calculations preserved. Stage 6 pending. |

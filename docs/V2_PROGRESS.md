@@ -48,3 +48,11 @@ Baseline completed with scripts.relay against local Ollama. See RAG_EVALUATION. 
 ### 3E · Document Intelligence workspace
 
 Shared Chat, common answer renderer, Library, styles, API types, routing, Playwright and frontend tests updated. Edge live document test passed all four workflows using synthetic Relay files, including light/dark and mobile inspection. Fixed a controlled checkbox race found by Edge. 9 frontend unit tests, production build, TypeScript and lint passed with diagnostics. Next run Stage 1/2 regression workflows and full backend tests, investigate any failures and finalize reports.
+
+### 3F · USER_ACCEPTANCE_PENDING
+
+IMPLEMENTED. AUTOMATED_TESTS_PASSED for the checks in V2_TEST_REPORT. LIVE_VERIFIED on synthetic data only. Local checkpoints 3A cb1f60e, 3B de438f9, 3C ceec72b, 3D 90d48e9 and 3E cbd65e8. The final checkpoint covers backend/rag.py, grounding.py, document tests, Library, browser test formatting, relay_live.py, README and the evaluation, testing, performance, roadmap, architecture, API, feature and security reports. Use git diff --name-only 85c44b2 HEAD for the complete inventory.
+
+Final checks used the venv Python with -m pytest backend --cov=backend -q --tb=short (99 passed, 89%), pip check, Ruff, scripts.relay, scripts.relay_live and its --remaining-missing subset. Frontend npm.cmd test (9), lint with warnings, strict TypeScript, build, npm audit, six Edge regressions and the four-workflow Edge case passed. Reproduction commands are in V2_TEST_REPORT. Relay recall@5 97.44%, MRR .9744. One shuttle paraphrase miss. Live Groq 12 Ask checks plus four browser workflows. Six of six checked references supported the facts and seven of seven missing cases abstained. Local Qwen sick leave fixed and verified. No universal accuracy claim.
+
+BLOCKED for public release by eight unresolved dependency advisory IDs. No OCR, bounded coverage, fresh-process search latency and a transient simulated continuation failure documented in linked reports. No new dependencies, user data migration or push. Next run the Stage 3 manual checklist in V2_TEST_REPORT and await owner feedback. No authorization for Stage 4 or later.

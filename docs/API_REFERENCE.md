@@ -13,10 +13,11 @@ Use the same origin as the web client. JSON unless indicated. Open [interactive 
 | DELETE /items/{kind}/{uid} | Remove owned item → deleted ID |
 | POST /chat, PATCH /chat/{uid} | name → item |
 | GET /chat/{uid} | Ordered turns including question, answer, model, trace, ids and sources |
-| POST /chat/{uid}/stream | question, request UUID, model, provider, deep, optional ids, mentor and regenerate → SSE |
+| POST /chat/{uid}/stream | question, request UUID, model, provider, deep, optional ids, workflow, resume, mentor and regenerate → SSE |
 | GET /documents/progress | Current owner's active indexing jobs with id, name, done and total chunk counts |
 | POST /repository/analysis | Public url, commit, paths (1–3), question → commit and validated findings with source excerpts |
 | POST /documents, /resumes | multipart file → indexed document or reviewable profile |
+| GET /documents/{uid}/preview | Owner only → extracted pages array under pages |
 | POST /documents/{uid}/index | Replace index from saved pages → metadata |
 | POST /search | ids and question → ranked chunks with validated owner |
 | GET /integrations | Per-server status, tool schemas and search availability |
@@ -41,3 +42,11 @@ The type is status, tool, token, sources, incomplete, done or error. Append toke
 Technical Mentor sets `mentor: true` on the existing stream request. With no document IDs the server skips MCP and the legacy agent loop. Simple numeric expressions can use the bounded local calculator. Document IDs retain the existing grounded path. Omitting the flag preserves legacy clients. Groq ordinary chat always takes the direct path and requires consent.
 
 A length-limited Groq answer with visible text emits `incomplete` before `done`. Saved records include the model and, when reported, finish_reason, completion_tokens and reasoning_tokens. Continuation is an explicit new turn. Regeneration replaces only the latest matching turn.
+
+### Stage 3 document streams
+
+Pass one to ten ready owned IDs and workflow `ask`, `summary`, `compare` (two distinct IDs minimum) or `study`. Include question, unique request, selected provider and model. Groq requires saved consent. Set resume true only for the last length-limited document turn with matching IDs. The server restores its workflow. An SSE error after opening a 200 response is a failed generation. Read through done before assuming a saved answer.
+
+Document list entries expose body fields such as state, size in bytes, page_count for PDFs, chunks, model, dimension, config and processing timings when available. Older records may omit fields. Preview returns extracted text. Upload one multipart file per request. Reindex uses stored pages. Delete via DELETE /api/items/doc/{uid}.
+
+Source links are one-based within a turn. Each source contains doc, filename, chunk (zero-based string), source_id, page (0 when unavailable), section and text. The stable ID hashes document ID, position and passage. Edited or re-chunked passages can change IDs. Saved turns include workflow, citation_failures and retrieval_ms, plus prompt_ms and provider token counts when available. Inspect the source text to assess relevance.

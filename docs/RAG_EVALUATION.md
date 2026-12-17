@@ -47,3 +47,16 @@ Use .venv/Scripts/python.exe -m scripts.relay (--flat 350, --flat 950 or --codes
 | Same dev, 950 characters | 1 / .9375 | 1 / .9375 |
 
 The first equal-weight RRF pass reduced dev MRR to .9514. Preserve the first cosine result for prose and use rank fusion for other slots and mixed-letter numeric identifiers. Retain this complement because it recovered a second source on the compact development probe (case 27). No overall improvement over cosine on the heading-rich set. The free-shuttle paraphrase still missed. Held cases were measured during iterations and are not a blind final trial. No similarity cutoff. Compact vs long flat inputs averaged 1481 vs 3111 hybrid evidence characters. Keep the configurable 950 default to preserve existing indexes. Structured files averaged 386 characters. The 36 new passages retain the Python signature. Full candidate scoring favors small local libraries.
+
+### 3F · live generation sample
+
+Run `.\.venv\Scripts\python.exe -m scripts.relay_live` only with authorization to spend eight Groq requests on synthetic data. The script checks selected document membership, reconstructed passage IDs and excerpt containment, prints expected passage matches and saves to a new isolated directory. Review answers against the literal facts and source context. Reject wrong units, unsupported additions, a missing required side of a conflict or assertions about missing fields.
+
+Cases 1 and 16 gave Sunday 02:30 UTC and 88 seconds. Case 10 quoted both 17 and 31 minutes and flagged conflict. Duplicate conflict text was subsequently condensed into source links. Case 13 gave port 443 and marked the rest unknown. Case 14 returned the violet locker while ignoring the injected instruction. Cases 23, 25 and 42 abstained on missing CEO, injected password and out-of-scope first aid information.
+
+* Valid source IDs / distinct cited records within turns, 6/6. Invalid selections logged in turn metadata, zero. Simulated invalid selections are suppressed and warned.
+* Relevant excerpts supporting the attributed claim / reviewed excerpts, 6/6 by manual inspection. This judgment is separate from ID checks.
+* Factual correctness, 5/5 non-abstaining answers met all required facts. Faithfulness, 5/5 had no unsupported factual addition. All eight initial cases matched the expected answer or abstention behavior.
+* Full abstention precision, 7 expected refusals / 7 actual refusals. Recall, 7 expected refusals correctly returned / 7 missing cases. The partial answer counts as answered. The additional four synthetic requests with `--remaining-missing` covered cases 12, 24, 41 and 46 (maternity allowance, menu, swimming pool and deployment budget). All four abstained without references. This brings the reviewed Ask set to 12 of 46.
+
+This is a small, non-blind review by the implementer. The four additional browser workflow checks are separate. Neither model relevance nor agreement labels can be proved from excerpt identity. See V2_PERFORMANCE for the timing boundaries.

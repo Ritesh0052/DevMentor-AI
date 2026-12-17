@@ -105,7 +105,7 @@ A separate Edge run with LIVE_OLLAMA=1 and LIVE_GROQ=0 passed both selected case
 
 Two live Groq Edge tests passed in 33.2 s, including Fast, Advanced memory, the original URL prompt and history reload. One isolated 256-token Edge test passed in 22 s, verifying a saved partial, warning and enabled recovery controls after reload with one call. Continuation and regeneration requests were exercised with simulated Groq streams. Two local Edge regressions passed in 1.1 minutes including Ollama chat, local embeddings, cited search, Stop and reload. No deliberate live rate limit. See V2_PERFORMANCE for the six-case SSE sample, specific answer defects and targeted rechecks. Owner retest passed at 2dffc08.
 
-## Stage 2 · USER_ACCEPTANCE_PENDING
+## Stage 2 · USER_ACCEPTED at 85c44b2 with limitations
 
 The owner accepted all six final Stage 1 cases after 2dffc08. Stage 2 covers Technical Mentor and the shared shell. The other four pages retain existing implementations. Their deeper product evaluations remain gated.
 
@@ -161,3 +161,75 @@ Initial Edge failures involved a button with nested hint text, Windows clipboard
 The clean Edge group passed 6/6 in 1.2 minutes. Real browser actions covered navigation, default route, themes, drafts, search, rename, deletion and confirmation. Scripted SSE and history fixtures covered partial continuation, regeneration, clipboard text, Markdown export download, source input, highlighted code, rate-limit and connection recovery. An incremental synthetic stream verified one request on duplicate Enter, disabled switching, scroll position during generation and cancellation. Live Ollama chat, reload, cited document Q&A and Stop passed. The legacy permission check passed. Edge snapshots inspected locally were .local/mentor-light.png, mentor-python.png, mentor-dark.png and mentor-mobile.png. The first two were captured during the five-question run before the final footer wording change.
 
 The five-question live Groq group passed its transport and persistence checks in 32.5 seconds. The separate live consent and memory case first failed when Advanced gave only the acronym. After clarifying how single-turn instructions expire, the unchanged test passed in 28.5 seconds. It verified disabled Send before consent, explicit opt-in, Fast then Advanced selection, context, two requests, reload and no visible reasoning tags. All three browser spec files and Playwright config also passed an independent strict TypeScript check. No intentional live 429 was generated.
+
+## Stage 3 · USER_ACCEPTANCE_PENDING
+
+Windows verification, 18 December 2026. Tests used temporary profiles and synthetic documents. The owner approved Stage 2. The five URL shortener accuracy issues are queued in V2_ROADMAP for Stage 7.
+
+| Check | Result |
+|---|---|
+| Python 3.12, pytest with coverage | 99 passed in 56.53 s, 89% line coverage overall. rag 90%, grounding 92%, ranking 100%. |
+| Ruff, format, pip check | Passed. Dependency advisories remain in SECURITY. |
+| Vitest, TypeScript, Vite | 9 passed across 4 files. App and separate browser test type checks passed. Production build passed. |
+| Biome and npm audit | Lint exited 0 with 39 warnings and 33 informational findings. npm reported zero vulnerabilities. |
+| Edge, real Groq and local embeddings | 1 scenario, 4 submissions. Consent, missing selection, invalid PDF recovery, multi-upload, progress, preview, comparison minimum, conflict, source panel, summary limits, study answers, Ask, reload, themes, phone viewport and deletion. |
+| Edge, local regression | 6 passed including real Qwen chat, policy Q&A, Stop, reload, theme, navigation, drafts and MCP discovery. Scripted streams cover Groq recovery and scrolling. |
+| API live | See RAG_EVALUATION and V2_PERFORMANCE. Real Ollama embeddings, real Groq Fast and Advanced, synthetic data. Fresh process read the existing synthetic index without rebuilding. |
+
+Backend tests cover file validation and decoding, index lifecycle and ownership, vector mismatch, ranking, wrong IDs, injected instructions, partial evidence, model errors, rate limits, cancellation and length recovery. Failures and rate limits were simulated. No live provider outage was induced. The full v1 release suite, unrelated browser features and deployment tests were outside this stage.
+
+The first regression run exposed cross-loop embedding pool shutdown and an offline false refusal on the sick leave policy. Scoped clients by event loop and simplified local Qwen Ask input. Both passed on rerun. One study continuation initially missed its second simulated call. The cause was not isolated. The strengthened test now checks stream completion and request count and passed on two subsequent full runs. Corrected a new revision-card assertion for Markdown escapes. Natural question templates and fallback revision cards were unit tested after the live Study run. No extra Groq request for that presentation change.
+
+### Reproduce Stage 3 checks
+
+From the project root in PowerShell, with Ollama running for Relay and local Edge tests, and ports 5173 and 18080 free for Edge, run the following.
+
+```powershell
+$py = '.\.venv\Scripts\python.exe'
+& $py -m pip check
+& $py -m ruff check backend scripts
+& $py -m ruff format --check backend scripts
+& $py -m pytest backend --cov=backend -q --tb=short
+& $py -m scripts.relay
+Push-Location frontend
+npm.cmd run lint
+npm.cmd test
+npm.cmd run build
+.\node_modules\.bin\tsc.cmd --ignoreConfig --noEmit --target ES2022 --module esnext --moduleResolution bundler --skipLibCheck --strict --types node tests/documents.spec.ts tests/mentor.spec.ts tests/groq.spec.ts tests/workspace.spec.ts playwright.config.ts
+$env:LIVE_GROQ='0'
+$env:LIVE_OLLAMA='1'
+npm.cmd run e2e -- --grep "stream follows|five areas|scripted Groq|local navigation|live local chat|MCP discovery"
+Pop-Location
+```
+
+The following opt-in checks send synthetic evidence to Groq and use quota. The browser test accepts sharing only in its isolated profile.
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.relay_live
+.\.venv\Scripts\python.exe -m scripts.relay_live --remaining-missing
+Push-Location frontend
+$env:LIVE_GROQ='1'
+$env:LIVE_DOCS='1'
+npm.cmd run e2e -- --grep "live document workspace"
+Pop-Location
+```
+
+### Stage 3 manual acceptance
+
+Keep the existing .env. Start Ollama from Windows if needed. If an older development server occupies port 8000, close it before starting the new build.
+
+```powershell
+# Run from the repository root
+ollama list
+npm.cmd --prefix frontend run build
+.\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+1. Open [Document Intelligence](http://127.0.0.1:8000/library). Confirm sending is disabled with no ready selection. Review the Groq disclosure before choosing online generation.
+2. Drag evaluation/relay/operations.md and engineering.md into the library. Expect Ready and a readable preview. Retry the same file to see duplicate rejection. A broken PDF must show an error.
+3. Select operations only. Ask “When does the maintenance window begin?” Expect Sunday 02:30 UTC. Ask “What is the recovery point objective?” Expect 4 minutes. Click the citation and check the exact excerpt and heading.
+4. Ask “Who is the CEO?” and “What is the incident password?” Expect insufficient evidence. Ask “Where is the incident safe?” Expect the violet locker.
+5. Select both files. Choose Advanced and Compare. Ask “Compare access token expiry. Identify the conflict.” Expect 17 and 31 minutes, attributed separately. Verify both sources.
+6. Try Summarize and Study questions. Check the coverage warning, referenced statements and answers. Switch themes and inspect the narrow layout. Refresh and reopen history.
+7. Reindex a sample and restart the server. Verify search persists. Delete only a synthetic sample and confirm the other remains searchable. Saved chat excerpts can remain.
+8. Optional offline check with qwen3:4b and sample_documents/devcore.md alone. Ask “How many sick leaves do I get?” Expect 10 days annually. Report any missed facts, misleading associations, latency or visual issues before accepting.
