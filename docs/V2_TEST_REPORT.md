@@ -162,7 +162,7 @@ The clean Edge group passed 6/6 in 1.2 minutes. Real browser actions covered nav
 
 The five-question live Groq group passed its transport and persistence checks in 32.5 seconds. The separate live consent and memory case first failed when Advanced gave only the acronym. After clarifying how single-turn instructions expire, the unchanged test passed in 28.5 seconds. It verified disabled Send before consent, explicit opt-in, Fast then Advanced selection, context, two requests, reload and no visible reasoning tags. All three browser spec files and Playwright config also passed an independent strict TypeScript check. No intentional live 429 was generated.
 
-## Stage 3 · USER_ACCEPTANCE_PENDING
+## Stage 3 · USER_ACCEPTED after Stage 3.1 corrections
 
 Windows verification, 18 December 2026. Tests used temporary profiles and synthetic documents. The owner approved Stage 2. The five URL shortener accuracy issues are queued in V2_ROADMAP for Stage 7.
 
@@ -234,7 +234,20 @@ npm.cmd --prefix frontend run build
 7. Reindex a sample and restart the server. Verify search persists. Delete only a synthetic sample and confirm the other remains searchable. Saved chat excerpts can remain.
 8. Optional offline check with qwen3:4b and sample_documents/devcore.md alone. Ask “How many sick leaves do I get?” Expect 10 days annually. Report any missed facts, misleading associations, latency or visual issues before accepting.
 
-## Stage 3.1 · STAGE_3_1_USER_ACCEPTANCE_PENDING
+## Stage 3.1 · USER_ACCEPTED for personal local use
+
+### Owner acceptance
+
+The owner evaluated all ten requested questions using the original AI Fundamentals PDF and accepted both Stage 3 and Stage 3.1 for personal local use. The owner found grounded answers, full-document summarization, ten interview questions with answers, concept explanations, RAG versus fine-tuning comparison, PDF table reconstruction, scoped memory, multi-section synthesis, abstention and citation deduplication satisfactory.
+
+| Owner's manual request | Eligible passages supplied | Numbered sections cited |
+|---|---:|---:|
+| Full-document summary | 22/22 | 13/14 |
+| Detailed revision notes | 22/22 | 12/14 |
+
+Both requests received all eligible passages. Some generated content was omitted or rejected. The earlier 14/14 Fast summary in the developer verification was a separate run. These counts measure citation coverage, not factual accuracy.
+
+The [improvement backlog](V2_ROADMAP.md#document-intelligence-improvement-backlog) records topic diversity, revision depth and technical accuracy limitations. Automated grounding and citation checks cannot guarantee correctness. Existing dependency advisories remain unresolved and public deployment readiness has not been established.
 
 ### Verification record
 

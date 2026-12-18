@@ -11,6 +11,17 @@ On devmentor-v2 the owner's 2.0 brief supersedes conflicting v1 scope. Retain th
 6. Performance Analytics. Verify deterministic summaries and actionable links to preparation.
 7. Recheck all five features, security, browser, Windows archive, documentation and distribution instructions. Never push.
 
-Stage 1 USER_ACCEPTED at 2dffc08. Stage 2 USER_ACCEPTED at 85c44b2 with limitations. Stage 3 manual review identified four failures. Stage 3.1 corrections implemented · STAGE_3_1_USER_ACCEPTANCE_PENDING. See RAG_EVALUATION for paired retrieval and live evidence checks. Retain embedded Chroma. Stage 4 and later remain gated. Each later stage requires explicit owner approval. Record IMPLEMENTED, AUTOMATED_TESTS_PASSED, LIVE_VERIFIED, BLOCKED and USER_ACCEPTANCE_PENDING separately. Only the owner can assign USER_ACCEPTED.
+Stage 1 USER_ACCEPTED at 2dffc08. Stage 2 USER_ACCEPTED at 85c44b2 with limitations. Stage 3 USER_ACCEPTED and Stage 3.1 USER_ACCEPTED for personal local use after the owner tested the corrections at d47e135. See RAG_EVALUATION for paired retrieval and live evidence checks. Retain embedded Chroma. Stage 4 and later remain gated. Each later stage requires explicit owner approval. Record IMPLEMENTED, AUTOMATED_TESTS_PASSED, LIVE_VERIFIED, BLOCKED and USER_ACCEPTANCE_PENDING separately. Only the owner can assign USER_ACCEPTED.
 
 Stage 7 technical regression queue from owner acceptance (not executed here) covers Base62 capacity, birthday collision probability, random identifier generation, concurrent idempotency and replication consistency. Advanced finished URL design without truncation. Generated answers still need review.
+
+## Document Intelligence improvement backlog
+
+Deferred quality improvements from [owner acceptance](V2_TEST_REPORT.md#owner-acceptance) do not block personal local use.
+
+- Investigate omissions and rejected content after evidence selection. Both requests received 22/22 eligible passages. The manual summary cited 13/14 sections and detailed revision notes cited 12/14.
+- Spread interview questions across more topics throughout the document.
+- Give detailed revision notes more depth, worked examples and structured explanations.
+- Review technical simplifications and preserve important qualifications. Automated grounding and citation validation cannot guarantee factual correctness.
+
+The existing [dependency advisories](SECURITY.md) remain unresolved. Public deployment readiness has not been established. Stage 4 requires a separate implementation prompt.
