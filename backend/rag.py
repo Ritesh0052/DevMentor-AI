@@ -25,7 +25,7 @@ from lxml.etree import XMLSyntaxError
 from openai import APIError
 from pydantic import BaseModel, Field
 
-from . import llm, ranking, store
+from . import llm, pdf_text, ranking, store
 from .config import settings
 from .llm import Preferences, Problem
 
@@ -54,11 +54,14 @@ def extract(name: str, data: bytes) -> list[str]:
                 pages = []
                 length = 0
                 for page in pdf:
-                    text = page.get_text("text", sort=True).replace("\u00ad", "")
+                    text = pdf_text.page_text(page).replace("\u00ad", "")
                     length += len(text)
                     if length > 160000:
                         raise Problem("Document exceeds 160,000 characters.")
                     pages.append(text)
+                pages = pdf_text.normalize(
+                    pages, [pdf_text.headings(page) for page in pdf]
+                )
                 if not any(any(c.isalnum() for c in page) for page in pages):
                     raise Problem(
                         "No readable PDF text. Scanned files require OCR, which is unavailable."
@@ -303,7 +306,18 @@ def progress(owner):
     return [job.copy() for (user, _), job in jobs.items() if user == owner]
 
 
-async def index(owner, item, p):
+async def refresh_pdf(owner, uid, data, p):
+    item = store.get(owner, "doc", uid)
+    if (
+        not item["name"].lower().endswith(".pdf")
+        or hashlib.sha256(data).hexdigest() != item["digest"]
+    ):
+        raise Problem("Choose the original PDF with identical contents.")
+    pages = await asyncio.to_thread(extract, item["name"], data)
+    return await index(owner, item, p, replacement=pages)
+
+
+async def index(owner, item, p, *, replacement=None):
     job_key = (owner, item["id"])
     if job_key in jobs:
         raise Problem("This file is already being indexed.", 409)
@@ -314,7 +328,7 @@ async def index(owner, item, p):
         "total": 0,
     }
     try:
-        return await build_index(owner, item, p, job)
+        return await build_index(owner, item, p, job, replacement)
     except (Exception, asyncio.CancelledError):
         failed(owner, item["id"])
         raise
@@ -357,10 +371,10 @@ def reusable(item, p, chunks):
         return []
 
 
-async def build_index(owner, item, p, job):
+async def build_index(owner, item, p, job, replacement):
     body = item["body"]
     start = time.perf_counter()
-    chunks = list(split(body["pages"]))
+    chunks = list(split(replacement if replacement is not None else body["pages"]))
     if not chunks:
         raise Problem("No evidence beyond headings.")
     if len(chunks) > 1000:
@@ -371,7 +385,9 @@ async def build_index(owner, item, p, job):
     body["chunk_ms"] = round((time.perf_counter() - start) * 1000, 2)
     start = time.perf_counter()
     version = config()
-    cached = reusable(item, p, chunks) if len(chunks) > 1 else []
+    cached = (
+        reusable(item, p, chunks) if replacement is None and len(chunks) > 1 else []
+    )
     dimension = None
     body.update(state="Processing", pending=key)
     item = store.save(owner, item)
@@ -421,6 +437,8 @@ async def build_index(owner, item, p, job):
                 embeddings=values,
             )
             job["done"] = i + len(batch)
+        if replacement is not None:
+            body.update(pages=replacement, page_count=len(replacement), pdf_layout=1)
         body.update(
             collection=key,
             config=version,
@@ -452,6 +470,7 @@ async def upload(owner, name, data, p):
         {
             "pages": pages,
             "state": "Pending",
+            "pdf_layout": 1 if name.lower().endswith(".pdf") else None,
             "size": len(data),
             "page_count": len(pages) if name.lower().endswith(".pdf") else None,
             "extract_ms": round((time.perf_counter() - start) * 1000, 2),
@@ -545,6 +564,8 @@ async def candidates(owner, ids, q, p):
             hits.append(
                 {
                     **meta,
+                    "legacy_pdf": item["name"].lower().endswith(".pdf")
+                    and not b.get("pdf_layout"),
                     "source_id": source_id(item["id"], int(chunk), text),
                     "chunk": rows["ids"][0][j],
                     "text": rows["documents"][0][j],

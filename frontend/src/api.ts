@@ -59,6 +59,7 @@ export type Library = Item<{
 	chunks: number;
 	dimension: number;
 	config: string;
+	pdf_layout?: number;
 }>;
 export async function request(
 	path: string,

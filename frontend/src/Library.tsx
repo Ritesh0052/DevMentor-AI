@@ -229,6 +229,31 @@ export function LibraryPage() {
 									{d.body.chunks ?? 0} chunks ·{" "}
 									{new Date(d.created * 1000).toLocaleDateString()}
 								</small>
+								{d.name.toLowerCase().endsWith(".pdf") &&
+									!d.body.pdf_layout && (
+										<label>
+											Older PDF layout. Choose the original PDF to refresh
+											tables and headings.
+											<input
+												type="file"
+												accept=".pdf"
+												aria-label={"Refresh layout " + d.name}
+												disabled={locked}
+												onChange={(event) => {
+													const file = event.target.files?.[0];
+													event.target.value = "";
+													if (file)
+														void run(async () => {
+															await upload(
+																"/documents/" + d.id + "/refresh",
+																file,
+															);
+															setHits(undefined);
+														});
+												}}
+											/>
+										</label>
+									)}
 								<div className="doc-buttons">
 									<span
 										title={d.body.model}

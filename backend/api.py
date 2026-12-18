@@ -148,6 +148,15 @@ def preview(owner: Owner, uid: str):
     return {"pages": store.get(owner, "doc", uid)["body"]["pages"]}
 
 
+@router.post("/documents/{uid}/refresh")
+async def refresh_pdf(owner: Owner, uid: str, file: UploadFile):
+    return public(
+        await rag.refresh_pdf(
+            owner, uid, await file.read(settings.upload_bytes + 1), store.prefs(owner)
+        )
+    )
+
+
 @router.post("/documents/{uid}/index")
 async def reindex(owner: Owner, uid: str):
     return public(
@@ -206,8 +215,12 @@ async def stream(owner: Owner, uid: str, q: Turn, request: Request):
     p = store.prefs(owner)
     if (q.workflow or q.resume) and not q.ids:
         raise Problem("Select a ready document first.")
-    if q.workflow == "compare" and len(set(q.ids)) < 2:
-        raise Problem("Select at least two documents to compare.")
+    if (
+        q.workflow == "compare"
+        and len(set(q.ids)) < 2
+        and not re.search(r"\b(and|with|versus|vs|between|to)\b", q.question, re.I)
+    ):
+        raise Problem("Name two concepts or select two documents.")
     if p.provider != q.provider:
         raise Problem("Provider changed. Reload before sending.", 409)
     if p.provider == "local" and "cloud" in q.model.lower():
