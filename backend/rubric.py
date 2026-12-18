@@ -2,12 +2,12 @@
 
 import re
 from difflib import SequenceMatcher
-from statistics import mean
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from . import checks
+from . import topics as taxonomy
 from .config import Problem
 from .profiles import Job
 
@@ -116,18 +116,19 @@ def plan(s: Setup) -> list[dict]:
     elif s.kind == "Resume":
         topics = PROJECT
     elif s.kind == "Job description":
+        required = taxonomy.labels(s.job.required)
+        preferred = taxonomy.labels(s.job.preferred)
         topics = list(
-            dict.fromkeys(
-                x
-                for x in s.job.topics
-                + s.job.required
-                + s.job.responsibilities
-                + s.job.preferred
-                if x
-            )
+            dict.fromkeys(required + taxonomy.labels(s.job.topics) + preferred)
         )
         if not topics:
-            raise Problem("Add job topics before starting.")
+            topics = taxonomy.labels(s.job.responsibilities) or [
+                "Role responsibilities"
+            ]
+        if len(topics) > s.count and preferred and s.count > 1:
+            topics[s.count - 1] = next(
+                (x for x in preferred if x not in required), topics[s.count - 1]
+            )
     elif s.kind == "Mixed placement":
         topics = list(topics)
         topics.insert(2, "Ownership")
@@ -147,9 +148,23 @@ def plan(s: Setup) -> list[dict]:
                 + topic.lower()
                 + " in a confirmed project or skill"
             )
+        focuses = taxonomy.FOCUS.get(topic, SUBJECTS.get(topic, goal).split(", "))
+        cycle = i // len(topics)
+        focus = focuses[cycle % len(focuses)]
         slots.append(
             dict(
                 topic=topic,
+                topic_id=taxonomy.identifier(topic),
+                focus=focus,
+                source=(
+                    "required"
+                    if topic in required
+                    else "preferred"
+                    if topic in preferred
+                    else "reviewed"
+                )
+                if s.kind == "Job description"
+                else s.kind,
                 objective=goal,
                 expected="specific actions, outcome, learning"
                 if behavioral
@@ -204,7 +219,7 @@ def rubric(slot):
     return HR if slot["rubric"] == "HR" else TECH
 
 
-def check_question(prompt: Prompt, rounds: list[dict]):
+def check_question(prompt: Prompt, rounds: list[dict], slot=None):
     def words(s):
         return " ".join(re.findall(r"\w+", s.lower()))
 
@@ -218,6 +233,16 @@ def check_question(prompt: Prompt, rounds: list[dict]):
         )
     ):
         raise Problem("Unsafe or incomplete question. Retry.", 502)
+    if slot and slot["topic"] == taxonomy.DSA and not slot.get("followup"):
+        family = taxonomy.family(prompt.question)
+        if family and any(
+            taxonomy.family(r["question"]) == family
+            for r in rounds[-4:]
+            if r["topic"] == taxonomy.DSA
+        ):
+            raise Problem(
+                "Repeated algorithm family. Retry for a different question.", 502
+            )
     if any(
         SequenceMatcher(None, text, words(r["question"])).ratio() > 0.9 for r in rounds
     ):
@@ -276,42 +301,15 @@ def adapt(body, turn, grade):
         and grade.missing
         and not turn.get("followup")
         and slot["topic"] in visited
+        and (slot["topic"] != taxonomy.DSA or len(visited) > 1 or index >= 5)
         and slot["rubric"] == turn["rubric"]
     ):
-        slot.update(topic=turn["topic"], objective="Clarify a gap", followup=True)
+        slot.update(
+            topic=turn["topic"],
+            topic_id=taxonomy.identifier(turn["topic"]),
+            focus=turn.get("focus", turn["topic"]),
+            objective="Clarify a gap",
+            followup=True,
+        )
         return grade.probe
     return grade.next_question
-
-
-def summarize(body):
-    rounds = body["rounds"]
-    graded = [r for r in rounds if r["score"] is not None]
-    topics = {}
-    criteria = {}
-    for r in graded:
-        topics.setdefault(r["topic"], []).append(r["score"])
-        for k, c in r["criteria"].items():
-            criteria.setdefault(k, []).append(c["score"])
-
-    def averages(groups):
-        return {k: round(mean(v), 1) for k, v in groups.items()}
-
-    scores = averages(topics)
-    weakest = sorted(graded, key=lambda r: r["score"])
-    return dict(
-        overall=round(mean(r["score"] for r in graded), 1) if graded else None,
-        topics=scores,
-        criteria=averages(criteria),
-        answered=len(graded),
-        skipped=len(rounds) - len(graded),
-        unanswered=body["setup"]["count"] - len(rounds),
-        hints=sum(bool(r.get("hint")) for r in rounds)
-        + int(bool((body.get("current") or {}).get("hint"))),
-        strengths=[k for k, v in scores.items() if v >= 75],
-        weaknesses=[k for k, v in scores.items() if v < 75],
-        gaps=list(dict.fromkeys(x for r in weakest for x in r["missing"]))[:8],
-        recommendations=[r["review"] for r in weakest[:3]],
-        suggested=(weakest[0]["topic"] + " · " + weakest[0]["level"] + " practice")
-        if weakest
-        else "Try a five-question practice round",
-    )

@@ -32,7 +32,9 @@ from .llm import Preferences, Problem
 _pdf_lock = Lock()
 
 
-def extract(name: str, data: bytes) -> list[str]:
+def extract(
+    name: str, data: bytes, *, profile_links: list[str] | None = None
+) -> list[str]:
     if not data or len(data) > settings.upload_bytes:
         raise Problem(f"Choose a non-empty file up to {settings.upload_bytes:,} bytes.")
     if (
@@ -54,6 +56,13 @@ def extract(name: str, data: bytes) -> list[str]:
                 pages = []
                 length = 0
                 for page in pdf:
+                    if profile_links is not None:
+                        try:
+                            profile_links.extend(
+                                x["uri"] for x in page.get_links() if x.get("uri")
+                            )
+                        except (ValueError, RuntimeError, KeyError, TypeError):
+                            profile_links.append("")
                     text = pdf_text.page_text(page).replace("\u00ad", "")
                     length += len(text)
                     if length > 160000:
@@ -71,6 +80,10 @@ def extract(name: str, data: bytes) -> list[str]:
                 if sum(i.file_size for i in z.infolist()) > 20_000_000:
                     raise Problem("DOCX expands beyond 20 MB.")
             document = docx.Document(io.BytesIO(data))
+            if profile_links is not None:
+                for rel in document.part.rels.values():
+                    if rel.is_external and rel.reltype.endswith("/hyperlink"):
+                        profile_links.append(rel.target_ref)
             blocks = []
             for block in document.iter_inner_content():
                 if isinstance(block, Paragraph):

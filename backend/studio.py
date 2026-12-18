@@ -7,9 +7,10 @@ from typing import Literal
 from fastapi import APIRouter, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import checks, evaluation, groq, profiles, rag, store
+from . import checks, evaluation, groq, profiles, rag, store, topics
 from .api import Owner
 from .config import Problem, settings
+from .reports import summarize
 from .rubric import (
     SUBJECTS,
     Assessment,
@@ -18,7 +19,6 @@ from .rubric import (
     check_question,
     plan,
     rubric,
-    summarize,
 )
 
 router = APIRouter(prefix="/api/studio")
@@ -32,17 +32,23 @@ def options(owner: Owner):
 
 @router.post("/profile")
 async def preview(owner: Owner, file: UploadFile):
+    links = []
     pages = await asyncio.to_thread(
-        rag.extract, file.filename or "", await file.read(settings.upload_bytes + 1)
+        rag.extract,
+        file.filename or "",
+        await file.read(settings.upload_bytes + 1),
+        profile_links=links,
     )
-    return profiles.extract("\n".join(pages))
+    return profiles.extract("\n".join(pages), targets=links)
 
 
 @router.post("/profiles")
 def confirm(owner: Owner, profile: profiles.Profile, uid: str = ""):
     fields = profile.model_dump()
     if (
-        not any(x for key, v in fields.items() if key != "github" for x in v)
+        not any(
+            x for key, v in fields.items() if key not in ("github", "links") for x in v
+        )
         or len(profile.model_dump_json()) > 18000
     ):
         raise Problem(
@@ -147,6 +153,8 @@ def context(owner, s):
                     "languages",
                     "frameworks",
                     "technologies",
+                    "tools",
+                    "databases",
                     "experience",
                     "internships",
                 }
@@ -251,8 +259,20 @@ async def generate(owner, b, uid):
     else:
         data["slot"] = safe_slot(slot)
         prompt = await evaluation.request(p, data, metric, uid)
-    check_question(prompt, rounds)
-    b["current"] = {**slot, **prompt.model_dump(), "asked_at": time.time()}
+    check_question(prompt, rounds, slot)
+    label = (
+        topics.classify(prompt.question, slot["topic"])
+        if slot["rubric"] == "Technical"
+        else slot["topic"]
+    )
+    b["current"] = {
+        **slot,
+        **prompt.model_dump(),
+        "asked_at": time.time(),
+        "planned_topic": slot["topic"],
+        "topic": label,
+        "topic_id": topics.identifier(label),
+    }
 
 
 def finish(b):
