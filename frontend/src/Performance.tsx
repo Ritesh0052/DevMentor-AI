@@ -30,8 +30,8 @@ export default function Performance() {
 		<>
 			<h1>Performance Analytics</h1>
 			<p>
-				Practice feedback across completed interviews. Each attempted or skipped
-				question counts equally.
+				Practice feedback across completed interviews. Each scored answer counts
+				equally. New interviews exclude skips.
 			</p>
 			<div className="grid3">
 				<section>
@@ -48,21 +48,28 @@ export default function Performance() {
 				<>
 					<h2>Score history</h2>
 					<section>
-						<ResponsiveContainer width="100%" height={230}>
-							<LineChart
-								data={stats.trend.map((t) => ({ ...t, day: date(t.updated) }))}
-							>
-								<CartesianGrid
-									vertical={false}
-									stroke="#a0abb5"
-									strokeDasharray="4 4"
-								/>
-								<XAxis dataKey="day" />
-								<YAxis domain={[0, 100]} />
-								<Tooltip />
-								<Line dataKey="score" stroke="#11967b" strokeWidth={3} />
-							</LineChart>
-						</ResponsiveContainer>
+						{stats.trend.length > 1 ? (
+							<ResponsiveContainer width="100%" height={230}>
+								<LineChart
+									data={stats.trend.map((t) => ({
+										...t,
+										day: date(t.updated),
+									}))}
+								>
+									<CartesianGrid
+										vertical={false}
+										stroke="#a0abb5"
+										strokeDasharray="4 4"
+									/>
+									<XAxis dataKey="day" />
+									<YAxis domain={[0, 100]} />
+									<Tooltip />
+									<Line dataKey="score" stroke="#11967b" strokeWidth={3} />
+								</LineChart>
+							</ResponsiveContainer>
+						) : (
+							<p>Complete another scored interview to see a trend.</p>
+						)}
 					</section>
 					<h2>Topics</h2>
 					<section>

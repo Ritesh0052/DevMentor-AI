@@ -78,3 +78,11 @@ Authorized after acceptance at 2273951. Clean devmentor-v2 baseline on Windows, 
 ### Server checkpoint
 
 Implemented versioned sessions, profile and job review, per-step inference, retry, weighted rubrics and delayed disclosure in backend/{studio,rubric,profiles,interview,main,llm,groq}.py. Seven backend/tests/test_studio.py cases passed, Ruff import order fixed. scripts/studio_quality.py found Fast initially underscored correct and alternative answers at 26 and 72. With independent scales and weights removed from input all six nonempty scores were in range. Unrequested criticism remains possible. Next implement the React interface and browser workflows, then verify both providers and rerun all regression checks. No blocker identified yet.
+
+### Interface checkpoint
+
+At b633f47 the server and scoring fixtures were committed locally. UI work in frontend/src/{Studio,StudioSetup,Performance}.tsx, studio.css, playwright.config.ts and tests/{workspace,studio}.spec.ts adds configuration, history, profile correction, role comparison, practice, simulation and report views. Nine Vitest tests passed, build and separate Playwright type check passed, lint exited successfully with diagnostics. Edge initially missed the Questions selector. Added an explicit accessible name. Next inspect Ollama and hosted browser outcomes, address any failed steps and verify the full regression suite.
+
+### Browser checkpoint
+
+Four synthetic live Groq Edge workflows passed with nine requests. Local Edge passed profile and early report checks but exposed a contradictory zero and missing continuation. Strengthened local validation and the browser assertions. Ten targeted server tests passed before this correction. Eleven frontend units including new Studio.test.tsx passed. Production build passed, lint completed with 39 warnings and 37 informational diagnostics. Full Python run during Edge testing found one Chroma query failure in test_verified_stream[study] with 128 other passes. Next run that test and full suite alone, inspect the stricter local run, finalize evidence and status. Additional changes in backend/{studio,rubric,tests/test_studio}.py and docs/{ARCHITECTURE,API_REFERENCE,SECURITY,V2_PERFORMANCE,V2_TEST_REPORT,STUDIO_ACCEPTANCE}.md.

@@ -79,9 +79,9 @@ test("live interview and saved report", async ({ page }) => {
 	test.skip(!process.env.LIVE_OLLAMA);
 	test.setTimeout(420000);
 	await page.goto("/studio");
-	await page.getByLabel("Questions", { exact: true }).fill("1");
+	await page.getByLabel("Questions", { exact: true }).selectOption("5");
 	await page.getByText("Start interview", { exact: true }).click();
-	await page.getByText("pause", { exact: true }).click({ timeout: 175000 });
+	await page.getByText("Pause", { exact: true }).click({ timeout: 175000 });
 	await page.getByText("Resume interview").click();
 	await page
 		.getByPlaceholder("Your answer")
@@ -91,6 +91,24 @@ test("live interview and saved report", async ({ page }) => {
 	await page.getByText("Submit answer").click();
 	await expect(page.getByText("Reference answer", { exact: true })).toBeVisible(
 		{ timeout: 200000 },
+	);
+	await expect(page.getByPlaceholder("Your answer")).toBeVisible();
+	await expect(page.getByRole("alert")).toHaveCount(0);
+	page.once("dialog", (dialog) => dialog.accept());
+	await page.getByText("End interview").click();
+	await expect(
+		page.getByText("Interview report", { exact: true }),
+	).toBeVisible();
+	await page.reload();
+	await expect(
+		page.getByText("Reference answer", { exact: true }),
+	).toBeVisible();
+	console.log(
+		"Local Studio",
+		JSON.stringify(
+			(await (await page.request.get("/api/items/interview")).json())[0].body
+				.metrics,
+		),
 	);
 	await page.getByText("Performance history").click();
 	await expect(page.getByText("Score history")).toBeVisible();
@@ -117,6 +135,7 @@ test("MCP discovery and disable through legacy API only", async ({ page }) => {
 test("live resume review and correction", async ({ page }) => {
 	test.skip(!process.env.LIVE_OLLAMA);
 	await page.goto("/studio");
+	await page.getByLabel("Interview type").selectOption("Resume");
 	await page
 		.locator("input[type=file]")
 		.setInputFiles("../sample_resumes/student.md");
@@ -126,6 +145,7 @@ test("live resume review and correction", async ({ page }) => {
 	await page.getByText("Save and select").click();
 	await expect(skills).toHaveCount(0);
 	await page.reload();
+	await page.getByLabel("Interview type").selectOption("Resume");
 	await page.getByRole("button", { name: "Review", exact: true }).click();
 	await expect(skills).toHaveValue("Python\nSQL");
 });

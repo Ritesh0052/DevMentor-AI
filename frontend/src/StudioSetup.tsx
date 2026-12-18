@@ -1,0 +1,470 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight, SlidersHorizontal } from "lucide-react";
+import { api, upload, date, type Item } from "./api";
+import { useData, useApp } from "./common";
+
+type Fields = Record<string, string[]>;
+type Profile = Item<Fields>;
+
+const kinds = [
+	"Technical",
+	"Resume",
+	"Job description",
+	"Mixed placement",
+	"HR",
+];
+const profileKeys = [
+	"skills",
+	"languages",
+	"frameworks",
+	"technologies",
+	"projects",
+	"education",
+	"experience",
+	"internships",
+	"certifications",
+	"achievements",
+	"github",
+];
+const jobKeys = [
+	"required",
+	"preferred",
+	"responsibilities",
+	"experience",
+	"topics",
+];
+const blank = (keys: string[]) => Object.fromEntries(keys.map((k) => [k, []]));
+const lines = (v: string[]) => v.map((x) => x.trim()).filter(Boolean);
+function Editor({
+	fields,
+	set,
+}: {
+	fields: Fields;
+	set: (next: Fields) => void;
+}) {
+	return (
+		<>
+			<p>One entry per line. Leave unknown details blank.</p>
+			<div className="studio-fields">
+				{Object.keys(fields).map((key) => (
+					<label key={key}>
+						{key}
+						<textarea
+							maxLength={14000}
+							value={fields[key].join("\n")}
+							placeholder="Not listed"
+							onChange={(e) =>
+								set({ ...fields, [key]: e.target.value.split("\n") })
+							}
+						/>
+					</label>
+				))}
+			</div>
+		</>
+	);
+}
+function tidy(fields: Fields) {
+	return Object.fromEntries(
+		Object.entries(fields).map(([k, v]) => [k, lines(v)]),
+	);
+}
+function valid(fields: Fields) {
+	return Object.values(fields).every(
+		(v) => v.length <= 60 && v.every((entry) => entry.length <= 1200),
+	);
+}
+export function StudioSetup({ start }: { start: (setup: object) => void }) {
+	const { prefs, ready, busy, run } = useApp();
+	const [subjects] = useData<string[]>("/studio/options", []);
+	const [profiles, refresh] = useData<Profile[]>("/items/resume", []);
+	const [role, target] = useState("Software developer");
+	const [kind, choose] = useState("Technical");
+	const [topics, pick] = useState<string[]>(["Python"]);
+	const [level, difficulty] = useState("Adaptive");
+	const [count, limit] = useState(5);
+	const [mode, switchMode] = useState("Practice");
+	const [model, select] = useState(prefs.model);
+	const [resume, attach] = useState("");
+	const [edit, setEdit] = useState<Fields>();
+	const [editing, setEditing] = useState("");
+	const [text, paste] = useState("");
+	const [job, change] = useState<Fields>();
+	const [approved, approve] = useState(false);
+	const [reviewed, review] = useState(false);
+	const technical = kind === "Technical" || kind === "Mixed placement";
+	const needsJob = kind === "Job description";
+	const useProfile =
+		needsJob || kind === "Resume" || kind === "Mixed placement";
+	const selected = useProfile
+		? profiles.find((x) => x.id === resume)
+		: undefined;
+	const online = prefs.provider === "groq";
+	const models = online ? ready.groq_models : [prefs.model];
+	const allowed = online
+		? prefs.groq_consent && ready.groq
+		: prefs.provider === "local";
+	const jobValid =
+		job &&
+		valid(job) &&
+		[...job.required, ...job.responsibilities, ...job.topics].some((v) =>
+			v.trim(),
+		);
+	const canStart =
+		allowed &&
+		role.trim() &&
+		models.includes(model) &&
+		(!technical || topics.length) &&
+		(!needsJob || (approved && jobValid)) &&
+		(kind !== "Resume" || selected) &&
+		(!selected || reviewed) &&
+		!(useProfile && edit);
+	function save() {
+		if (!edit) return;
+		run(async () => {
+			const item = await api<Profile>(
+				"/studio/profiles" + (editing ? "?uid=" + editing : ""),
+				tidy(edit),
+			);
+			refresh();
+			attach(item.id);
+			setEdit(undefined);
+			review(true);
+		});
+	}
+	return (
+		<section>
+			<h2>
+				<SlidersHorizontal /> New interview
+			</h2>
+			<div className="studio-fields">
+				<label>
+					Interview type
+					<select
+						value={kind}
+						onChange={(e) => {
+							choose(e.target.value);
+							review(false);
+							attach("");
+							setEdit(undefined);
+						}}
+					>
+						{kinds.map((k) => (
+							<option key={k}>{k}</option>
+						))}
+					</select>
+				</label>
+				<label>
+					Target role
+					<input
+						maxLength={120}
+						value={role}
+						onChange={(e) => target(e.target.value)}
+					/>
+				</label>
+				<label>
+					Difficulty
+					<select value={level} onChange={(e) => difficulty(e.target.value)}>
+						{["Adaptive", "Beginner", "Intermediate", "Advanced"].map((x) => (
+							<option key={x}>{x}</option>
+						))}
+					</select>
+				</label>
+				<label>
+					Questions
+					<select
+						aria-label="Questions"
+						value={count}
+						onChange={(e) => limit(Number(e.target.value))}
+					>
+						{[5, 10, 15, 20].map((n) => (
+							<option key={n}>{n}</option>
+						))}
+					</select>
+				</label>
+				<label>
+					Interview mode
+					<select value={mode} onChange={(e) => switchMode(e.target.value)}>
+						<option>Practice</option>
+						<option>Simulation</option>
+					</select>
+				</label>
+				<label>
+					AI model
+					<select value={model} onChange={(e) => select(e.target.value)}>
+						{models.map((x) => (
+							<option value={x} key={x}>
+								{online
+									? x.endsWith("120b")
+										? "Advanced · "
+										: "Fast · "
+									: "Local · "}
+								{x}
+							</option>
+						))}
+					</select>
+				</label>
+			</div>
+			<p>
+				{mode === "Practice"
+					? "Hints and feedback after each answer."
+					: "Feedback stays private until the final report."}{" "}
+				Follow-ups and skips use one question each.
+			</p>
+			{technical && (
+				<fieldset>
+					<legend>Technical subjects</legend>
+					<div className="row">
+						{subjects.map((t) => (
+							<button
+								key={t}
+								type="button"
+								aria-pressed={topics.includes(t)}
+								onClick={() =>
+									pick(
+										topics.includes(t)
+											? topics.filter((x) => x !== t)
+											: [...topics, t],
+									)
+								}
+							>
+								{t}
+							</button>
+						))}
+					</div>
+					<button
+						type="button"
+						onClick={() =>
+							pick(topics.length === subjects.length ? [] : subjects)
+						}
+					>
+						{" "}
+						{topics.length === subjects.length
+							? "Clear subjects"
+							: "Mix all subjects"}
+					</button>
+					{!topics.length && <p>Choose at least one subject.</p>}
+					{topics.length > count && (
+						<p>
+							The plan starts with the first {count} selected subjects.
+							Behavioral questions also take slots in Mixed placement.
+						</p>
+					)}
+				</fieldset>
+			)}
+			{needsJob && (
+				<div className="studio-block">
+					<h3>Job requirements</h3>
+					<label>
+						Paste job description
+						<textarea
+							maxLength={14000}
+							value={text}
+							onChange={(e) => {
+								paste(e.target.value);
+								approve(false);
+								change(undefined);
+							}}
+						/>
+					</label>
+					<div className="row">
+						<button
+							type="button"
+							disabled={!text.trim() || busy}
+							onClick={() =>
+								run(async () => {
+									const { role: title, ...fields } = await api<{
+										role: string;
+										required: string[];
+										preferred: string[];
+										experience: string[];
+										topics: string[];
+										responsibilities: string[];
+									}>("/studio/job", { text });
+									if (title) target(title);
+									change(fields);
+									approve(false);
+								})
+							}
+						>
+							Extract requirements
+						</button>
+						<button
+							type="button"
+							onClick={() => {
+								change(blank(jobKeys));
+								approve(false);
+							}}
+						>
+							Enter manually
+						</button>
+					</div>
+					{job && (
+						<>
+							<Editor
+								fields={job}
+								set={(v) => {
+									change(v);
+									approve(false);
+								}}
+							/>
+							{!jobValid && (
+								<p>
+									Enter a requirement, responsibility or topic. Limit each field
+									to 60 lines of 1,200 characters.
+								</p>
+							)}
+							<label>
+								<input
+									type="checkbox"
+									checked={approved}
+									onChange={(e) => approve(e.target.checked)}
+								/>
+								I reviewed the requirements and target role
+							</label>
+						</>
+					)}
+				</div>
+			)}
+			{useProfile && (
+				<div className="studio-block">
+					<h3>Candidate profile {kind !== "Resume" && "· optional"}</h3>
+					<p>
+						Extraction runs locally. Remove personal details before saving.
+						Review a saved profile to use it here.
+					</p>
+					<label>
+						Upload resume · PDF, DOCX, TXT or Markdown
+						<input
+							type="file"
+							accept=".pdf,.docx,.txt,.md"
+							disabled={busy}
+							onChange={(e) => {
+								const file = e.target.files?.[0];
+								e.target.value = "";
+								if (file)
+									run(async () => {
+										const fields = await upload<Fields>(
+											"/studio/profile",
+											file,
+										);
+										setEditing("");
+										setEdit(fields);
+										review(false);
+									});
+							}}
+						/>
+					</label>
+					<button
+						type="button"
+						onClick={() => {
+							setEditing("");
+							setEdit(blank(profileKeys));
+						}}
+					>
+						Add manually
+					</button>
+					{profiles.map((p) => (
+						<div className="line" key={p.id}>
+							<span>
+								{selected?.id === p.id ? "Selected · " : ""}
+								{p.body.skills.slice(0, 3).join(", ") || p.name} ·{" "}
+								{date(p.updated)}
+							</span>
+							<button
+								type="button"
+								onClick={() => {
+									setEditing(p.id);
+									setEdit(p.body);
+								}}
+							>
+								Review
+							</button>
+							<button
+								type="button"
+								disabled={busy}
+								onClick={() => {
+									if (
+										confirm(
+											"Delete this profile? Existing interview history will remain.",
+										)
+									)
+										run(async () => {
+											await api("/items/resume/" + p.id, undefined, "DELETE");
+											refresh();
+											setEdit(undefined);
+											attach("");
+										});
+								}}
+							>
+								Delete
+							</button>
+						</div>
+					))}
+					{selected && (
+						<button type="button" onClick={() => attach("")}>
+							Remove selection
+						</button>
+					)}
+					{edit && (
+						<>
+							<Editor fields={edit} set={setEdit} />
+							{!valid(edit) && (
+								<p>Limit fields to 60 lines of 1,200 characters each.</p>
+							)}
+							<div className="row">
+								<button
+									type="button"
+									className="primary"
+									disabled={busy || !valid(edit)}
+									onClick={save}
+								>
+									Save and select
+								</button>
+								<button type="button" onClick={() => setEdit(undefined)}>
+									Cancel
+								</button>
+							</div>
+						</>
+					)}
+				</div>
+			)}
+			<div className="studio-block">
+				<p>
+					{online
+						? "Groq receives the role, relevant confirmed profile and job fields, questions and answers. Remove sensitive details before submitting."
+						: "Questions and answers use your local Ollama model."}
+				</p>
+				{!allowed && (
+					<p>
+						Choose local Ollama or configure Groq and acknowledge data sharing
+						in <Link to="/settings">Settings</Link>.
+					</p>
+				)}
+				<button
+					type="button"
+					className="primary"
+					disabled={busy || !canStart}
+					onClick={() =>
+						start({
+							role,
+							kind,
+							level,
+							count,
+							model,
+							mode,
+							provider: prefs.provider,
+							topics: technical ? topics : [],
+							resume: selected?.id ?? "",
+							profile_revision: selected?.updated,
+							job: needsJob && job ? { ...tidy(job), role } : null,
+							request: crypto.randomUUID(),
+						})
+					}
+				>
+					Start interview <ArrowRight />
+				</button>
+			</div>
+		</section>
+	);
+}

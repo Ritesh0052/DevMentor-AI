@@ -1,372 +1,495 @@
-import { useState } from "react";
-import { useSearchParams, Link } from "react-router-dom";
-import { Drop, useApp, useData } from "./common";
-import { api, upload, date, type Item } from "./api";
+import { useState, useEffect, useRef } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { History, ArrowLeft, Lightbulb, Trash2 } from "lucide-react";
+import { api, request, date, type Item } from "./api";
+import { useApp, useData } from "./common";
+import { StudioSetup } from "./StudioSetup";
+import "./studio.css";
 
-type Profile = Item<Record<string, string[]>>;
 type Round = {
 	question: string;
 	topic: string;
-	answer: string;
-	score?: number;
-	feedback?: string;
+	level: string;
+	answer?: string;
+	hint?: string;
+	followup?: boolean;
+	skipped?: boolean;
+	score?: number | null;
+	criteria?: Record<string, { score: number; reason: string; quote: string }>;
+	correct?: string[];
+	incorrect?: string[];
+	missing?: string[];
 	review?: string;
+	feedback?: string;
 	reference?: string;
+	uncertainty?: string;
+};
+type Scores = Record<string, number>;
+type Report = {
+	overall: number | null;
+	topics: Scores;
+	criteria?: Scores;
+	strengths: string[];
+	weaknesses: string[];
+	recommendations: string[];
+	gaps?: string[];
+	suggested?: string;
+	answered: number;
+	skipped: number;
+	unanswered: number;
+	hints: number;
 };
 export type Session = Item<{
-	setup: { count: number };
+	version?: number;
+	setup: {
+		mode: string;
+		model: string;
+		provider: string;
+		count: number;
+		immediate?: boolean;
+	};
 	rounds: Round[];
-	current: { question: string; hint?: string };
+	current?: Round;
 	level: string;
 	status: string;
-	report?: {
-		overall: number | null;
-		topics: Record<string, number>;
-		strengths: string[];
-		weaknesses: string[];
-		recommendations: string[];
-	};
+	report?: Report;
+	error?: string;
+	working?: boolean;
+	early?: boolean;
+	comparison?: { matched: string[]; unconfirmed: string[] };
 }>;
-const kinds = [
-	"Resume",
-	"Project",
-	"Technical",
-	"DSA",
-	"Core CS",
-	"AI/ML",
-	"System design",
-	"HR",
-	"Job description",
-];
-export function Studio() {
-	const { run, busy } = useApp();
-	const [profiles, refresh] = useData<Profile[]>("/items/resume", []);
-	const [sessions, reload] = useData<Session[]>("/items/interview", []);
-	const [params, nav] = useSearchParams();
-	const [edit, set] = useState<Profile>();
-	const [answer, type] = useState("");
-	const [setup, update] = useState({
-		role: "Software developer",
-		kind: "Technical",
-		count: 5,
-		level: "Intermediate",
-		topics: "",
-		description: "",
-		resume: "",
-		immediate: true,
-	});
-	const current = sessions.find((x) => x.id === params.get("id"));
-	function open(s: Session) {
-		reload();
-		type("");
-		nav({ id: s.id });
-	}
-	function action(op: string) {
-		if (current)
-			run(async () => {
-				const s = await api<Session>("/interviews/" + current.id, {
-					action: op,
-					answer,
-					revision: current.updated,
-				});
-				reload();
-				if (op === "answer" || op === "skip") type("");
-				nav({ id: s.id });
-			});
-	}
-	if (current) {
-		const b = current.body,
-			r = b.report;
-		return (
-			<>
-				<button type="button" onClick={() => nav({})}>
-					← All interviews
-				</button>
-				<h1>{current.name}</h1>
-				<p>
-					{b.status} · {b.rounds.length} of {b.setup.count} completed ·{" "}
-					{b.level}
-				</p>
-				{r ? (
-					<section>
-						<h2>{r.overall === null ? "No answers" : r.overall + " / 100"}</h2>
-						<p>AI practice feedback only. Scores are not hiring decisions.</p>
-						{Object.entries(r.topics).map(([k, v]) => (
-							<div className="line" key={k}>
-								{k} · {v}/100
-							</div>
-						))}
-						<p>Strengths · {r.strengths.join(", ") || "—"}</p>
-						<p>Review · {r.weaknesses.join(", ") || "—"}</p>
-						{r.recommendations.map((t) => (
-							<p key={t}>{t}</p>
-						))}
-						<Link className="more" to="/performance">
-							Performance history
-						</Link>
-					</section>
-				) : (
-					<section>
-						{b.status === "paused" ? (
-							<button
-								type="button"
-								className="primary"
-								disabled={busy}
-								onClick={() => action("resume")}
-							>
-								Resume interview
-							</button>
-						) : (
-							<>
-								<h3>{b.current.question}</h3>
-								<p>{b.current.hint}</p>
-								<textarea
-									placeholder="Your answer"
-									value={answer}
-									maxLength={5000}
-									onChange={(e) => type(e.target.value)}
-								/>
-								<div className="row">
-									<button
-										type="button"
-										className="primary"
-										disabled={busy || !answer.trim()}
-										onClick={() => action("answer")}
-									>
-										Submit answer
-									</button>
-									{["hint", "skip", "pause"].map((op) => (
-										<button
-											type="button"
-											key={op}
-											disabled={busy}
-											onClick={() => action(op)}
-										>
-											{op}
-										</button>
-									))}
-								</div>
-							</>
-						)}
-						<button
-							type="button"
-							disabled={busy}
-							onClick={() => {
-								if (confirm("Finish this interview now?")) action("end");
-							}}
-						>
-							End interview
-						</button>
-					</section>
-				)}
-				{b.rounds
-					.slice()
-					.reverse()
-					.map((q) => (
-						<section key={q.question}>
-							<h3>{q.question}</h3>
-							<p>{q.answer || "Skipped"}</p>
-							{q.score !== undefined && (
-								<>
-									<b>
-										{q.score}/100 · {q.topic}
-									</b>
-									<p>{q.feedback}</p>
-									<b>Reference answer</b>
-									<p>{q.reference}</p>
-									<p>{q.review}</p>
-								</>
-							)}
-						</section>
-					))}
-			</>
-		);
-	}
+
+function Points({ title, items }: { title: string; items?: string[] }) {
+	if (!items) return null;
 	return (
 		<>
-			<h1>Interview Studio</h1>
-			<section>
-				<h3>Resume profiles</h3>
-				<Drop
-					label="Upload a resume for review"
-					onFile={(file) =>
-						run(async () => {
-							const profile = await upload<Profile>("/resumes", file);
-							refresh();
-							set(profile);
-						})
-					}
-				/>
-				{profiles.map((p) => (
-					<div key={p.id} className="line">
-						{p.name}
-						<button type="button" onClick={() => set(p)}>
-							Review
-						</button>
-						<button
-							type="button"
-							onClick={() => {
-								if (
-									confirm(
-										"Delete this profile? Existing interviews will keep their history and continue without it.",
-									)
-								)
-									run(async () => {
-										await api("/items/resume/" + p.id, undefined, "DELETE");
-										reload();
-										refresh();
-										set(undefined);
-										update({ ...setup, resume: "" });
-									});
-							}}
-						>
-							Delete
-						</button>
-					</div>
-				))}
-				{edit && (
-					<div className="fields">
-						<p>Check the extracted details. Enter one value per line.</p>
-						{Object.entries(edit.body).map(([key, values]) => (
-							<label key={key}>
-								{key}
-								<textarea
-									value={values.join("\n")}
-									onChange={(e) =>
-										set({
-											...edit,
-											body: { ...edit.body, [key]: e.target.value.split("\n") },
-										})
-									}
-								/>
-							</label>
-						))}
-						<button
-							type="button"
-							className="primary"
-							disabled={busy}
-							onClick={() =>
-								run(async () => {
-									await api("/resumes/" + edit.id, edit.body, "PUT");
-									update({ ...setup, resume: edit.id, kind: "Resume" });
-									set(undefined);
-									refresh();
-								})
-							}
-						>
-							Save and select
-						</button>
-					</div>
-				)}
-			</section>
-			<h2>Start a session</h2>
-			<section className="fields">
-				<label>
-					Target role
-					<input
-						value={setup.role}
-						onChange={(e) => update({ ...setup, role: e.target.value })}
-					/>
-				</label>
-				<label>
-					Resume
-					<select
-						value={setup.resume}
-						onChange={(e) => update({ ...setup, resume: e.target.value })}
-					>
-						<option value="">None</option>
-						{profiles.map((p) => (
-							<option key={p.id} value={p.id}>
-								{p.name}
-							</option>
-						))}
-					</select>
-				</label>
-				<label>
-					Interview type
-					<select
-						value={setup.kind}
-						onChange={(e) => update({ ...setup, kind: e.target.value })}
-					>
-						{kinds.map((k) => (
-							<option key={k}>{k}</option>
-						))}
-					</select>
-				</label>
-				<label>
-					Difficulty
-					<select
-						value={setup.level}
-						onChange={(e) => update({ ...setup, level: e.target.value })}
-					>
-						{["Beginner", "Intermediate", "Advanced"].map((k) => (
-							<option key={k}>{k}</option>
-						))}
-					</select>
-				</label>
-				<label>
-					Questions
-					<input
-						type="number"
-						min={1}
-						max={20}
-						value={setup.count}
-						onChange={(e) =>
-							update({ ...setup, count: Number(e.target.value) })
-						}
-					/>
-				</label>
-				<label>
-					Topics
-					<input
-						value={setup.topics}
-						onChange={(e) => update({ ...setup, topics: e.target.value })}
-					/>
-				</label>
-				<label>
-					Job description
-					<textarea
-						value={setup.description}
-						onChange={(e) => update({ ...setup, description: e.target.value })}
-					/>
-				</label>
-				<label>
-					<input
-						type="checkbox"
-						checked={setup.immediate}
-						onChange={() => update({ ...setup, immediate: !setup.immediate })}
-					/>
-					Show feedback after each answer
-				</label>
+			<h3>{title}</h3>
+			{items.length ? (
+				<ul>
+					{Array.from(new Set(items)).map((x) => (
+						<li key={x}>{x}</li>
+					))}
+				</ul>
+			) : (
+				<p>None recorded</p>
+			)}
+		</>
+	);
+}
+function ScoresList({ title, values }: { title: string; values?: Scores }) {
+	if (!values) return null;
+	return (
+		<div>
+			<h3>{title}</h3>
+			{Object.entries(values).map(([k, v]) => (
+				<div className="line" key={k}>
+					{k}
+					<small>{v} / 100</small>
+				</div>
+			))}
+		</div>
+	);
+}
+function Summary({ report: r }: { report: Report }) {
+	return (
+		<section>
+			<h2>Interview report</h2>
+			<strong className="studio-score">
+				{r.overall === null ? "No scored answers" : r.overall + " / 100"}
+			</strong>
+			{r.criteria && (
+				<p>
+					{r.answered} answered · {r.skipped} skipped · {r.unanswered}{" "}
+					unanswered · {r.hints} hints. Only scored answers enter the average.
+					Hints have no penalty.
+				</p>
+			)}
+			<p>
+				AI feedback can be wrong. Check technical claims independently. Code is
+				reviewed without execution.
+			</p>
+			<div className="studio-fields">
+				<ScoresList title="Topic scores" values={r.topics} />
+				<ScoresList title="Criterion averages" values={r.criteria} />
+			</div>
+			<Points title="Strengths" items={r.strengths} />
+			<Points title="Needs practice" items={r.weaknesses} />
+			<Points title="Knowledge gaps" items={r.gaps} />
+			<Points title="Improvement plan" items={r.recommendations} />
+			{r.suggested && <p>Next interview · {r.suggested}</p>}
+			<Link className="more" to="/performance">
+				Performance history
+			</Link>
+		</section>
+	);
+}
+function Review({ turn: t, n }: { turn: Round; n: number }) {
+	return (
+		<section>
+			<small>
+				Question {n} · {t.topic} · {t.level}
+			</small>
+			<h3>{t.question}</h3>
+			{t.skipped ? (
+				<p>Skipped</p>
+			) : (
+				<>
+					<small>Your answer</small>
+					<div className="studio-code">{t.answer}</div>
+				</>
+			)}
+			{t.hint && <p>Hint used · {t.hint}</p>}
+			{t.score != null && (
+				<>
+					<strong className="studio-score">{t.score} / 100</strong>
+					{Object.entries(t.criteria ?? {}).map(([k, c]) => (
+						<div className="studio-evidence" key={k}>
+							<b>
+								{k} · {c.score}
+							</b>
+							<p>{c.reason}</p>
+							{c.quote && <q>{c.quote}</q>}
+						</div>
+					))}
+					<Points title="Correct points" items={t.correct} />
+					<Points title="Mistakes" items={t.incorrect} />
+					<Points title="Missing concepts" items={t.missing} />
+					<h3>Feedback</h3>
+					<p>
+						{t.feedback} {t.review}
+					</p>
+					{t.uncertainty && <p>Uncertainty · {t.uncertainty}</p>}
+					<h3>Reference answer</h3>
+					<div className="studio-code">{t.reference}</div>
+				</>
+			)}
+		</section>
+	);
+}
+export function Studio() {
+	const { run, busy } = useApp();
+	const [params, nav] = useSearchParams();
+	const [sessions, reload, set] = useData<Session[]>("/items/interview", []);
+	const current = sessions.find((s) => s.id === params.get("id"));
+	const [answer, type] = useState("");
+	const [message, notify] = useState("");
+	const [waiting, wait] = useState("");
+	const controller = useRef<AbortController | null>(null);
+	const b = current?.body;
+	const q = b?.current;
+	const r = b?.report;
+	const locked = busy || b?.working;
+	useEffect(() => {
+		if (!b?.working) return;
+		const timer = setInterval(reload, 2000);
+		return () => clearInterval(timer);
+	}, [b?.working, reload]);
+	function send(path: string, data: object, label: string) {
+		run(async () => {
+			const control = new AbortController();
+			controller.current = control;
+			wait(label);
+			notify("");
+			try {
+				const item: Session = await (
+					await request(path, data, "POST", control.signal)
+				).json();
+				set((prev) => [item, ...prev.filter((p) => p.id !== item.id)]);
+				if (
+					item.body.current?.question !== q?.question ||
+					item.body.current?.answer
+				)
+					type("");
+				nav({ id: item.id });
+			} catch (e) {
+				notify(
+					control.signal.aborted
+						? "Stopped waiting. The server may finish. Check saved history before retrying."
+						: String(e),
+				);
+				reload();
+			} finally {
+				wait("");
+				controller.current = null;
+			}
+		});
+	}
+	function act(action: string) {
+		if (!current) return;
+		if (
+			action === "end" &&
+			!confirm("Finish now? Unanswered questions will be excluded.")
+		)
+			return;
+		if (action === "skip" && answer && !confirm("Skip and discard this draft?"))
+			return;
+		send(
+			(b?.version === 2 ? "/studio/" : "/interviews/") + current.id,
+			{
+				revision: current.updated,
+				action,
+				answer: action === "answer" ? answer : "",
+			},
+			action === "answer"
+				? "Saving and evaluating your answer…"
+				: "Updating interview…",
+		);
+	}
+	const notice = (
+		<>
+			{message && <p role="alert">{message}</p>}
+			{waiting && (
+				<div className="row" role="status">
+					{waiting}
+					<button type="button" onClick={() => controller.current?.abort()}>
+						Stop waiting
+					</button>
+				</div>
+			)}
+		</>
+	);
+	if (current && b) {
+		const practice = b.setup.mode === "Practice" || b.setup.immediate;
+		const done = b.rounds.length;
+		return (
+			<div className="studio workspace4">
 				<button
 					type="button"
 					disabled={busy}
-					className="primary"
-					onClick={() => run(async () => open(await api("/interviews", setup)))}
+					onClick={() => {
+						type("");
+						notify("");
+						nav({});
+						reload();
+					}}
 				>
-					Start interview
+					<ArrowLeft />
+					All interviews
 				</button>
-			</section>
-			<h2>Session history</h2>
-			{sessions.map((s) => (
-				<div className="line" key={s.id}>
-					<button type="button" onClick={() => open(s)}>
-						{s.name} · {s.body.status} · {date(s.updated)}
-					</button>
-					<button
-						type="button"
-						onClick={() => {
-							if (confirm("Delete session and report?"))
-								run(async () => {
-									await api("/items/interview/" + s.id, undefined, "DELETE");
-									reload();
-								});
-						}}
-					>
-						Delete
-					</button>
-				</div>
-			))}
-		</>
+				<h1>{current.name}</h1>
+				<p>
+					{b.setup.mode ?? "Legacy interview"} · {b.setup.model} · {done} of{" "}
+					{b.setup.count} completed {b.early && "· Ended early"}
+				</p>
+				{notice}
+				{b.comparison && (
+					<details>
+						<summary>Profile and role comparison</summary>
+						<p>
+							Exact mentions only. Missing evidence does not establish a skill
+							gap.
+						</p>
+						<Points title="Matched" items={b.comparison.matched} />
+						<Points title="Unconfirmed" items={b.comparison.unconfirmed} />
+					</details>
+				)}
+				{r ? (
+					<Summary report={r} />
+				) : (
+					<section>
+						<progress
+							aria-label="Interview progress"
+							max={b.setup.count}
+							value={done}
+						/>
+						{b.status === "paused" ? (
+							<>
+								<h2>Interview paused</h2>
+								<button
+									type="button"
+									className="primary"
+									disabled={locked}
+									onClick={() => act("resume")}
+								>
+									Resume interview
+								</button>
+							</>
+						) : (
+							<>
+								{b.error && <p role="alert">{b.error}</p>}
+								{b.working && <p role="status">Processing saved session…</p>}
+								{q && (
+									<>
+										<small>
+											Question {done + 1} of {b.setup.count} · {q.topic} ·{" "}
+											{q.level}
+											{q.followup && " · Follow-up"}
+										</small>
+										<h2 className="studio-question">{q.question}</h2>
+										{q.hint && <p className="studio-hint">{q.hint}</p>}
+										{q.answer ? (
+											<>
+												<b>Answer saved · evaluation pending</b>
+												<div className="studio-code">{q.answer}</div>
+											</>
+										) : (
+											<>
+												<textarea
+													aria-label="Your answer"
+													placeholder="Your answer"
+													spellCheck={false}
+													disabled={locked}
+													maxLength={b.version === 2 ? 8000 : 5000}
+													value={answer}
+													onChange={(e) => type(e.target.value)}
+												/>
+												<small>
+													{b.setup.provider === "groq"
+														? "Groq receives your answer and interview context. Remove sensitive details."
+														: "Multiline text and code supported."}{" "}
+													{practice
+														? "Hints have no scoring penalty."
+														: "Feedback after completion."}
+												</small>
+												<div className="row">
+													<button
+														className="primary"
+														type="button"
+														disabled={locked || !answer.trim()}
+														onClick={() => act("answer")}
+													>
+														Submit answer
+													</button>
+													{practice && !q.hint && (
+														<button
+															type="button"
+															disabled={locked}
+															onClick={() => act("hint")}
+														>
+															<Lightbulb />
+															Hint
+														</button>
+													)}
+													<button
+														type="button"
+														disabled={locked}
+														onClick={() => act("skip")}
+													>
+														Skip question
+													</button>
+												</div>
+											</>
+										)}
+									</>
+								)}
+								{(!q || q.answer) && (
+									<button
+										type="button"
+										className="primary"
+										disabled={locked}
+										onClick={() => act("retry")}
+									>
+										{q ? "Retry evaluation" : "Retry question"}
+									</button>
+								)}
+								<div className="row studio-block">
+									<button
+										type="button"
+										disabled={locked}
+										onClick={() => act("pause")}
+									>
+										Pause
+									</button>
+									<button
+										type="button"
+										disabled={locked || !!q?.answer}
+										onClick={() => act("end")}
+									>
+										End interview
+									</button>
+								</div>
+							</>
+						)}
+					</section>
+				)}
+				{done > 0 && (
+					<h2>
+						{r
+							? "Question review"
+							: practice
+								? "Practice feedback"
+								: "Submitted answers"}
+					</h2>
+				)}
+				{b.rounds
+					.map((t, i) => <Review key={t.question} turn={t} n={i + 1} />)
+					.reverse()}
+			</div>
+		);
+	}
+	return (
+		<div className="studio">
+			<h1>Interview Studio</h1>
+			<p>Practice a skill, prepare for a role or simulate an interview.</p>
+			{notice}
+			<div className="studio-layout">
+				<StudioSetup
+					start={(data) =>
+						send("/studio", data, "Preparing the first question…")
+					}
+				/>
+				<section>
+					<h2>
+						<History /> Interview history
+					</h2>
+					{!sessions.length && (
+						<p>
+							Start your first interview. You can pause here and return to your
+							answers and reports.
+						</p>
+					)}
+					{["In progress", "Completed"].map((group) => {
+						const items = sessions.filter(
+							(s) => (s.body.status === "complete") === (group === "Completed"),
+						);
+						return items.length ? (
+							<div key={group}>
+								<h3>{group}</h3>
+								{items.map((s) => (
+									<div className="line" key={s.id}>
+										<button
+											type="button"
+											disabled={busy}
+											onClick={() => {
+												notify("");
+												type("");
+												nav({ id: s.id });
+												reload();
+											}}
+										>
+											<span>
+												{s.name}
+												<small>
+													{date(s.updated)} · {s.body.status} ·{" "}
+													{s.body.rounds.length}/{s.body.setup.count}
+												</small>
+											</span>
+										</button>
+										<button
+											type="button"
+											disabled={busy || s.body.working}
+											aria-label={"Delete " + s.name}
+											onClick={() => {
+												if (confirm("Delete this interview and its report?"))
+													run(async () => {
+														await api(
+															"/items/interview/" + s.id,
+															undefined,
+															"DELETE",
+														);
+														reload();
+													});
+											}}
+										>
+											<Trash2 />
+										</button>
+									</div>
+								))}
+							</div>
+						) : null;
+					})}
+				</section>
+			</div>
+		</div>
 	);
 }
