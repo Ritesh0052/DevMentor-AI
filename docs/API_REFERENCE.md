@@ -56,3 +56,21 @@ Source links are one-based within a turn. Each source contains doc, filename, ch
 POST /api/documents/{uid}/refresh accepts one multipart file named file. Only the owner can refresh an existing PDF, using bytes matching the stored SHA-256. A successful refresh sets body.pdf_layout to 1. Ordinary /index rebuilds stored text and cannot recover missing page geometry. Existing history keeps immutable excerpts. Older PDFs require refresh before the new generation path.
 
 Ask can infer summary, study and compare. A specific comparison may use one ready file. Include both concepts in the question. Explicit modes override inference. The saved turn reports resolved workflow, citation_failures, coverage.used, coverage.available, coverage.pages and retrieval_ms / prompt_ms. The source list contains one snapshot per cited passage. Questions longer than 1,800 characters require narrowing. Read streamed errors even on HTTP 200.
+
+## Interview Studio v2
+
+All endpoints use the existing owner dependency. Prefix paths below with /api. Existing /interviews actions serve legacy records only.
+
+| Method and path | Contract |
+|---|---|
+| GET /studio/options | Ordered technical subject names |
+| POST /studio/profile | Multipart file preview via local extraction. No persistence. |
+| POST /studio/profiles | Confirm a Profile with string arrays. Optional uid query updates an owned profile. |
+| POST /studio/job | JSON text up to 14,000 characters returns role and editable required, preferred, responsibilities, experience and topics lists. |
+| POST /studio | Setup in backend/rubric.py. Supply unique request, role, kind, level, count (5/10/15/20), topics, mode, provider and model. For profile use pass resume ID and profile_revision from updated. Pass confirmed job fields for Job description. |
+| POST /studio/{id} | Send revision from updated and action answer, skip, hint, pause, resume, retry or end. Answer accepts up to 8,000 characters in answer. |
+| GET /items/interview and /items/resume | Reload session projections and saved profiles. Simulation omits grade data during active and paused sessions. |
+| GET /interviews/{id}/report | Completed report only. Null overall for zero graded answers. |
+| DELETE /items/interview/{id} or /items/resume/{id} | Remove that owned item. Deleting profiles detaches references. |
+
+Settings must match the selected provider. Groq requires consent. A model choice is session-scoped. A 409 means refresh or check the provider and revision. Validation rejects bad input with 400 or 422. After a saved step, a 200 item can include body.error with a recoverable provider or validation failure. Check working and current.answer before retrying. A saved answer means retry evaluation, no current question on an active session means retry generation. Never resubmit a saved answer. Metrics list inference attempts, elapsed milliseconds and available counts. Some failures occur before a network call.

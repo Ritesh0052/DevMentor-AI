@@ -14,6 +14,7 @@ from .config import Problem, settings
 from .rubric import (
     SUBJECTS,
     Assessment,
+    LocalContinuation,
     Prompt,
     Setup,
     adapt,
@@ -166,6 +167,25 @@ answers, otherwise null. For Adaptive only, adjust next difficulty one step up i
 down below 50, else unchanged. Never disclose feedback in questions. """
 
 
+def safe_slot(slot: dict) -> dict:
+    # A job requirement can itself become a plan topic.
+    return {**slot, "topic": profiles.clean(slot["topic"])}
+
+
+def reconcile_local(grade: Assessment) -> Assessment:
+    # Some small models put the reference solution in the candidate's positives.
+    # Keep every rating unchanged. Never attribute these unsupported claims.
+    if grade.correct and all(c.score == 0 for c in grade.criteria):
+        warning = "Local feedback conflicted with five zero ratings. Unsupported positive claims were excluded. Verify the reference independently."
+        return grade.model_copy(
+            update={
+                "correct": [],
+                "uncertainty": (warning + " " + grade.uncertainty)[:400],
+            }
+        )
+    return grade
+
+
 async def generate(owner, b):
     s = b["setup"]
     p = provider(owner, s)
@@ -175,20 +195,28 @@ async def generate(owner, b):
     slot["level"] = b["level"]
     q = b["current"]
     data = context(owner, s)
-    data["avoid"] = [r["question"][:160] for r in rounds]
+    data["avoid"] = [profiles.clean(r["question"])[:160] for r in rounds]
     if q:
         answer = profiles.CONTACT.sub("[removed]", q["answer"])
         data.update(
-            question=q["question"],
+            question=profiles.clean(q["question"]),
             concepts=q["concepts"],
             candidate=answer,
             level=q["level"],
             criteria=list(rubric(slot)),
-            next=b["plan"][index + 1] if index + 1 < s["count"] else None,
+            next=safe_slot(b["plan"][index + 1]) if index + 1 < s["count"] else None,
         )
+        schema = Assessment
+        instruction = GRADE + ASK
+        if p.provider == "local":
+            if data["next"]:
+                schema = LocalContinuation
+            instruction += " Keep reasons under ten words. Only list correct statements actually made by the candidate. If off topic return empty correct and empty quotes. Keep review and reference under 45 words each. Ask a different next question following the next objective. Use null probe unless a partial answer warrants one."
         grade = await llm.generate(
-            p, GRADE + ASK, json.dumps(data), Assessment, info=b["metrics"][-1]
+            p, instruction, json.dumps(data), schema, info=b["metrics"][-1]
         )
+        if p.provider == "local":
+            grade = reconcile_local(grade)
         result = evaluate(slot, answer, grade)
         turn = {**q, **result, "graded_at": time.time()}
         rounds.append(turn)
@@ -202,7 +230,7 @@ async def generate(owner, b):
         if not prompt:
             raise Problem("Grade saved. Request the next question.", 502)
     else:
-        data["slot"] = slot
+        data["slot"] = safe_slot(slot)
         prompt = await llm.generate(
             p, ASK, json.dumps(data), Prompt, info=b["metrics"][-1]
         )

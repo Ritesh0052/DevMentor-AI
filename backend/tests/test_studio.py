@@ -296,3 +296,110 @@ def test_consent(client, monkeypatch):
     )
     monkeypatch.setattr(settings, "auth", True)
     assert client.get("/api/studio/options").status_code == 401
+
+
+def test_profile_privacy_and_changed_provider(client, monkeypatch):
+    captured = []
+
+    async def model(p, instruction, data, schema, info):
+        captured.append(data)
+        return prompt(0) if schema == Prompt else grade()
+
+    monkeypatch.setattr(llm, "generate", model)
+    monkeypatch.setattr(settings, "groq_key", SecretStr("dummy"))
+    prefs = llm.Preferences(provider="groq", groq_consent=True, model=FAST)
+    store.prefs("local", prefs)
+    profile = client.post(
+        "/api/studio/profiles",
+        json={
+            "skills": ["Python", "private@example.test"],
+            "github": ["sensitive"],
+            "projects": ["timer"],
+        },
+    ).json()
+    setup = {
+        **BASE,
+        "provider": "groq",
+        "model": FAST,
+        "resume": profile["id"],
+        "profile_revision": profile["updated"],
+        "kind": "Job description",
+        "job": {"topics": ["SQL private@example.test"], "required": ["database"]},
+    }
+    s = client.post("/api/studio", json=setup).json()
+    assert (
+        "timer" in captured[0]
+        and "private" not in captured[0]
+        and "sensitive" not in captured[0]
+    )
+    store.prefs("local", llm.Preferences())
+    s = move(client, s, "answer", "lazy private@example.test")
+    assert s["body"]["error"] and len(captured) == 1
+    store.prefs("local", prefs)
+    s = move(client, s, "retry")
+    assert len(captured) == 2 and "private" not in captured[1]
+    assert "private" in s["body"]["rounds"][0]["answer"]
+
+
+def test_restart_and_unscored(client, monkeypatch):
+    s = client.post("/api/studio", json={**BASE, "kind": "HR"}).json()
+    paused = move(client, s, "pause")
+    with TestClient(app) as restarted:
+        assert restarted.get("/api/items/interview").json() == [paused]
+        s = move(restarted, paused, "resume")
+        questions = iter(range(1, 5))
+
+        async def generate(*args, **kwargs):
+            return prompt(next(questions))
+
+        monkeypatch.setattr(llm, "generate", generate)
+        for _ in range(5):
+            s = move(restarted, s, "skip")
+        assert s["body"]["report"]["overall"] is None
+        assert restarted.get("/api/performance").json()["trend"] == []
+
+
+def test_full_graded(client, monkeypatch):
+    s = client.post("/api/studio", json=BASE).json()
+    responses = iter(
+        [grade(90, 1), grade(10, 2), grade(80, 3), grade(40, 4), grade(100)]
+    )
+
+    async def evaluate_once(*args, **kwargs):
+        return next(responses)
+
+    monkeypatch.setattr(llm, "generate", evaluate_once)
+    for _ in range(5):
+        s = move(client, s, "answer", "lazy")
+    assert s["body"]["report"]["overall"] == 64
+    assert s["body"]["status"] == "complete" and not s["body"]["current"]
+    assert len(s["body"]["metrics"]) == 6
+
+
+def test_zero_contradiction_and_continuation_contract():
+    from backend.rubric import LocalContinuation
+
+    with pytest.raises(Problem):
+        evaluate({"rubric": "Technical"}, "lazy", grade(0))
+    with pytest.raises(ValidationError):
+        LocalContinuation.model_validate(
+            {**grade().model_dump(), "next_question": None}
+        )
+    with pytest.raises(ValidationError):
+        Assessment.model_validate({**grade().model_dump(), "score": 100})
+
+
+def test_local_conflicting_positive_claims():
+    from backend.studio import reconcile_local
+
+    raw = grade(0)
+    raw.correct = ["invented claim"]
+    cleaned = reconcile_local(raw)
+    result = evaluate({"rubric": "Technical"}, "lazy", cleaned)
+    assert not result["correct"] and result["score"] == 0
+    assert "conflicted" in result["uncertainty"]
+    assert cleaned.criteria == raw.criteria
+    assert reconcile_local(grade(90)).correct == ["lazy"]
+    cleaned.missing = []
+    with pytest.raises(Problem):
+        evaluate({"rubric": "Technical"}, "lazy", cleaned)

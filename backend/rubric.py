@@ -194,6 +194,11 @@ class Assessment(Contract):
     probe: Prompt | None
 
 
+class LocalContinuation(Assessment):
+    # Constrain the Ollama grammar when more questions remain.
+    next_question: Prompt
+
+
 def rubric(slot):
     return HR if slot["rubric"] == "HR" else TECH
 
@@ -233,8 +238,10 @@ def evaluate(slot, answer: str, grade: Assessment) -> dict:
         / 100,
         2,
     )
-    if (score >= 80 and not grade.correct) or (
-        score < 50 and not (grade.missing or grade.incorrect)
+    if (
+        (score == 0 and grade.correct)
+        or (score >= 80 and not grade.correct)
+        or (score < 50 and not (grade.missing or grade.incorrect))
     ):
         raise Problem("Inconsistent feedback. Retry evaluation.", 502)
     if slot["rubric"] == "Technical" and grade.criteria[0].score < 30 and score >= 60:

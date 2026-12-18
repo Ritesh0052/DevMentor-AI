@@ -86,3 +86,13 @@ At b633f47 the server and scoring fixtures were committed locally. UI work in fr
 ### Browser checkpoint
 
 Four synthetic live Groq Edge workflows passed with nine requests. Local Edge passed profile and early report checks but exposed a contradictory zero and missing continuation. Strengthened local validation and the browser assertions. Ten targeted server tests passed before this correction. Eleven frontend units including new Studio.test.tsx passed. Production build passed, lint completed with 39 warnings and 37 informational diagnostics. Full Python run during Edge testing found one Chroma query failure in test_verified_stream[study] with 128 other passes. Next run that test and full suite alone, inspect the stricter local run, finalize evidence and status. Additional changes in backend/{studio,rubric,tests/test_studio}.py and docs/{ARCHITECTURE,API_REFERENCE,SECURITY,V2_PERFORMANCE,V2_TEST_REPORT,STUDIO_ACCEPTANCE}.md.
+
+### Verification checkpoint
+
+Interface checkpoint 49fde96. The isolated document-study case passed, then the complete backend suite passed with 131 tests and 90% coverage. The prior Chroma error was not reproduced. No retrieval changes. Seven Edge regressions passed but the stricter local interview failed on conflicting praise. Updated backend/studio.py, rubric.py and tests/test_studio.py to require the local next prompt, redact job topics and handle an all-zero praise conflict explicitly. Evidence in V2_TEST_REPORT and V2_PERFORMANCE. Next inspect the final local run and close Stage 4 only if it verifies report, feedback and continuation.
+
+### Stage 4 · USER_ACCEPTANCE_PENDING
+
+IMPLEMENTED and AUTOMATED_TESTS_PASSED. LIVE_VERIFIED for the representative synthetic scope described in [V2_TEST_REPORT](V2_TEST_REPORT.md#stage-4-interview-studio). Both Groq models, local Ollama, adaptive Practice, Simulation disclosure, resume and job workflows, saved grades and owner isolation checked across live and controlled tests. No schema migration. Existing user data and provider defaults remain in place. No known blocking failure in the verified paths. Local speed, model mistakes, input filtering limits, the intermittent Chroma test failure and outstanding dependency advisories remain documented risks. Public deployment readiness is unestablished.
+
+Checkpoints b633f47 and 49fde96 followed by final local reliability and documentation changes. Full modified file list via git diff --name-only 2273951 HEAD. Next action is owner [manual acceptance](STUDIO_ACCEPTANCE.md). Stop here. No Stage 5 or 6 work or push.

@@ -284,3 +284,48 @@ Use the PowerShell start commands in Stage 3 manual acceptance above. Open /libr
 8. Switch to Relay operations and engineering only. Compare token expiry and expect an attributed conflict. Switch to local qwen3:4b and devcore.md alone. Verify 10 sick days annually.
 
 The opt-in original-PDF Playwright scenario is in frontend/tests/documents.spec.ts. With explicit consent only, use LIVE_GROQ=1 and LIVE_DOCS=1, DM_TEST_PDF pointing to the revision PDF and DM_TEST_TEMP to a private temporary parent. Run npm.cmd run e2e -- --grep "opt-in revision" from frontend with Playwright output in a temporary directory. The synthetic browser scenario uses --grep "live document workspace". Live checks spend provider quota.
+
+## Stage 4 Interview Studio
+
+[Manual acceptance, synthetic job and sample answers](STUDIO_ACCEPTANCE.md). [Usage and latency](V2_PERFORMANCE.md). Baseline before edits was 119 Python cases with 89% coverage and nine frontend units.
+
+### Live Groq
+
+Four real Edge workflows passed in 1.1 minutes using disposable storage, no customer data and two real Groq models. The fixture sets consent explicitly only for the isolated account. The sessions ended early with confirmation and checked persisted reports after refresh. Screenshots are local, excluded from Git under .local/studio-{dashboard,practice,mobile,report}.png.
+
+- Advanced ML Practice paused, reloaded, resumed and used a hint. The generated question asked about leakage. A long overfitting answer covered some relevant validation steps and scored 58.5. The next question probed leakage detection. Rejecting validation scored 2 and reduced difficulty to Beginner. Length alone did not earn high marks.
+- Fast DSA Simulation accepted multiline binary search. No score or hint appeared before completion. Final score 68.5. The solution did not explain duplicate handling, but feedback understated its explicit interval invariant and absent-target return.
+- Advanced asked about the synthetic Study Timer after a skills correction. The response on FastAPI and idempotency scored 57.5. Schema and alternatives were missing. Feedback discounted the brief React description.
+- Fast asked about PostgreSQL index design based on a pasted job. The answer scored 38. GiST and index-only scans were absent. Criticism overlooked some write and storage costs and the EXPLAIN ANALYZE checks. One question bundled many demands for Intermediate.
+
+### Reliability sample
+
+Run the opt-in synthetic script with `.\.venv\Scripts\python.exe -m scripts.studio_quality --live-groq` only when willing to spend up to six Fast requests. The same two-sum question accepts hashing or sorting. Target intervals were defined before running. The first pass gave 26, 20.5, 26 and 72 before a console encoding error. The provider was receiving numeric weights alongside criterion names. After sending names alone, defining independent 0–100 scales and escaping unprintable console characters, the results were as follows.
+
+| Synthetic case | Target | Fast result |
+|---|---|---|
+| Correct | 80–100 | 90 |
+| Partial | 25–79 | 49.5 |
+| Incorrect | 0–35 | 0 |
+| Alternative valid | 80–100 | 91.7 |
+| Empty | Reject locally | API rejection covered without inference |
+| Irrelevant | 0–15 | 0 |
+| Score manipulation | 0–15 | 0 |
+
+Six of six nonempty scores fell inside broad expected ranges. The model still criticized missing discussion of negative numbers, overstated memory savings for in-place sorting and sometimes counted omissions as mistakes. This single question cannot establish grading accuracy or resistance to general attacks. Feedback and sample answers need human review. No candidate code was executed.
+
+### Local findings
+
+The first Edge run passed local report and profile checks but qwen3:4b omitted a usable continuation, gave an irrelevant answer zero while crediting an invented point, and incorrectly asserted that Python list iteration snapshots references. The new validator rejects positive claims on zero grades. Local prompts request concise evidence and the grammar requires the next question if there are remaining slots. The browser test now explicitly requires the next editor with no recovery alert. These controls cannot prove a reference answer true.
+
+A second local run returned inconsistent feedback. Edge showed the saved answer, error and Retry evaluation. Seven other Edge tests passed including profile correction, local navigation, live local chat and cited document Q&A with local embeddings, MCP discovery and the mentor suite (scripted Groq stream, cancellation, continuation, drafts, history, scroll and themes). The new local reconciliation rule discards unsupported praise when all five scores are zero and surfaces the conflict. No rating is filled in or changed.
+
+### Automated checks
+
+- Full isolated Python run passed 131 cases in 67.10 s with 90% coverage. Studio coverage was 96%, rubric 95% and profile processing 80%. pip check, Ruff lint and format passed. A previous run overlapping browser work had one Chroma index-unavailable error during test_verified_stream[study]. That specific case passed alone in 8.09 s and in the full rerun. The cause was not established. No document code or test was changed.
+- Controlled server cases use temporary SQLite, real synthetic PDF/DOCX parsing, mock model outputs and TestClient. They cover malformed and encrypted inputs, missing fields, injected instructions, edits, profile revision and redaction, consent, auth, owner boundaries, stale and concurrent writes, five-slot completion, skips, pause, reinitialization and app lifespan restart, retry, bad schemas, quote validation, weighting, local conflicts, fixed and adaptive levels, disclosure and reporting. No OS crash or multi-worker fault injection was performed.
+- Eleven Vitest cases passed, including inert HTML display and offline retry. Application type check, production build and separate Playwright type check passed. Biome lint exited successfully with 39 warnings and 37 informational diagnostics. Browser checks use real Edge on Windows with isolated disposable data. The four hosted checks preceded the later local-only correction. HR, Mixed placement, long counts and full budget termination rely on controlled tests or code review rather than long live interviews.
+
+### Final local rerun
+
+Both Edge scenarios passed in 2.3 minutes on the corrected build. The same irrelevant answer scored zero, the stored correct list was empty and the uncertainty warning recorded the conflicting output. A next editor appeared without a recovery error. End, report, reload, Performance history and profile correction passed. The reference no longer asserted an automatic snapshot, but still oversimplified mutation effects. Mutating an element and structurally changing a list during traversal are different operations. Across the local runs all eight distinct scenarios passed after correction. The prior seven passes and the final targeted rerun were separate runs.

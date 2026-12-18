@@ -138,3 +138,24 @@ The first partial Fast summary after the outline change used 4507 / 861 tokens i
 The final Relay Edge run recorded first / total milliseconds of 1427 / 1430 for Compare, 1491 / 1760 for summary, 1545 / 1557 for study and 1092 / 1096 for Ask. Offline Qwen policy verification through the API took 5.52 / 5.54 seconds, 44.87 ms retrieval, 0.89 ms prompt construction. No provider token counts for that local run.
 
 Across baseline, diagnostic and verification runs there were 43 completed Groq generations and one observed 429. An additional stop action may have reached the provider before cancellation. This is an application-side count. No automatic retry or verifier call. The evaluation used temporary profiles. See RAG_EVALUATION for the rejected outputs and final assessed cases.
+
+## Stage 4 live measurements · 18 December 2026
+
+Isolated Edge sessions with synthetic input. Each row includes initial generation and all combined answer evaluations. Timings are server-side milliseconds per inference step, including adapter and validation overhead. Token counts are provider totals for the row. Reasoning is a subset of completion. No streaming or time-to-first-text applies to structured responses.
+
+| Workflow | Model | Calls | Milliseconds in order | Prompt | Completion | Reasoning |
+|---|---|---:|---|---:|---:|---:|
+| ML Practice | Advanced | 3 | 3672, 5125, 3438 | 3003 | 3203 | 2040 |
+| DSA Simulation | Fast | 2 | 1391, 2531 | 1735 | 1016 | 512 |
+| Resume | Advanced | 2 | 1844, 3625 | 1814 | 1997 | 1303 |
+| Job | Fast | 2 | 1578, 2063 | 1821 | 666 | 22 |
+
+Nine browser calls, 8,373 prompt and 6,882 completion tokens including 3,877 reasoning. No hosted schema failure or retry. Hint, pause, resume, history, early completion and report retrieval added no inference calls. Groq retains low reasoning and 2,048 completion tokens for Fast, medium and 4,096 for Advanced. Existing timeouts and rate limits apply. A provider can still truncate output or reject a request.
+
+Separate Fast grading benchmark used four initial calls (4,473 prompt, 2,596 completion including 789 reasoning, 10.03 s summed) before the Windows console rejected a Unicode character. The six-case rerun after calibration and console escaping used 6,932 prompt and 2,336 completion including 304 reasoning over 12.97 s summed. Total across Studio browser and calibration runs was 19 Groq calls, 19,778 prompt and 11,814 completion. The empty case requires no model. Small samples cannot predict quota or tail latency.
+
+Initial local qwen3:4b browser run used 33.141 s for a question (296 prompt, 63 generated) and 145.125 s for evaluation (1,154 prompt, 533 generated). A grade was usable structurally but continuation failed validation. See V2_TEST_REPORT for evaluation errors. The local schema now requires continuation when slots remain.
+
+The second local attempt used 14.141 s and 296/62 prompt/generated tokens for generation, then 139.297 s and 1,200/478 tokens for evaluation. The strict consistency check rejected the response. Candidate text remained in the pending slot. No automatic retry occurred. Local reasoning token details were unavailable.
+
+Final local qwen3:4b Edge confirmation used two calls. Question generation took 15.984 s (296 prompt, 62 generated) and combined evaluation and continuation took 93.954 s (1,200 prompt, 489 generated). The response carried the uncertainty warning. Across all three local interview attempts there were six Ollama calls, separate from local chat and embedding regressions. Prefer shorter local sessions if latency matters. Hardware load and sampling vary.

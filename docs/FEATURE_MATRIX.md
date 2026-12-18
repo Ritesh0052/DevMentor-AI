@@ -6,9 +6,9 @@ Stage 0 audited. Stage 1 provider slice IMPLEMENTED and LIVE_VERIFIED for synthe
 |---|---|
 | Technical Mentor | Stage 2 USER_ACCEPTED with documented accuracy limitations. Default chat, coding and source input, history, model selection and manual recovery. |
 | Document Intelligence | Stage 3 USER_ACCEPTED and Stage 3.1 USER_ACCEPTED for personal local use. [Owner results](V2_TEST_REPORT.md#owner-acceptance) and [backlog](V2_ROADMAP.md#document-intelligence-improvement-backlog). Generative Ask, section summary, cited study pairs, concept and multi-file comparisons, unique evidence panels. Verified on original and synthetic files. Older PDFs require a matching original to refresh. No OCR. |
-| Interview Studio | Original workflow preserved. Stage 4 pending. |
+| Interview Studio | Stage 4 USER_ACCEPTANCE_PENDING. Editable local profiles and job requirements, five interview types, adaptive or fixed plans, Practice, Simulation, saved answers, retry and scored reports. [Verification](V2_TEST_REPORT.md#stage-4-interview-studio) and [manual checklist](STUDIO_ACCEPTANCE.md). Legacy interviews retained. AI grading is fallible. |
 | GitHub Project Interviewer | V1 read-only repository tools preserved. Stage 5 pending. |
-| Performance Analytics | Original calculations preserved. Stage 6 pending. |
+| Performance Analytics | Legacy history retained. New skips excluded and charts require two scored sessions. Stage 6 pending. |
 
 # Version 1 traceability
 IDs reference module letters and sections in PROJECT_SPECIFICATION.md. Paths under backend and frontend/src. IMPLEMENTED means code exists, including when verification remains incomplete. VERIFIED applies only to the named checks. IN_PROGRESS rows list the remaining gaps.
