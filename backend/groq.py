@@ -150,7 +150,9 @@ async def complete(p, messages, structured=False, *, info=None):
         model=p.model,
         messages=messages,
         reasoning_effort="low" if p.model == FAST else "medium",
-        max_completion_tokens=settings.groq_output if structured else budget,
+        max_completion_tokens=settings.groq_output
+        if structured and info is None
+        else budget,
         extra_body={"include_reasoning": False},
     )
     meter.start()
@@ -163,6 +165,8 @@ async def complete(p, messages, structured=False, *, info=None):
                 meter.headers(raw.headers)
                 result = raw.parse()
                 meter.record(result.usage)
+                if info is not None:
+                    info.update(token_counts(result.usage))
                 choice = result.choices[0]
                 if choice.finish_reason != "stop" or not choice.message.content:
                     raise Problem(

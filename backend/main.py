@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import api, auth, interview, rag, store, workbench
+from . import api, auth, interview, rag, store, studio, workbench
 from .config import ADVANCED, FAST, settings
 from .llm import Problem
 
@@ -30,6 +30,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(api.router)
 app.include_router(interview.router)
+app.include_router(studio.router)
 app.include_router(workbench.router)
 
 

@@ -167,6 +167,10 @@ def report(rounds):
 
 def view(item):
     body = item["body"]
+    if body.get("version") == 2:
+        from .studio import public
+
+        return public(item)
     if body["status"] != "complete" and not body["setup"]["immediate"]:
         body = {
             **body,
@@ -217,6 +221,8 @@ async def start(owner: Owner, s: Setup):
 async def act(owner: Owner, uid: str, action: Action):
     item = store.get(owner, "interview", uid)
     b = item["body"]
+    if b.get("version") == 2:
+        raise Problem("Use Studio actions.", 409)
     op = action.action
     if item["updated"] != action.revision or b["status"] == "complete":
         raise Problem("Session changed or complete. Reload.", 409)
@@ -288,7 +294,9 @@ def results(owner: Owner, uid: str):
 def performance(owner: Owner):
     sessions = store.listing(owner, "interview")
     completed = [s for s in reversed(sessions) if s["body"]["status"] == "complete"]
-    rounds = [q for s in completed for q in s["body"]["rounds"]]
+    rounds = [
+        q for s in completed for q in s["body"]["rounds"] if q["score"] is not None
+    ]
     misses = {}
     for q in rounds:
         if q["score"] < 60:
@@ -300,7 +308,7 @@ def performance(owner: Owner):
             "score": s["body"]["report"]["overall"],
         }
         for s in completed
-        if s["body"]["rounds"]
+        if s["body"]["report"]["overall"] is not None
     ]
     return {
         **report(rounds),
