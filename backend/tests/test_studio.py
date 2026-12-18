@@ -241,7 +241,7 @@ def test_budget(client, monkeypatch):
 
 def test_retry(client, monkeypatch):
     s = client.post("/api/studio", json=BASE).json()
-    queue = iter([None, grade(60), grade(30, 2), grade(20, 0), prompt(3)])
+    queue = iter([None, None, grade(60), grade(30, 2), grade(20, 0), prompt(3)])
 
     async def gen(*a, **kw):
         result = next(queue)

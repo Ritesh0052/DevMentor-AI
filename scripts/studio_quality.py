@@ -6,7 +6,7 @@ import json
 import sys
 import time
 
-from backend import llm, studio
+from backend import evaluation, llm
 from backend.config import FAST, Problem
 from backend.rubric import TECH, Assessment, evaluate
 
@@ -60,7 +60,7 @@ async def main():
         try:
             grade = await llm.generate(
                 prefs,
-                studio.GRADE + studio.ASK,
+                evaluation.GRADE + evaluation.ASK,
                 json.dumps(data),
                 Assessment,
                 info=info,

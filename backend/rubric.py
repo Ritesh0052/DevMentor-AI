@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from . import checks
 from .config import Problem
 from .profiles import Job
 
@@ -184,9 +185,9 @@ Point = Annotated[str, Field(min_length=1, max_length=400)]
 
 class Assessment(Contract):
     criteria: list[Criterion] = Field(min_length=5, max_length=5)
-    correct: list[Point] = Field(max_length=6)
-    incorrect: list[Point] = Field(max_length=6)
-    missing: list[Point] = Field(max_length=6)
+    correct: list[Point] = Field(max_length=16)
+    incorrect: list[Point] = Field(max_length=16)
+    missing: list[Point] = Field(max_length=16)
     review: str = Field(min_length=3, max_length=600)
     reference: str = Field(min_length=3, max_length=1800)
     uncertainty: str = Field(max_length=400)
@@ -224,14 +225,9 @@ def check_question(prompt: Prompt, rounds: list[dict]):
 
 
 def evaluate(slot, answer: str, grade: Assessment) -> dict:
-    def normalize(s):
-        return " ".join(s.casefold().split())
-
     for c in grade.criteria:
-        if normalize(c.quote) not in normalize(answer) or (c.score > 0 and not c.quote):
-            raise Problem(
-                "The evaluator could not substantiate its observations. Retry.", 502
-            )
+        if not checks.supported(c.quote, answer) or (c.score > 0 and not c.quote):
+            raise checks.Invalid("criterion_evidence")
     weights = rubric(slot)
     score = round(
         sum(w * c.score for w, c in zip(weights.values(), grade.criteria, strict=True))
@@ -246,8 +242,13 @@ def evaluate(slot, answer: str, grade: Assessment) -> dict:
         raise Problem("Inconsistent feedback. Retry evaluation.", 502)
     if slot["rubric"] == "Technical" and grade.criteria[0].score < 30 and score >= 60:
         raise Problem("Contradictory correctness assessment. Retry.", 502)
+    if not slot.get("project"):
+        checks.reference(slot.get("question", ""), answer, grade.reference)
     return {
         **grade.model_dump(exclude={"next_question", "probe", "criteria"}),
+        "incorrect": checks.unique(grade.incorrect),
+        "missing": checks.unique(grade.missing),
+        "correct": checks.unique(grade.correct),
         "criteria": {
             label: c.model_dump()
             for label, c in zip(weights, grade.criteria, strict=True)

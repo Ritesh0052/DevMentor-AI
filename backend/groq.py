@@ -160,7 +160,11 @@ async def complete(p, messages, structured=False, *, info=None):
         async with asyncio.timeout(settings.groq_timeout), client() as api:
             if structured:
                 raw = await api.chat.completions.with_raw_response.create(
-                    **params, stream=False, response_format={"type": "json_object"}
+                    **params,
+                    stream=False,
+                    response_format=structured
+                    if isinstance(structured, dict)
+                    else {"type": "json_object"},
                 )
                 meter.headers(raw.headers)
                 result = raw.parse()
@@ -168,6 +172,12 @@ async def complete(p, messages, structured=False, *, info=None):
                 if info is not None:
                     info.update(token_counts(result.usage))
                 choice = result.choices[0]
+                if info is not None:
+                    info["finish_reason"] = (
+                        choice.finish_reason
+                        if choice.finish_reason in ("stop", "length", "content_filter")
+                        else "unknown"
+                    )
                 if choice.finish_reason != "stop" or not choice.message.content:
                     raise Problem(
                         "Groq returned incomplete JSON. Shorten the input.", 502
@@ -203,6 +213,14 @@ async def complete(p, messages, structured=False, *, info=None):
             if not finish:
                 raise Problem("Groq stream interrupted. Please retry.", 502)
     except APIStatusError as exc:
+        if info is not None and structured:
+            info["http_status"] = exc.status_code
+            if getattr(exc, "code", None) in (
+                "json_validate_failed",
+                "json_schema_invalid",
+                "invalid_json_schema",
+            ):
+                info["validation"] = exc.code
         raise meter.error(exc) from None
     except (APITimeoutError, httpx.TimeoutException, TimeoutError):
         raise Problem("Groq request timed out. Please retry.", 504) from None
