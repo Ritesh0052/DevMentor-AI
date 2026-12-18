@@ -64,3 +64,9 @@ Owner rejected Stage 3 answer quality. At clean 37e7dcd matched the 12-page orig
 ### 3.1A · extraction and selection
 
 New pdf_text.py reconstructs detected rectangular tables, identifies prominent headings and removes repeated edges. rag.py and api.py support a digest-checked PDF refresh, with new pages swapped only after replacement indexing. Older stored text lacks original geometry. Library prompts for the same original PDF. evidence.py routes intent, samples across sections when bounded and adds neighboring passages. A synthetic PDF revealed spacer columns and study tests caught an overly aggressive near-duplicate heuristic. Fixed both, then 41 targeted tests passed. Real Advanced summary explained major sections, the Edge study run produced ten questions and Lost in the Middle used one citation. Comparison and follow-up validation still under investigation. Next verify corrected syntax handling, privacy, regressions and full acceptance.
+
+### 3.1B · STAGE_3_1_USER_ACCEPTANCE_PENDING
+
+Local 0c5d560 covers extraction, refresh and evidence planning. fee5a51 covers synthesis, scope, study parsing, React and regressions. Verified 119 backend tests (89%), 9 Vitest checks, strict test type check, build, Ruff, pip check, six Edge regressions, original PDF and synthetic live browser scenarios. See V2_TEST_REPORT for commands and intermediate failures. RAG_EVALUATION and V2_PERFORMANCE record output review, 14/14 numbered sections on the final Fast summary check, 10 Advanced study answers, scoped follow-up, comparison and the cold/offline limitations. The last synthetic inline-marker correction was verified in pytest. No public release. Existing eight unique dependency advisories remain.
+
+Next the owner can refresh the original PDF in Document Intelligence and try the checklist. No change was made to the existing production index or conversations. Full modified file list via git diff --name-only 37e7dcd HEAD. No Stage 4 work or push authorized.

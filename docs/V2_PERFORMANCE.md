@@ -112,3 +112,29 @@ Separate follow-up run with `--remaining-missing`, one request per row.
 | 46 | A | 113.12 | .24 | 1.548 | 1.578 | 525 | 78 |
 
 Across the 12 API samples including seven abstentions the medians were approximately 1.273 s to first answer and 1.306 s to completion. Twelve API calls plus four browser submissions used 16 live generations in total.
+
+## Stage 3.1 · 18 December 2026
+
+The following are individual measured samples on the digest-matched original. F means Fast 20B low, A means Advanced 120B medium. One generation each. The API clock measures the first released validated line and stream completion through persistence. Edge measures Send to first non-empty answer and saved article by polling. These are separate measurements across corrective iterations, not one benchmark run. No clock includes initial upload.
+
+| Task and boundary | Model | Retrieval ms | Prompt ms | First s | Total s | Input / completion | Distinct sources |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Summary, API final check | F | 54.06 | 3.10 | 1.34 | 2.12 | 4507 / 810 | 21 |
+| Summary, API initial synthesis | A | 49.14 | 3.55 | 2.46 | 4.21 | 4310 / 1385 | 21 |
+| Ten questions, API final check | A | 92.16 | 6.15 | 8.42 | 9.79 | 4285 / 3381 | 12 |
+| Recall effect, API | A | 301.56 | 3.68 | 2.19 | 2.21 | 1117 / 195 | 1 |
+| Comparison, API corrected | A | 58.48 | 7.57 | 1.30 | 1.53 | 1251 / 584 | 4 |
+| Multi-section relationship, API | A | 317.13 | 3.60 | 2.53 | 2.55 | 1564 / 604 | 6 |
+| Missing benefit, API | A | 306.11 | 4.43 | 1.48 | 1.50 | 1094 / 72 | 0 |
+| Summary, Edge, section 14 omitted | F | 60.16 | 3.35 | 1.418 | 2.289 | 4232 / 726 | 19 |
+| Ten questions, Edge | A | 324.60 | 3.21 | 6.633 | 8.048 | 4270 / 3046 | 12 |
+| Recall effect, Edge | F | 336.49 | 5.46 | 2.688 | 2.701 | 1141 / 143 | 1 |
+| Comparison, Edge, cost claim overstated | A | 325.84 | 5.88 | 2.604 | 3.044 | 1235 / 708 | 5 |
+| Embeddings, Edge | A | 306.30 | 3.60 | 2.094 | 2.101 | 1360 / 313 | 3 |
+| Simpler example, Edge | A | 325.88 | 4.34 | 2.149 | 2.196 | 1415 / 516 | 2 |
+
+The first partial Fast summary after the outline change used 4507 / 861 tokens in 2.53 seconds and cited 13 of 14 sections. The subsequent 14/14 sample followed quote and heading normalization. The earlier 9-question Advanced result took 3.84 s. The revised 10-question run used substantially more completion tokens and exceeded both ordinary-question timing targets. A line has to finish before its citations can be checked. This does not establish general speed differences between models.
+
+The final Relay Edge run recorded first / total milliseconds of 1427 / 1430 for Compare, 1491 / 1760 for summary, 1545 / 1557 for study and 1092 / 1096 for Ask. Offline Qwen policy verification through the API took 5.52 / 5.54 seconds, 44.87 ms retrieval, 0.89 ms prompt construction. No provider token counts for that local run.
+
+Across baseline, diagnostic and verification runs there were 43 completed Groq generations and one observed 429. An additional stop action may have reached the provider before cancellation. This is an application-side count. No automatic retry or verifier call. The evaluation used temporary profiles. See RAG_EVALUATION for the rejected outputs and final assessed cases.

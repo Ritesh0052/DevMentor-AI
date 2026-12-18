@@ -60,3 +60,26 @@ Cases 1 and 16 gave Sunday 02:30 UTC and 88 seconds. Case 10 quoted both 17 and 
 * Full abstention precision, 7 expected refusals / 7 actual refusals. Recall, 7 expected refusals correctly returned / 7 missing cases. The partial answer counts as answered. The additional four synthetic requests with `--remaining-missing` covered cases 12, 24, 41 and 46 (maternity allowance, menu, swimming pool and deployment budget). All four abstained without references. This brings the reviewed Ask set to 12 of 46.
 
 This is a small, non-blind review by the implementer. The four additional browser workflow checks are separate. Neither model relevance nor agreement labels can be proved from excerpt identity. See V2_PERFORMANCE for the timing boundaries.
+
+## Stage 3.1 · corrective evaluation
+
+### Reproduction and evidence
+
+Private source details and prior interaction results omitted from the current guide. The earlier investigation motivated stronger extraction and evidence checks.
+
+### Review criteria and scope
+
+For each of eight prompt types reviewed the latest available representative output against the source. Check whether the required facts were present and correctly associated, claims stayed within the evidence, the prose was understandable, comparisons preserved column roles and nonempty citations pointed to useful passages. For missing information require abstention without citations. This was a developer review, with the same PDF used throughout development. No independent blind human rating or population accuracy estimate.
+
+1. Summary used 22/22 eligible passages in the final run. Page 2 contents and a short author cover were excluded. The 14 numbered sections were detected from typography and ordering rather than a fixed number. The final Fast answer explained all fourteen, including sampling, temperature and hallucinations. Input coverage alone does not prove inclusion.
+2. Advanced generated 10/10 distinct cited question-answer pairs. They emphasize earlier chapters, covering ten different topics through the context window and recall effect. Some answers simplify the notes, especially the architecture question which focuses on attention.
+3. Fast and Advanced explained the U-shaped recall pattern and placement advice with one page 7 passage each.
+4. The corrected Advanced comparison linked mechanisms to pages 5 and 9. The five-row, three-column page 9 table includes analogy, parameter changes, suitability and costs. The earlier unsupported claim that retrieval only requires vector storage and search was flagged during review. An added exclusivity check and narrower instructions removed it on recheck.
+5. Embedding explanation related vector similarity and semantic lookup to the page 4 policy example.
+6. The same-scope follow-up used the dog and airplane attributes and work-from-home search example. It stayed grounded, although it still used technical vocabulary.
+7. Multi-section synthesis connected tokenization, embeddings, self-attention and the context limit using pages 3, 4, 5, 7 and 11. The description of dropping older content is a simplification. The notes qualify it as application dependent. Attention explanations describe the notes' general architecture and do not describe causal masking in detail.
+8. The absent maternity allowance produced an abstention and no sources. One case is insufficient to extrapolate abstention rates. The older Relay statistics describe the older generation policy.
+
+Across the six-prompt Edge rerun 42 source panels were opened (19 + 12 + 1 + 5 + 3 + 2). All contained text and page metadata, all IDs were unique within their respective answers and identical after reload. The Edge run still contained the partial summary and cost issue above. The later targeted API checks corrected those two. Citation existence, uniqueness and claim support are distinct. Technical review was qualitative. No claim of 42 semantically perfect citations.
+
+Intermediate problems included separate Markdown headings, a typographic apostrophe in a quotation, omitted table row citations, copied study placeholders and narrow spaces in file numbers. The renderer now assembles study pairs and matched headings, canonicalizes punctuation, verifies file numbers against referenced rows and can present a matching stored table directly. Unsupported lines are dropped with a visible explanation. A safety marker appended to a supported line in the last synthetic run is now parsed as a partial-answer signal, verified by a dedicated simulated test.

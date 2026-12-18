@@ -233,3 +233,41 @@ npm.cmd --prefix frontend run build
 6. Try Summarize and Study questions. Check the coverage warning, referenced statements and answers. Switch themes and inspect the narrow layout. Refresh and reopen history.
 7. Reindex a sample and restart the server. Verify search persists. Delete only a synthetic sample and confirm the other remains searchable. Saved chat excerpts can remain.
 8. Optional offline check with qwen3:4b and sample_documents/devcore.md alone. Ask “How many sick leaves do I get?” Expect 10 days annually. Report any missed facts, misleading associations, latency or visual issues before accepting.
+
+## Stage 3.1 · STAGE_3_1_USER_ACCEPTANCE_PENDING
+
+### Verification record
+
+Windows, 18 December 2026. Follow the preceding Stage 3 reproduction commands for pytest, Ruff, pip check, frontend checks and local browser regressions. The old Relay script still measures the original excerpt-oriented labels. Its historical generation metrics are not a score for the new generative system.
+
+| Verification | Outcome |
+|---|---|
+| Full backend suite | 119 passed in 58.52 seconds, 89% coverage. Grounding 89%, evidence 97%, PDF extraction 89%, rag 90%. |
+| Synthetic unit and mocked streaming tests | Intent, coverage, search and nearby continuation, table geometry and refresh, rejection of invented quotes, numbers, units and IDs, scoped history, citation deduplication, question formats, partial answers and cancellation. Existing authentication and rate-limit regressions included. Updated row-command mocks for the new cited prose contract. |
+| Frontend | Nine Vitest cases, strict app and Playwright TypeScript, production build and Biome lint passed. Lint emitted 39 warnings and 36 informational messages. |
+| Local Edge | Six passed in 41.9 s. Includes real Qwen policy response of 10 days annually with source, reload, saved drafts, new chat, Stop and MCP controls. Scripted Groq stream checks exercise cancellation, retry, scrolling, continuation and export. |
+| Groq Edge, synthetic | One scenario passed in 28.4 s. Compare correctly distinguished a 31-minute draft from 17 minutes. Summary, five study answers, four-minute RPO, regeneration, cancellation, reload, deletion, mobile and themes tested. |
+| Groq Edge, original | One six-prompt scenario passed in 1.7 minutes. All 42 source panels opened with page references and nonempty text. Source IDs survived reload. Quality review identified two issues even after this pass. Separate targeted API rechecks corrected summary coverage and cost wording. |
+| Provider checks | Real local embeddings and live Groq Fast and Advanced. One real 429. No artificial live outages, truncation or credential failures. See V2_PERFORMANCE for scope and counts. |
+| Dependencies and security | pip check, Ruff check and format passed. npm audit clean. pip-audit remains blocked by upstream findings in SECURITY. Git ignored local databases and .env. Scanned for the configured key before committing. |
+
+The first local browser run failed on draft restoration and waiting for the policy checkbox. Generic selectors could resolve before navigation. The scenarios now require the intended chat URL and editable thread, a named document upload control and the ready policy checkbox. All original content assertions remain. Offline Qwen initially produced unusable evidence formatting with the full Groq prompt. The shorter local prompt passed both API and browser checks.
+
+The first original browser run failed the simpler example and presented a partial comparison. Subsequent review found punctuation sensitivity, format variations, missing cell references, an overstatement of cost and incomplete Fast summary coverage. Earlier synthetic browser runs stopped at study and conflict validation respectively. A diagnostic found repeated literal question labels and a nonbreaking space between file and its number. The final synthetic browser run passed. A trailing UNKNOWN was noticed in its output and is now covered by a separate parser regression. Two synthetic unit cases caught PDF spacer columns and false duplicate questions. All passed after corrections.
+
+No final end-to-end sweep of every prompt after every subsequent edit. The last summary, comparison and study refinements were verified via live API and the final parser change via pytest. Full unrelated v1 release, interview, repository and deployment scenarios, independent human grading, and exhaustive adversarial or large-layout evaluation were not run. The original production profile remained read-only. Use the original-file chooser to refresh it manually.
+
+### Stage 3.1 manual checks
+
+Use the PowerShell start commands in Stage 3 manual acceptance above. Open /library and keep the saved upload. Under Older PDF layout choose the identical original PDF. The ordinary Re-index button cannot recover table geometry. Wait for Ready. Open preview and check page 9. Reopening an older answer shows its historical excerpts. Start a new document conversation.
+
+1. In Ask enter “Summarize the important concepts covered in this document.” Check explanations from LLMs through inference, temperature and hallucinations. Inspect cited pages and any coverage warning.
+2. Ask “Generate 10 important technical interview questions with answers based on this document.” Count distinct questions and inspect each answer and its sources.
+3. Ask “What is the Lost in the Middle effect?” Check the U-shaped recall pattern, placement advice and one page 7 entry.
+4. Ask “Explain the difference between RAG and fine-tuning.” Inspect the parameter distinction, use cases, analogy, costs and intact page 9 table.
+5. Ask “Explain embeddings and their role in vector databases.” Then “Explain the previous concept in simpler terms with an example.” Expect semantic similarity and a document example.
+6. Ask how tokens, embeddings, transformers and context windows relate. Ask about maternity leave and expect an abstention.
+7. Repeat the first, second and fourth prompts under explicit Summarize, Study questions and Compare. Try both models. Open source panels and reload. Try regeneration and Stop.
+8. Switch to Relay operations and engineering only. Compare token expiry and expect an attributed conflict. Switch to local qwen3:4b and devcore.md alone. Verify 10 sick days annually.
+
+The opt-in original-PDF Playwright scenario is in frontend/tests/documents.spec.ts. With explicit consent only, use LIVE_GROQ=1 and LIVE_DOCS=1, DM_TEST_PDF pointing to the revision PDF and DM_TEST_TEMP to a private temporary parent. Run npm.cmd run e2e -- --grep "opt-in revision" from frontend with Playwright output in a temporary directory. The synthetic browser scenario uses --grep "live document workspace". Live checks spend provider quota.

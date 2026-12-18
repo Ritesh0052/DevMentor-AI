@@ -50,3 +50,9 @@ Pass one to ten ready owned IDs and workflow `ask`, `summary`, `compare` (two di
 Document list entries expose body fields such as state, size in bytes, page_count for PDFs, chunks, model, dimension, config and processing timings when available. Older records may omit fields. Preview returns extracted text. Upload one multipart file per request. Reindex uses stored pages. Delete via DELETE /api/items/doc/{uid}.
 
 Source links are one-based within a turn. Each source contains doc, filename, chunk (zero-based string), source_id, page (0 when unavailable), section and text. The stable ID hashes document ID, position and passage. Edited or re-chunked passages can change IDs. Saved turns include workflow, citation_failures and retrieval_ms, plus prompt_ms and provider token counts when available. Inspect the source text to assess relevance.
+
+### Stage 3.1 correction
+
+POST /api/documents/{uid}/refresh accepts one multipart file named file. Only the owner can refresh an existing PDF, using bytes matching the stored SHA-256. A successful refresh sets body.pdf_layout to 1. Ordinary /index rebuilds stored text and cannot recover missing page geometry. Existing history keeps immutable excerpts. Older PDFs require refresh before the new generation path.
+
+Ask can infer summary, study and compare. A specific comparison may use one ready file. Include both concepts in the question. Explicit modes override inference. The saved turn reports resolved workflow, citation_failures, coverage.used, coverage.available, coverage.pages and retrieval_ms / prompt_ms. The source list contains one snapshot per cited passage. Questions longer than 1,800 characters require narrowing. Read streamed errors even on HTTP 200.

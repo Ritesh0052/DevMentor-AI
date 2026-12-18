@@ -1,6 +1,6 @@
 # DevMentor AI
 
-**2.0 branch · Stage 3 manual preview.** Stages 1 and 2 are owner-accepted with documented limitations. Technical Mentor opens by default. Document Intelligence adds upload, evidence search, cited Q&A, comparison, bounded summaries and study cards. See the [acceptance guide](docs/V2_TEST_REPORT.md#stage-3-manual-acceptance), [current progress](docs/V2_PROGRESS.md) and [security limitations](docs/SECURITY.md). Local embeddings require Ollama. Online generation sends selected evidence to Groq after acknowledgment. Stage 3 awaits owner review.
+**2.0 branch · Stage 3.1 manual preview.** Stages 1 and 2 are owner-accepted with documented limitations. Technical Mentor remains the default. Document Intelligence generates cited explanations, section summaries, comparisons and study material. For a PDF uploaded before 3.1 use the library's original-file chooser to refresh the layout. Do not delete the old upload. See the [Stage 3.1 checklist](docs/V2_TEST_REPORT.md#stage-31-manual-checks), [evaluation](docs/RAG_EVALUATION.md) and [security limitations](docs/SECURITY.md). Online generation can share all eligible passages of a short document after consent. Embeddings stay local.
 
 ## Historical v1 guide
 
