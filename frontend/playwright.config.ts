@@ -21,7 +21,7 @@ export default defineConfig({
 				" -m uvicorn backend.main:app --host 127.0.0.1 --port 18080",
 			cwd: "..",
 			env: {
-				DM_DATA: ".local/" + randomUUID(),
+				DM_DATA: (process.env.DM_TEST_TEMP || ".local") + "/" + randomUUID(),
 				DM_AUTH: "false",
 				DM_PROVIDER: process.env.LIVE_GROQ === "1" ? "groq" : "local",
 			},

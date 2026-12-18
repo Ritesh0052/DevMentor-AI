@@ -48,8 +48,11 @@ test("five areas, mobile navigation, themes, drafts and conversation lifecycle",
 	).json();
 	await page.reload();
 	await page.getByText("An older conversation").click();
+	await expect(page.getByTitle("Rename")).toBeEnabled();
+	await expect(page).toHaveURL(new RegExp("id=" + item.id));
 	const input = page.getByPlaceholder("Message DevMentor…");
 	await input.fill("Draft for one thread");
+	await expect(input).toHaveValue("Draft for one thread");
 	page.once("dialog", (dialog) =>
 		dialog.accept("Algorithm practice " + "x".repeat(75)),
 	);

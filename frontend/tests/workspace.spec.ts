@@ -42,8 +42,11 @@ test("live local chat, reload and cited Q&A", async ({ page }) => {
 	await expect(page.locator("article .answer")).toContainText("4");
 	await page.locator("nav").getByText("Document Intelligence").click();
 	await page
-		.locator("input[type=file]")
+		.getByLabel("Upload documents")
 		.setInputFiles("../sample_documents/devcore.md");
+	await expect(page.getByRole("checkbox", { name: "devcore.md" })).toBeEnabled({
+		timeout: 65000,
+	});
 	await page.getByRole("checkbox").check();
 	await page.getByPlaceholder("Search selected documents").fill("sick leave");
 	await page.getByText("Search content", { exact: true }).click();

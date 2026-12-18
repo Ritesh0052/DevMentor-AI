@@ -112,8 +112,7 @@ function Conversation({
 	);
 	const ids = library ? library.selected.map((d) => d.id) : picked;
 	const [workflow, changeWorkflow] = useState<keyof typeof prompts>("ask");
-	const needsFiles =
-		!!library && (!ids.length || (workflow === "compare" && ids.length < 2));
+	const needsFiles = !!library && !ids.length;
 	const message = text.trim() ? text : library ? prompts[workflow] : "";
 	const control = useRef<AbortController | null>(null);
 	const alive = useRef(true);
@@ -551,7 +550,11 @@ function Conversation({
 										<blockquote>{t.question}</blockquote>
 									</div>
 									<div className="byline">
-										<Terminal /> DevMentor <small>{t.model}</small>
+										<Terminal /> DevMentor{" "}
+										<small>
+											{t.model}
+											{t.workflow ? " · " + t.workflow : ""}
+										</small>
 									</div>
 									<Answer text={t.answer} sources={t.sources} />
 									{t.finish_reason === "length" && (
@@ -640,7 +643,9 @@ function Conversation({
 						</div>
 					)}
 					{library && workflow === "compare" && ids.length < 2 && (
-						<small>Select two or more ready files to compare.</small>
+						<small>
+							Name two concepts to compare, or select two ready files.
+						</small>
 					)}
 					<div className="composer">
 						{picker && (
@@ -755,7 +760,16 @@ function Conversation({
 									type="button"
 									className="primary"
 									title="Send"
-									disabled={!message.trim() || blocked || busy || needsFiles}
+									disabled={
+										!message.trim() ||
+										blocked ||
+										busy ||
+										needsFiles ||
+										(!!library &&
+											workflow === "compare" &&
+											ids.length < 2 &&
+											!text.trim())
+									}
 									onClick={() => send(message)}
 								>
 									<Send />
@@ -772,7 +786,7 @@ function Conversation({
 						·{" "}
 						{ids.length || library
 							? prefs.provider === "groq"
-								? "Selected excerpts, your question and relevant prior context go to Groq. Verify the sources."
+								? "Groq receives selected passages, your question and relevant prior context. Broad tasks may include all extracted text."
 								: "Answers use selected evidence. Check each source."
 							: "Remove secrets before sending. Verify generated code."}
 					</small>

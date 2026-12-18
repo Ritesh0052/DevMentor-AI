@@ -130,8 +130,8 @@ def test_verified_stream(local, monkeypatch, mode):
     async def answer(p, messages, info=None):
         assert "private marker" not in messages[1]["content"]
         calls.append(1)
-        yield "FA"
-        yield "CT 1\nFACT 999\nmade up page 100\nUNKNOWN\n"
+        yield "**What limit applies?** The lim"
+        yield "it is stated in days [1]\nInvalid [999]\nmade up page 100\nUNKNOWN\n"
         info["finish_reason"] = "length"
         raise groq.CompletionLimit("limit")
 
@@ -219,24 +219,25 @@ def test_abstention_and_failure(local, monkeypatch):
 
 
 def test_contradiction_and_invalid_ids():
-    from backend.grounding import render
+    from backend.grounding import validate
 
-    rows = [dict(doc=str(i), text=f"{i} days") for i in (1, 2)]
+    rows = [
+        dict(
+            source_id=str(i),
+            doc=str(i),
+            excerpt=f"Limit is {i} days",
+            text=f"Limit is {i} days",
+            section="Policy",
+        )
+        for i in (1, 2)
+    ]
     refs = []
-    first = render("CONFLICT 1 2", rows, refs, "compare", "")
+    first = validate("Limits conflict at 1 days [1] and 2 days [2].", rows, refs)
     assert "1 days" in first and "2 days" in first and "conflict" in first
-    assert "1 days" not in render("CONFLICT 1 2", rows, refs, "compare", "")
+    assert "Source 1" in validate("The limit is 1 days [1]", rows, refs)
+    assert len(refs) == 2
     with pytest.raises(ValueError):
-        render("FACT 0", rows, refs, "ask", "")
-
-
-def test_study_questions():
-    from backend.grounding import study_card
-
-    card = study_card("TLS uses asymmetric encryption.")
-    assert "What does TLS use?" in card and "asymmetric encryption" in card
-    revision = study_card("Its default is 88 seconds.")
-    assert r"\_\_\_\_" in revision and revision.endswith("88")
+        validate("Limit [0]", rows, refs)
 
 
 def test_cancel_document_stream_and_private_preview(local, monkeypatch):
@@ -263,7 +264,7 @@ def test_cancel_document_stream_and_private_preview(local, monkeypatch):
             return False
 
     async def answer(*args):
-        yield "FACT 1\n"
+        yield "Only this [1]\n"
         await asyncio.Event().wait()
 
     async def cancel():

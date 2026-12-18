@@ -80,6 +80,17 @@ test("live document workspace", async ({ page }) => {
 		if (i === 2) await expect(article).toContainText("Answer");
 		if (i === 3) await expect(article).toContainText("4 minutes");
 	}
+	const completed = page.waitForResponse(
+		(r) => r.url().endsWith("/stream") && r.request().method() === "POST",
+	);
+	await page.getByTitle("Regenerate").click();
+	await completed;
+	await expect(page.getByTitle("Regenerate")).toBeVisible({ timeout: 45000 });
+	await expect(page.locator("article").last()).toContainText("4 minutes");
+	await input.fill("Explain the recovery plan.");
+	await page.getByTitle("Send").click();
+	await page.getByTitle("Stop").click();
+	await expect(page.getByTitle("Send")).toBeVisible();
 	await page.reload();
 	await expect(page.locator("article")).toHaveCount(4);
 	await page.setViewportSize({ width: 390, height: 844 });
@@ -95,4 +106,104 @@ test("live document workspace", async ({ page }) => {
 	await page.getByTitle("Delete engineering.md").click();
 	await expect(page.locator(".document")).toHaveCount(1);
 	await expect(page.getByTitle("Preview operations.md")).toBeVisible();
+});
+
+test("opt-in revision PDF verification", async ({ page }) => {
+	const pdf = process.env.DM_TEST_PDF;
+	test.skip(!pdf || !process.env.DM_TEST_TEMP || process.env.LIVE_DOCS !== "1");
+	test.setTimeout(380000);
+	await page.goto("/library");
+	await page.getByText("Open Settings").click();
+	await page.getByRole("checkbox", { name: /I agree to send/ }).check();
+	const save = page.waitForResponse(
+		(r) => r.url().endsWith("/api/settings") && r.request().method() === "PUT",
+	);
+	await page.getByText("Save preferences").click();
+	await save;
+	await page.goto("/library");
+	await page.getByLabel("Upload documents").setInputFiles(pdf!);
+	await expect(page.locator(".document .ready")).toHaveCount(1, {
+		timeout: 75000,
+	});
+	await page.getByRole("checkbox").check();
+	const input = page.getByLabel("Message DevMentor");
+	const model = page.getByLabel("Model", { exact: true });
+	const questions = [
+		"Summarize the important concepts covered in this document.",
+		"Generate 10 important technical interview questions with answers based on this document.",
+		"What is the Lost in the Middle effect?",
+		"Explain the difference between RAG and fine-tuning.",
+		"Explain embeddings and their role in vector databases.",
+		"Explain the previous concept in simpler terms with an example.",
+		"Explain how tokens, embeddings, transformers and context windows are related.",
+		"What is the maternity leave allowance?",
+	];
+	const cases: [number, string, string, number][] = [
+		[0, "Summarize", "20", 0],
+		[1, "Study questions", "120", 5],
+		[2, "Ask", "20", 18],
+		[3, "Compare", "120", 6],
+		[4, "Ask", "120", 12],
+		[5, "Ask", "120", 12],
+	];
+	for (const [i, mode, size, delay] of cases) {
+		await page.waitForTimeout(delay * 1000);
+		await page.getByRole("button", { name: mode, exact: true }).click();
+		await model.selectOption("openai/gpt-oss-" + size + "b");
+		await input.fill(questions[i]);
+		const t = Date.now();
+		await page.getByTitle("Send").click();
+		await expect(page.locator(".thread .answer").nth(i)).toHaveText(/\S/, {
+			timeout: 50000,
+		});
+		const first = Date.now() - t;
+		const article = page.locator("article").nth(i);
+		await expect(article).toBeVisible({ timeout: 50000 });
+		const answer = article.locator(".answer");
+		const content = await answer.innerText();
+		const links = answer.locator(".cite");
+		const panels = answer.locator("details.evidence");
+		const ids = await panels.locator("small").allTextContents();
+		console.log(
+			"CHECK",
+			i + 1,
+			first,
+			Date.now() - t,
+			content.length,
+			ids.length,
+			await answer.locator("li").count(),
+			await answer.locator("table").count(),
+			content.includes("failed"),
+		);
+		expect.soft(ids.length).toBeGreaterThan(0);
+		expect.soft(new Set(ids).size).toEqual(ids.length);
+		for (let j = 0; j < ids.length; j++) {
+			await links
+				.filter({ hasText: new RegExp("^Source " + (j + 1) + "$") })
+				.first()
+				.click();
+			await expect(panels.nth(j).locator(".extracted")).toHaveText(/\S/);
+			await expect(panels.nth(j).locator("summary")).toContainText("p. ");
+		}
+		if (i === 0) {
+			expect.soft(content).toMatch(/attention/i);
+			expect.soft(content).toMatch(/hallucination/i);
+		}
+		if (i === 1) expect.soft(await answer.locator("li").count()).toBe(10);
+		if (i === 2) expect.soft(content).toMatch(/U.?(shaped|curve)/i);
+		if (i === 3) {
+			expect.soft(await answer.locator("table").count()).toBeGreaterThan(0);
+			expect.soft(content).toMatch(/query time/i);
+			expect.soft(content).not.toContain("Partial answer");
+		}
+		if (i === 5) expect.soft(content).toMatch(/remote|work from home/i);
+	}
+	const savedIds = await page
+		.locator("details.evidence small")
+		.allTextContents();
+	await page.reload();
+	await expect(page.locator("article")).toHaveCount(cases.length);
+	expect(
+		await page.locator("details.evidence small").allTextContents(),
+	).toEqual(savedIds);
 });
