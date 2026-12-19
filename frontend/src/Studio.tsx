@@ -7,6 +7,11 @@ import { StudioSetup } from "./StudioSetup";
 import "./studio.css";
 
 type Round = {
+	grading_status?: string;
+	question_version?: number;
+	rubric_version?: number;
+	question_id?: string;
+
 	evaluation_version?: string;
 	question: string;
 	topic: string;
@@ -32,6 +37,9 @@ type Round = {
 };
 type Scores = Record<string, number>;
 type Report = {
+	assessment?: string;
+	total?: number;
+	qualitative?: number;
 	evaluation_version?: string;
 	excluded?: number;
 	overall: number | null;
@@ -70,6 +78,7 @@ type Report = {
 export type Session = Item<{
 	version?: number;
 	setup: {
+		assessment?: string;
 		mode: string;
 		model: string;
 		provider: string;
@@ -124,6 +133,15 @@ function Summary({ report: r }: { report: Report }) {
 	return (
 		<section>
 			<h2>Interview report</h2>
+			{r.assessment && (
+				<p>
+					{r.assessment === "structured"
+						? "Structured Assessment · AI-assisted rubric scores"
+						: "AI Exploratory Practice · Provisional scores"}{" "}
+					· {r.answered} of {r.total} scored · {r.qualitative ?? 0} qualitative
+					only
+				</p>
+			)}
 			{r.evaluation_version ? (
 				<p>
 					Evaluation version {r.evaluation_version} · {r.excluded ?? 0} older
@@ -220,12 +238,35 @@ function Review({ turn: t, n }: { turn: Round; n: number }) {
 				<p>Answer saved without a score. Evaluation failed.</p>
 			)}
 			{t.hint && <p>Hint used · {t.hint}</p>}
-			{t.score != null && (
+			{t.grading_status && (
+				<p>
+					{t.grading_status === "rubric"
+						? "AI-assisted rubric score"
+						: t.grading_status === "provisional"
+							? "Provisional AI score"
+							: t.grading_status === "qualitative"
+								? "Qualitative feedback only · Unscored"
+								: t.grading_status === "unavailable"
+									? "Evaluation unavailable"
+									: t.grading_status === "manipulation"
+										? "No assessable response"
+										: t.grading_status}
+				</p>
+			)}
+			{t.question_id && (
+				<small>
+					Question {t.question_id} v{t.question_version} · Rubric v
+					{t.rubric_version}
+				</small>
+			)}
+			{(t.score != null || t.grading_status === "qualitative") && (
 				<>
 					{!t.evaluation_version && (
 						<small>Historical grade · Earlier evaluation rules</small>
 					)}
-					<strong className="studio-score">{t.score} / 100</strong>
+					{t.score != null && (
+						<strong className="studio-score">{t.score} / 100</strong>
+					)}
 					{t.disposition && <p>{t.disposition}</p>}
 					{t.control_filtered && (
 						<p>
@@ -386,6 +427,11 @@ export function Studio() {
 				</button>
 				<h1>{current.name}</h1>
 				<p>
+					{b.setup.assessment === "structured"
+						? "Structured Assessment · "
+						: b.setup.assessment
+							? "AI Exploratory Practice · "
+							: ""}
 					{b.setup.mode ?? "Legacy interview"} · {b.setup.model} · {done} of{" "}
 					{b.setup.count} completed {b.early && "· Ended early"}
 				</p>

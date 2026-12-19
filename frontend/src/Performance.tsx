@@ -30,10 +30,10 @@ export default function Performance() {
 		<>
 			<h1>Performance Analytics</h1>
 			<p>
-				Practice feedback across completed interviews. Each scored answer counts
-				equally. Skips, unscored answers and earlier Studio grades are excluded
-				from new Studio averages. Knowledge recommendations use responsive
-				answers.
+				Exploratory and legacy practice estimates. Structured results appear in
+				individual reports. Each scored answer counts equally. Skips, unscored
+				answers and earlier Studio grades are excluded from new Studio averages.
+				Knowledge recommendations use responsive answers.
 			</p>
 			<div className="grid3">
 				<section>

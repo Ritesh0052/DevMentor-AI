@@ -226,3 +226,49 @@ it("groups editable JD fields and invalidates confirmation on changes", () => {
 	expect(check.checked).toBe(false);
 	expect((skills as HTMLTextAreaElement).value).toBe("Python and SQL");
 });
+
+it("separates assessment method and feedback timing and guards missing coverage", () => {
+	const v = render(
+		<MemoryRouter>
+			<Studio />
+		</MemoryRouter>,
+	);
+	const method = v.getByLabelText("Assessment method") as HTMLSelectElement;
+	expect(method.value).toBe("exploratory");
+	fireEvent.change(method, { target: { value: "structured" } });
+	expect(v.getByLabelText("Interview type").hasAttribute("disabled")).toBe(
+		true,
+	);
+	expect(v.getByText(/Reduce the count/)).toBeTruthy();
+	expect(v.getByLabelText("Interview mode").hasAttribute("disabled")).toBe(
+		false,
+	);
+	fireEvent.change(method, { target: { value: "exploratory" } });
+	expect(v.getByText(/numerical scores may be provisional/)).toBeTruthy();
+});
+it.each([
+	["rubric", "AI-assisted rubric score"],
+	["provisional", "Provisional AI score"],
+	["qualitative", "Qualitative feedback only · Unscored"],
+])("renders %s status with supported evidence", (grading_status, label) => {
+	Object.assign(session.body, {
+		setup: { mode: "Practice", count: 5 },
+		rounds: [
+			{
+				grading_status,
+				question: "Earlier question",
+				topic: "Python",
+				answer: "One",
+				score: grading_status === "qualitative" ? null : 75,
+				review: "Compare the steps",
+				evaluation_version: "4.3",
+			},
+		],
+	});
+	const v = openSession();
+	expect(v.getByText(label)).toBeTruthy();
+	expect(v.getByText(/Compare the steps/)).toBeTruthy();
+	expect(Boolean(v.queryByText("75 / 100"))).toBe(
+		grading_status !== "qualitative",
+	);
+});

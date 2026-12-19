@@ -153,7 +153,14 @@ function valid(fields: Fields) {
 }
 export function StudioSetup({ start }: { start: (setup: object) => void }) {
 	const { prefs, ready, busy, run } = useApp();
-	const [subjects] = useData<string[]>("/studio/options", []);
+	const [options] = useData<string[]>("/studio/options", []);
+	const [coverage] = useData<Record<string, Record<string, number>>>(
+		"/studio/coverage",
+		{},
+	);
+	const [assessment, method] = useState("exploratory");
+	const structured = assessment === "structured";
+	const subjects = structured ? Object.keys(coverage) : options;
 	const [profiles, refresh] = useData<Profile[]>("/items/resume", []);
 	const [role, target] = useState("Software developer");
 	const [kind, choose] = useState("Technical");
@@ -188,7 +195,18 @@ export function StudioSetup({ start }: { start: (setup: object) => void }) {
 		[...job.required, ...job.responsibilities, ...job.topics].some((v) =>
 			v.trim(),
 		);
+	function available(t: string, l: string) {
+		const counts = coverage[t] ?? {};
+		return l === "Adaptive"
+			? Object.values(counts).reduce((sum, n) => sum + n, 0)
+			: (counts[l] ?? 0);
+	}
+	const capacity = topics.reduce((sum, t) => sum + available(t, level), 0);
+	const supported =
+		!structured ||
+		(capacity >= count && topics.every((t) => available(t, level) > 0));
 	const canStart =
+		supported &&
 		allowed &&
 		role.trim() &&
 		models.includes(model) &&
@@ -215,11 +233,37 @@ export function StudioSetup({ start }: { start: (setup: object) => void }) {
 			<h2>
 				<SlidersHorizontal /> New interview
 			</h2>
+			<label>
+				Assessment method
+				<select
+					value={assessment}
+					onChange={(e) => {
+						method(e.target.value);
+						choose("Technical");
+						pick(["Python"]);
+						difficulty("Adaptive");
+						limit(5);
+						attach("");
+						review(false);
+						setEdit(undefined);
+					}}
+				>
+					<option value="exploratory">AI Exploratory Practice</option>
+					<option value="structured">Structured Assessment</option>
+				</select>
+			</label>
+			<p>
+				{structured
+					? "Practice with curated technical questions and explicit scoring rubrics. Scores are AI-assisted and based on validated assessment findings."
+					: "Practice with dynamically generated and personalized questions. Feedback is formative, and numerical scores may be provisional or unavailable."}
+			</p>
+
 			<div className="studio-fields">
 				<label>
 					Interview type
 					<select
 						value={kind}
+						disabled={structured}
 						onChange={(e) => {
 							choose(e.target.value);
 							review(false);
@@ -247,7 +291,12 @@ export function StudioSetup({ start }: { start: (setup: object) => void }) {
 					Difficulty
 					<select value={level} onChange={(e) => difficulty(e.target.value)}>
 						{["Adaptive", "Beginner", "Intermediate", "Advanced"].map((x) => (
-							<option key={x}>{x}</option>
+							<option
+								key={x}
+								disabled={structured && topics.some((t) => !available(t, x))}
+							>
+								{x}
+							</option>
 						))}
 					</select>
 				</label>
@@ -258,8 +307,10 @@ export function StudioSetup({ start }: { start: (setup: object) => void }) {
 						value={count}
 						onChange={(e) => limit(Number(e.target.value))}
 					>
-						{[5, 10, 15, 20].map((n) => (
-							<option key={n}>{n}</option>
+						{(structured ? [1, 3, 5, 10, 15, 20] : [5, 10, 15, 20]).map((n) => (
+							<option key={n} disabled={structured && n > capacity}>
+								{n}
+							</option>
 						))}
 					</select>
 				</label>
@@ -295,6 +346,14 @@ export function StudioSetup({ start }: { start: (setup: object) => void }) {
 			{technical && (
 				<fieldset>
 					<legend>Technical subjects</legend>
+					{structured && (
+						<p role="status">
+							{capacity} curated questions available. Adaptive uses the nearest
+							available difficulty.{" "}
+							{!supported &&
+								"Reduce the count, select other subjects or choose Adaptive."}
+						</p>
+					)}
 					<div className="row">
 						{subjects.map((t) => (
 							<button
@@ -310,6 +369,7 @@ export function StudioSetup({ start }: { start: (setup: object) => void }) {
 								}
 							>
 								{t}
+								{structured && ` (${available(t, level)})`}
 							</button>
 						))}
 					</div>
@@ -544,6 +604,7 @@ export function StudioSetup({ start }: { start: (setup: object) => void }) {
 					disabled={busy || !canStart}
 					onClick={() =>
 						start({
+							assessment,
 							role,
 							kind,
 							level,

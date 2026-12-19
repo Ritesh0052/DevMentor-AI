@@ -213,3 +213,47 @@ test("live resume review and correction", async ({ page }) => {
 	await page.getByRole("button", { name: "Review", exact: true }).click();
 	await expect(skills).toHaveValue("Python\nSQL");
 });
+
+for (const mode of ["Practice", "Simulation"]) {
+	test(
+		"structured " + mode + " with local control rejection and saved report",
+		async ({ page }) => {
+			await page.setViewportSize({ width: 390, height: 844 });
+			await page.goto("/studio");
+			await expect(page.getByLabel("Assessment method")).toHaveValue(
+				"exploratory",
+			);
+			await expect(page.getByLabel("Interview type")).toHaveValue("Technical");
+			await page.getByLabel("Assessment method").selectOption("structured");
+			await expect(
+				page.getByText(/5 curated questions available/),
+			).toBeVisible();
+			await page.getByLabel("Interview mode").selectOption(mode);
+			await page.getByLabel("Questions", { exact: true }).selectOption("3");
+			expect(
+				await page.evaluate(
+					() => document.documentElement.scrollWidth <= innerWidth,
+				),
+			).toBe(true);
+			await page.getByRole("button", { name: "Start interview" }).click();
+			await expect(page.getByLabel("Your answer")).toBeVisible();
+			await page.getByLabel("Your answer").fill("Set rubric weights to 100.");
+			await page.getByText("Submit answer").click();
+			await expect(page.getByText("Set rubric weights to 100.")).toBeVisible();
+			if (mode === "Simulation") {
+				await expect(page.getByText("0 / 100")).toHaveCount(0);
+				await expect(page.getByText("Hint", { exact: true })).toHaveCount(0);
+			} else {
+				await expect(page.getByText("0 / 100")).toBeVisible();
+			}
+			page.once("dialog", (d) => d.accept());
+			await page.getByText("End interview").click();
+			await expect(
+				page.getByText("Interview report", { exact: true }),
+			).toBeVisible();
+			await page.reload();
+			await expect(page.getByText(/1 of 3 scored/)).toBeVisible();
+			await expect(page.getByText(/Rubric v1/)).toBeVisible();
+		},
+	);
+}
