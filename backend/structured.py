@@ -119,6 +119,13 @@ def assess(q, spans, findings, rules, final=False):
         if findings[name] != expected:
             disputes.append(name)
             findings[name] = "unsure"
+    # A single excerpt can describe several faults. When a checked fault
+    # already explains it, require independent support for additional ones.
+    checked_errors = {v for v in rules.values() if v.startswith("wrong:")}
+    for name in required.keys() - rules.keys():
+        if findings[name] in checked_errors:
+            disputes.append(name)
+            findings[name] = "unsure"
     # A guarded right-child read is at least partial evidence, not
     # proof that the candidate read a nonexistent child.
     if q.id == "heap" and findings["bounds"].startswith("wrong:"):

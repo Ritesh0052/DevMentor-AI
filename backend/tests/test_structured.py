@@ -178,6 +178,22 @@ def test_selection(client):
     assert rounds[0]["subject"] != rounds[1]["subject"]
 
 
+def test_one_checked_fault_is_not_two():
+    rows = dict(
+        inner="wrong:E1",
+        outer="wrong:E1",
+        why="absent",
+        clear="yes:E1",
+        detail="absent",
+    )
+    a = "A list slice deep copies the nested values."
+    with pytest.raises(checks.Invalid):
+        sample("slice", a, rows)
+    result = sample("slice", a, rows, True)
+    assert result["score"] is None and result["disputed"] == ["outer"]
+    assert len(result["incorrect"]) == 1
+
+
 def test_quality_omission():
     rows = full(why="absent", clear="absent", detail="absent")
     with pytest.raises(checks.Invalid) as exc:
