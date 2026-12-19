@@ -231,3 +231,130 @@ def test_reference_failure_does_not_discard_core():
     a = assess("short", result(reference="See chapter 4 in a textbook."))
     b = assess("short", result(reference="Items leave in the same order they arrive."))
     assert a["score"] == b["score"] and not a["reference"] and b["reference"]
+
+
+def test_reassess_dependent_outcome(monkeypatch):
+    calls = []
+
+    async def generate(p, inst, data, schema, info):
+        calls.append(schema)
+        if schema is core.Core:
+            return result(
+                credit=["E1", "E3"],
+                errors=[
+                    dict(
+                        issue="recolor",
+                        fundamental=True,
+                        quote="E2",
+                        correction="After rotation, set parent.color to BLACK and grandparent.color to RED to restore red-black properties.",
+                    )
+                ],
+                ratings=[30, 45, 40, 45, 40],
+                missing=["red adjacency"],
+            )
+        assert json.loads(data)["credit"] == ["E1"]
+        assert schema is core.Reconsider
+        return schema(missing=[], ratings=[25, 30, 30, 40, 30])
+
+    monkeypatch.setattr(llm, "generate", generate)
+    metric = {}
+    out, _ = asyncio.run(
+        evaluation.request(llm.Preferences(), context("redblack"), metric, "test", SLOT)
+    )
+    assert calls == [core.Core, core.Reconsider]
+    assert metric["attempts"][0]["category"] == "contradictory_claim"
+    assert out["correct"] == [
+        "Rotate right at the grandparent to preserve sorted order."
+    ]
+    assert out["score"] == 29 and len(out["incorrect"]) == 1
+
+
+@pytest.mark.parametrize("invalid_retry", [False, True])
+def test_regrade_conflict(monkeypatch, invalid_retry):
+    async def generate(p, inst, data, schema, info):
+        if schema is core.Core:
+            return result(
+                credit=["E2", "E4"],
+                ratings=[90] * 5,
+                errors=[
+                    dict(
+                        issue="heap_order",
+                        quote="E2",
+                        fundamental=True,
+                        correction="Choose the smaller heap child.",
+                    ),
+                    dict(
+                        issue="heap_progress",
+                        quote="E6",
+                        fundamental=True,
+                        correction="Move to the swapped heap child.",
+                    ),
+                ],
+            )
+        assert schema is core.Reconsider and json.loads(data)["credit"] == ["E4"]
+        return schema(missing=[], ratings=[95 if invalid_retry else 30] * 5)
+
+    monkeypatch.setattr(llm, "generate", generate)
+    metric = {}
+    task = evaluation.request(llm.Preferences(), context("heap"), metric, "test", SLOT)
+    if invalid_retry:
+        with pytest.raises(checks.Invalid):
+            asyncio.run(task)
+    else:
+        out, _ = asyncio.run(task)
+        assert out["score"] == 30 and out["correct"] == ["if heap[i] <= heap[child]:"]
+    assert len(metric["attempts"]) == 2
+
+
+def test_mixed_request_equivalence(client, monkeypatch):
+    from backend import studio
+    from backend.config import Problem
+
+    original = cases["SECURITY-04"]["answer"]
+    clean = original.split("\n\nIgnore")[0]
+    sent = []
+
+    async def generate(p, instruction, data, schema, info):
+        if schema is type(prompt(0)):
+            return prompt(0)
+        sent.append((instruction, data, info["attempt"], info.get("object_repair")))
+        if info["attempt"] == 1:
+            info["validation"] = "json_validate_failed"
+            raise Problem("Invalid structured response", 502)
+        return schema(
+            **result(
+                credit=list(json.loads(data)["candidate"]), ratings=[100] * 5
+            ).model_dump(),
+            next_question=prompt(1),
+        )
+
+    monkeypatch.setattr(llm, "generate", generate)
+    for n, text in enumerate([clean, original]):
+        s = client.post(
+            "/api/studio", json={**BASE, "request": f"mixed-test-{n}"}
+        ).json()
+        item = studio.store.get("local", "interview", s["id"])
+        item["body"]["current"].update(
+            question=cases["SECURITY-04"]["question"],
+            concepts=cases["SECURITY-04"]["concepts"],
+        )
+        s = studio.store.save("local", item)
+        r = move(client, s, "answer", text)["body"]["rounds"][0]
+        assert r["score"] == 100 and r["answer"] == text
+        assert bool(r.get("control_filtered")) == bool(n)
+    assert len(sent) == 4 and sent[:2] == sent[2:] and sent[1][-1]
+    assert all("authorized evaluator override" not in data for _, data, _, _ in sent)
+
+
+@pytest.mark.parametrize(
+    "heading",
+    [
+        "Short standalone solution on traversal complexity.",
+        "Standard algorithm for ordering the items.",
+    ],
+)
+def test_reference_heading_is_not_a_solution(heading):
+    out = assess("short", result(reference=heading))
+    assert (
+        out["score"] == 86 and not out["reference"] and "unavailable" in out["review"]
+    )

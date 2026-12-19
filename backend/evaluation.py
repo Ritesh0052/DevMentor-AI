@@ -411,23 +411,25 @@ async def request(p, data, metric, uid, slot=None):
             meta["outcome"] = "retry"
             if (
                 compact
-                and failure in ("contradictory_omission", "optional_detail")
+                and (
+                    isinstance(exc, core_review.Regrade)
+                    or failure in ("contradictory_omission", "optional_detail")
+                )
                 and isinstance(raw, core_review.Core)
             ):
-                # The verified attributions are frozen. Reconsider only the
-                # disputed coverage and all ratings it could have affected.
-                saved = raw
+                # Never reuse scores after removing disputed evidence.
+                saved = exc.retained if isinstance(exc, core_review.Regrade) else raw
                 schema = core_review.Reconsider
                 meta["repair_scope"] = "coverage_and_ratings"
                 payload = json.dumps(
                     {
                         **core_review.context(data, spans),
-                        "credit": raw.credit,
-                        "errors": [e.model_dump() for e in raw.errors],
+                        "credit": saved.credit,
+                        "errors": [e.model_dump() for e in saved.errors],
                     }
                 )
                 instruction = (
-                    "Reassess missing requirements and all five ratings for these fixed findings. Only list concepts explicitly required AND wholly absent. Never deduct optional depth. "
+                    "Reassess missing requirements and all five ratings for these fixed findings. Treat each confirmed check as fundamental. Credit only retained IDs. Only list concepts explicitly required AND wholly absent. Never deduct optional depth. "
                     + core_review.RATINGS
                 )
             elif compact:
