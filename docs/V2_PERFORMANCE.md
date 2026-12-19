@@ -163,3 +163,7 @@ Final local qwen3:4b Edge confirmation used two calls. Question generation took 
 ## Stage 4.1 · USER_ACCEPTANCE_PENDING
 
 Development samples across revisions used 31 Fast, 7 Advanced and 3 local probe calls plus two local Studio browser calls. All resumed Fast assessments required repair. See linked token and latency breakdown. [Verification](STAGE_4_1_VERIFICATION.md) and [manual checklist](STAGE_4_2_ACCEPTANCE.md).
+
+## Stage 4.3
+
+See STAGE_4_3_VERIFICATION for per-attempt latency and usage. Fast validated 4/8, Advanced 1/5, local 0/1 substantive cases. Local took 234.672 s with repair. No performance guarantee.

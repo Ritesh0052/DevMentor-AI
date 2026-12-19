@@ -78,3 +78,7 @@ Settings must match the selected provider. Groq requires consent. A model choice
 ## Stage 4.1 · USER_ACCEPTANCE_PENDING
 
 POST /api/studio/{uid} accepts continue_unscored with the current revision for saved pending answers. It retains answer text with null score and evaluation_failed. Optional fields include phase, failure, topic_id, observations, partial, profile_evidence and report fields failed, improved, insufficient and study_plan. Profile warnings are preview-only. [Verification](STAGE_4_1_VERIFICATION.md) and [manual checklist](STAGE_4_2_ACCEPTANCE.md).
+
+## Stage 4.3
+
+Studio v2 adds evaluation_version on new bodies, scored rounds and new reports, rubric_version on scored rounds, excluded on reports and evaluation_id and outcome on operation metrics. Job fields include eligibility. Simulation redaction still applies. New reports and performance ignore earlier v2 ratings. Historical reports remain readable unchanged. A saved unverified answer supports revision-checked retry or continue_unscored. No new endpoints.

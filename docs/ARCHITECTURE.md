@@ -70,3 +70,7 @@ Local Ollama uses a non-null next-question grammar when slots remain. If all fiv
 ## Stage 4.1 · USER_ACCEPTANCE_PENDING
 
 Studio now isolates controls, checks excerpt identifiers and named technical claims, validates weighted grades and permits one automatic regeneration. Failed saved answers can continue explicitly without scoring. Additive item fields require no DDL. See the linked reference for superseding behavior. [Verification](STAGE_4_1_VERIFICATION.md) and [manual checklist](STAGE_4_2_ACCEPTANCE.md).
+
+## Stage 4.3
+
+Persist the original answer first. Partition control clauses and grade-shaped JSON locally. Ambiguous content can remain pending. Pass redacted excerpts and named static checks to a single bounded review with one possible regeneration. Reconcile quotes, question anchors, concepts, omissions and ratings before server weighting. Static rules do not execute code or prove entailment. Versions separate new knowledge from legacy summaries without rewriting stored items. Preserve single-worker revision checks.

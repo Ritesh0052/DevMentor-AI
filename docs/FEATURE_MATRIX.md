@@ -39,3 +39,7 @@ IDs reference module letters and sections in PROJECT_SPECIFICATION.md. Paths und
 ## Stage 4.1 · USER_ACCEPTANCE_PENDING
 
 Studio v2 adds claim validation, local profile links, canonical labels, progress-aware reports and continue_unscored. Older records remain readable. Model errors and quota failures remain possible. [Verification](STAGE_4_1_VERIFICATION.md) and [manual checklist](STAGE_4_2_ACCEPTANCE.md).
+
+## Stage 4.3
+
+Studio adds control partition, named algorithm checks, versioned report eligibility and editable JD eligibility. Failed live gates prevent acceptance. See STAGE_4_3_DEFECT_MATRIX.

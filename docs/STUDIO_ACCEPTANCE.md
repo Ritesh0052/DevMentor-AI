@@ -41,3 +41,7 @@ Questions vary. Adapt these examples to what was actually asked.
 | Describe a team conflict. | I compared two designs with a shared load test, recorded the trade-off and helped agree a threshold. Next time I would ask for success criteria earlier. | Assess personal action, specifics, outcome and reflection. |
 
 Flag unsupported criticism, invented facts or inaccurate code feedback. A passing schema and a plausible number cannot verify factual correctness.
+
+## Stage 4.3
+
+Stage 4.2 rejected. Stage 4.3 failed live gates. Use STAGE_4_4_ACCEPTANCE only after corrective verification. Earlier reports are historical. Filtered text remains visible in the saved answer. Failed evaluations can continue unscored.

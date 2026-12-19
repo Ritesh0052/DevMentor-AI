@@ -92,3 +92,7 @@ The provider receives untrusted JSON data under fixed instructions without tools
 ## Stage 4.1 · USER_ACCEPTANCE_PENDING
 
 The Stage 4.1 pip-audit recorded nine rows across eight distinct IDs for chromadb 1.5.9 and orjson 3.13.0 as detailed above. npm audit reported zero. No dependency changes. Public deployment remains blocked. Links are local inert text. Profile excerpts can persist with rounds. One auto-retry can resend the same reviewed context to the selected provider. Logs contain attempt metadata, not raw answers. Input filtering, quote checks and server scoring cannot guarantee immunity to manipulation. Use one loopback worker. [Verification](STAGE_4_1_VERIFICATION.md) and [manual checklist](STAGE_4_2_ACCEPTANCE.md).
+
+## Stage 4.3
+
+Personal local use only. pip-audit returned nine rows and eight distinct IDs with no listed fixes. ChromaDB 1.5.9 has PYSEC-2026-311 (duplicated), 3813, 3814 and 3815. orjson 3.13.0 has PYSEC-2026-4403 through 4406. npm audit returned zero. Keep services on loopback and restrict input sources and data directory access. Re-audit and verify compatible updates against retrieval before deployment. No public release. Prior exposed key rotation is unconfirmed. Owner should revoke and replace if outstanding. Operation logs contain metadata, never intended for answer or document content. Keep diagnostics local. Heuristic input and evidence checks can miss manipulation or reject legitimate discussion.

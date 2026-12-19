@@ -104,3 +104,7 @@ Owner reported failures in six scenarios and authorized corrections only. Audit 
 ## Stage 4.1 · USER_ACCEPTANCE_PENDING
 
 Baseline 7b853f8, audit f513913, scoring efbadfd, profiles and reporting 3fcebbf, named checks and repair a89fdfb. Frontend adds grouped review, visible recovery, evidence and report states. 185 Python and 16 frontend cases passed. Use git diff --name-only 7b853f8 HEAD for scope. Next owner retest only. No push or later stage. [Verification](STAGE_4_1_VERIFICATION.md) and [manual checklist](STAGE_4_2_ACCEPTANCE.md).
+
+## Stage 4.3
+
+Stage 4.2 rejected overall. Stage 4.3 FAILED ACCEPTANCE GATES. Base 829e5b3, fixtures ed5826c, implementation 54ca5d9. See STAGE_4_3_PROGRESS and STAGE_4_3_VERIFICATION for bounded evidence. No Stage 5.

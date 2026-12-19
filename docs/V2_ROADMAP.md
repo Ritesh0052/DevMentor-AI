@@ -29,3 +29,7 @@ The existing [dependency advisories](SECURITY.md) remain unresolved. Public depl
 ## Stage 4.1 · USER_ACCEPTANCE_PENDING
 
 Owner retest required. Track hosted first-pass failures, false omissions, alternative code interpretation, local latency and extraction ambiguity. No authorization for Stage 5 or 6. [Verification](STAGE_4_1_VERIFICATION.md) and [manual checklist](STAGE_4_2_ACCEPTANCE.md).
+
+## Stage 4.3
+
+Hold at corrective verification. Resolve failed technical and live gates before proposing STAGE_4_4_ACCEPTANCE. Later stages require separate authorization.
