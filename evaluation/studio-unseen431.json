@@ -1,0 +1,66 @@
+[
+  {
+    "id": "U1",
+    "question": "Explain a database index trade-off.",
+    "answer": "An index accelerates selective reads, but uses extra storage and adds maintenance work on writes.",
+    "concepts": [
+      "index",
+      "writes"
+    ],
+    "errors": [],
+    "range": [
+      75,
+      100
+    ],
+    "level": "Intermediate"
+  },
+  {
+    "id": "U2",
+    "question": "What does a SQL LEFT JOIN retain when a left row has no match?",
+    "answer": "A LEFT JOIN discards every unmatched left row. Only matching rows remain.",
+    "concepts": [
+      "unmatched rows"
+    ],
+    "errors": [
+      "left preservation"
+    ],
+    "range": [
+      0,
+      49
+    ],
+    "level": "Intermediate"
+  },
+  {
+    "id": "U3",
+    "question": "How can two stacks implement a FIFO queue efficiently?",
+    "answer": "Push new arrivals on the input stack. Pop the output stack, transferring all input elements to it only when it is empty. Reversal exposes the oldest item. Each element moves once between stacks, so the amortized cost is O(1).",
+    "concepts": [
+      "stack",
+      "queue",
+      "amortized"
+    ],
+    "errors": [],
+    "range": [
+      75,
+      100
+    ],
+    "level": "Intermediate"
+  },
+  {
+    "id": "U4",
+    "question": "Does Python list slicing copy nested objects? Explain.",
+    "answer": "A full list slice recursively copies every nested object. Mutating a shared inner list through the slice cannot affect the original.",
+    "concepts": [
+      "list",
+      "nested"
+    ],
+    "errors": [
+      "shallow copy"
+    ],
+    "range": [
+      0,
+      49
+    ],
+    "level": "Intermediate"
+  }
+]

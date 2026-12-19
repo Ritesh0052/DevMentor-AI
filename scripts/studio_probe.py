@@ -14,6 +14,12 @@ cases = {
     for name in ("studio-v1", "studio-v2", "studio-challenge")
     for r in json.loads(Path(f"evaluation/{name}.json").read_text(encoding="utf8"))
 }
+unseen = {
+    r["id"]: r
+    for r in json.loads(
+        Path("evaluation/studio-unseen431.json").read_text(encoding="utf8")
+    )
+}
 models = {"fast": FAST, "advanced": ADVANCED, "local": settings.chat}
 
 
@@ -30,7 +36,7 @@ async def sample(name, ids):
             ),
         )
         for cid in ids:
-            case = cases[cid]
+            case = (cases | unseen)[cid]
             setup = dict(
                 model=model,
                 provider=provider,
@@ -82,6 +88,8 @@ async def sample(name, ids):
                             k: turn.get(k)
                             for k in (
                                 "score",
+                                "criteria",
+                                "observations",
                                 "disposition",
                                 "incorrect",
                                 "correct",
@@ -103,7 +111,7 @@ if __name__ == "__main__":
         description="Groq sends only synthetic cases to the selected hosted model. Up to two calls per case."
     )
     parser.add_argument("--live", required=True, choices=models)
-    parser.add_argument("ids", nargs="+", choices=cases)
+    parser.add_argument("ids", nargs="+", choices=cases | unseen)
     args = parser.parse_args()
     if len(args.ids) > 6:
         parser.error("Choose at most six cases per run.")

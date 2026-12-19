@@ -259,16 +259,18 @@ def check_question(prompt: Prompt, rounds: list[dict], slot=None):
         raise Problem("Repeated question. Retry for a different one.", 502)
 
 
+def weighted_score(weights, ratings):
+    return round(
+        sum(w * v for w, v in zip(weights.values(), ratings, strict=True)) / 100, 2
+    )
+
+
 def evaluate(slot, answer: str, grade: Assessment) -> dict:
     for c in grade.criteria:
         if not checks.supported(c.quote, answer) or (c.score > 0 and not c.quote):
             raise checks.Invalid("criterion_evidence")
     weights = rubric(slot)
-    score = round(
-        sum(w * c.score for w, c in zip(weights.values(), grade.criteria, strict=True))
-        / 100,
-        2,
-    )
+    score = weighted_score(weights, [c.score for c in grade.criteria])
     if (
         (score == 0 and grade.correct)
         or (score >= 80 and not grade.correct)

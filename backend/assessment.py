@@ -175,6 +175,8 @@ ALIASES = {word: group.split()[0] for group in GROUPS for word in group.split()}
 def terms(value):
     value = re.sub(r"(?i)\bfirst[ -]in[,]?[ -]first[ -]out\b", "fifo", value)
     value = re.sub(r"(?i)\blast[ -]in[,]?[ -]first[ -]out\b", "lifo", value)
+    value = re.sub(r"(?i)\bpredict\w* before (?:updat|train)\w*", "prequential", value)
+    value = re.sub(r"(?i)\bfirst (?:position )?not less than", "lower bound", value)
     return {
         ALIASES.get(w, w.rstrip("s"))
         for w in re.findall(r"[a-z0-9]+", value.casefold())

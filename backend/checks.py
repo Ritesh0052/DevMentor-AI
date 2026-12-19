@@ -102,13 +102,20 @@ def covered(concept, answer):
     )
     if label and f" {label} " in f" {key(answer)} ":
         return True
+    # Recognize an acronym spelled out using consecutive words.
+    if re.fullmatch(r"[A-Z]{3,8}", concept):
+        initials = "".join(w[0] for w in re.findall(r"[a-z]+", answer.casefold()))
+        if concept.casefold() in initials:
+            return True
     aliases = {
         r".*gradual drift.*": r"gradual drift",
         r".*threshold.*": r"threshold",
         r".*false.alarm.*": r"false.alarm",
-        r".*prequential.*": r"prequential|predict.{0,40}before.{0,30}train",
+        r".*prequential.*": r"prequential|predict.{0,40}before.{0,30}(?:train|updat)",
         r".*label (?:quality|reliability).*": r"verified labels?|trusted labels?",
         r".*(?:available capacity|capacity limit).*": r"available capacity|near capacity|free slots?",
+        r".*(?:lower.bound|first position not less).*": r"first (?:position )?not less|lower.bound",
+        r".*(?:sift.down index|index update).*": r"mov\w* to (?:the )?selected child|\b\w+\s*(?:=|<-)\s*child\b",
         r".*load factor.*": r"load factors?",
         r".*worst.case.*": r"worst.case",
         r".*cache locality.*": r"cache locality",

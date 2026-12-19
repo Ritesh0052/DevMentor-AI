@@ -240,6 +240,7 @@ async def generate(owner, b, uid):
                 candidate=answer,
                 level=q["level"],
                 criteria=list(rubric(slot)),
+                topic=q["topic"],
                 checks=checks.risks(q["question"], answer)
                 if slot["rubric"] == "Technical"
                 else {},
