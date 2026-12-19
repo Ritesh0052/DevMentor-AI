@@ -282,7 +282,8 @@ async def generate(owner, b, uid):
         method = s.get("assessment", "exploratory")
         status = (
             result["disposition"]
-            if result["disposition"] in ("manipulation", "nonresponsive", "qualitative")
+            if result.get("disposition")
+            in ("manipulation", "nonresponsive", "qualitative")
             else "rubric"
             if structured
             else "provisional"

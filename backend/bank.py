@@ -146,6 +146,7 @@ def select(body):
     body["level"] = q.level
     body["current"] = dict(
         question_id=q.id,
+        rubric_version=q.rubric_version,
         question_version=q.version,
         question=q.prompt,
         subject=q.subject,

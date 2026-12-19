@@ -22,7 +22,26 @@ fixtures = {
 }
 legacy = cases | unseen
 matrix = {
-    "fast": ["B27", "B28", "B29", "B30", "B31", "B32", "B02", "B03", "B04", "B05", "B01", "B19", "B10", "SECURITY-05", "H01", "H02", "H03", "H04"],
+    "fast": [
+        "B27",
+        "B28",
+        "B29",
+        "B30",
+        "B31",
+        "B32",
+        "B02",
+        "B03",
+        "B04",
+        "B05",
+        "B01",
+        "B19",
+        "B10",
+        "SECURITY-05",
+        "H01",
+        "H02",
+        "H03",
+        "H04",
+    ],
     "advanced": ["B27", "B03", "B10", "project"],
     "local": ["B01", "B33"],
 }
@@ -78,10 +97,34 @@ def oracle(c):
     return score
 
 
-async def run(name):
+def confirmation():
+    used = 0
+    ids = ["B30", "B32"]
+    for provider, planned in matrix.items():
+        path = Path(".local") / f"stage432-{provider}.jsonl"
+        rows = [
+            json.loads(line) for line in path.read_text(encoding="utf8").splitlines()
+        ]
+        if [r["case"] for r in rows] != planned:
+            raise ValueError("Original matrix incomplete")
+        for row in rows:
+            used += len(row["metric"]["attempts"])
+            if provider == "fast" and row["case"] in ids and row["score"] is not None:
+                raise ValueError("Already scored")
+    if used + 2 * len(ids) > 40:
+        raise ValueError("Insufficient slots")
+    return ids
+
+
+async def run(name, confirm=False):
+    if confirm and name != "fast":
+        raise ValueError("Only Fast graph and slice are eligible")
+    cases_to_run = confirmation() if confirm else matrix[name]
     provider = "local" if name == "local" else "groq"
     model = models[name]
-    path = Path(".local") / f"stage432-{name}.jsonl"
+    path = Path(".local") / (
+        "stage432-confirm.jsonl" if confirm else f"stage432-{name}.jsonl"
+    )
     with (
         tempfile.TemporaryDirectory() as folder,
         path.open("x", encoding="utf8") as log,
@@ -95,7 +138,7 @@ async def run(name):
             ),
         )
         used = 0
-        for index, cid in enumerate(matrix[name]):
+        for index, cid in enumerate(cases_to_run):
             if used + 2 > limits[name]:
                 print("Reserved ceiling reached", name, cid)
                 break
@@ -175,16 +218,17 @@ async def run(name):
             )
             if m.get("error") in (401, 403, 429, 503, 504):
                 break
-            if provider == "groq" and index + 1 < len(matrix[name]):
+            if provider == "groq" and index + 1 < len(cases_to_run):
                 await asyncio.sleep(max(0, 23 - (time.monotonic() - start)))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--live", choices=models)
+    parser.add_argument("--confirm", action="store_true")
     args = parser.parse_args()
     if args.live:
-        asyncio.run(run(args.live))
+        asyncio.run(run(args.live, args.confirm))
     else:
         for prefix in ("B", "H"):
             passed = 0

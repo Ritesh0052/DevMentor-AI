@@ -245,6 +245,12 @@ def validate(raw, slot, data, spans):
     errors = [o["detail"] for o in observations]
     missing = checks.unique(raw.missing)
     for name in missing:
+        if (
+            slot.get("project")
+            and checks.key(name) in {"unknowns", "unknown details", "unknown"}
+            and re.search(r"(?i)unavailable|unknown|not recorded", answer)
+        ):
+            raise checks.Invalid("contradictory_omission")
         if checks.covered(name, answer) or checks.concept_key(name) in checked:
             raise checks.Invalid("contradictory_omission")
         if not assessment.terms(name) & anchors:

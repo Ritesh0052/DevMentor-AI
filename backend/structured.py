@@ -32,6 +32,17 @@ def constraints(q, answer, spans):
         for name in checks.risks(q.prompt, text).keys() & known:
             rules[name] = "wrong:" + key
         if (
+            q.id == "fifo"
+            and re.search(
+                r"(?i)\b(?:newest|latest|last (?:arrival|entry))\b.{0,30}\bfirst\b",
+                text,
+            )
+            and not re.search(
+                r"(?i)\b(?:not|never|instead|unlike|lifo|stack|wrong)\b", text
+            )
+        ):
+            rules["order"] = "wrong:" + key
+        if (
             q.id == "join"
             and re.search(
                 r"(?i)(?:discard|drop|exclude|remove)\w* (?:every |all )?unmatched left",
@@ -76,8 +87,16 @@ def prepare(q, answer, spans):
         *(s + ":" + key for key in spans for s in ("yes", "part", "wrong")),
     ]
     value = Literal[tuple(choices)] if len(spans) <= 16 else str
+    quality = (
+        Literal[tuple(x for x in choices if not x.startswith("wrong:"))]
+        if len(spans) <= 16
+        else str
+    )
     schema = create_model(
-        "Evidence", __base__=Contract, **{k: (value, ...) for k in [*rows, *QUALITY]}
+        "Evidence",
+        __base__=Contract,
+        **{k: (value, ...) for k in rows},
+        **{k: (quality, ...) for k in QUALITY},
     )
     payload = dict(
         question=q.prompt,
@@ -100,6 +119,13 @@ def assess(q, spans, findings, rules, final=False):
         if findings[name] != expected:
             disputes.append(name)
             findings[name] = "unsure"
+    # A guarded right-child read is at least partial evidence, not
+    # proof that the candidate read a nonexistent child.
+    if q.id == "heap" and findings["bounds"].startswith("wrong:"):
+        evidence = spans.get(findings["bounds"].partition(":")[2], "")
+        if re.search(r"\b(\w+)\s*<\s*\w+\.size\s+and\s+\w+\[\1\]", evidence):
+            disputes.append("bounds")
+            findings["bounds"] = "unsure"
     # A claim that an invariant follows from a faulty update cannot earn
     # credit. Its consequence is not a second independent deduction.
     dependent = "recolor" in rules and "invariant" in required
@@ -162,6 +188,10 @@ def assess(q, spans, findings, rules, final=False):
             )
         if state == "unsure" and name not in disputes:
             disputes.append(name)
+    # A complete technical explanation with no quality evidence at all
+    # needs review before we can justify the other 40% of the score.
+    if points == total and all(state == "absent" for state, _ in ratings.values()):
+        disputes.extend(QUALITY)
     if disputes and not final:
         raise checks.Invalid("disputed_evidence")
 
