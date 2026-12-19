@@ -25,6 +25,27 @@
 	font-weight: 600;
 	font-size: 14px;
 }
+.studio label,
+.studio-layout section,
+.studio-layout fieldset {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.studio-layout fieldset legend {
+	padding: 12px 0;
+	color: var(--accent);
+}
+.studio-layout textarea {
+	min-height: 5rem;
+	resize: vertical;
+	line-height: 1.45;
+}
+.studio-layout label::first-letter {
+	text-transform: uppercase;
+}
+.workspace4 summary {
+	cursor: pointer;
+}
 .studio input:not([type="checkbox"]),
 .studio select,
 .studio textarea {

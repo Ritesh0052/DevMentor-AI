@@ -19,6 +19,10 @@ const profileKeys = [
 	"languages",
 	"frameworks",
 	"technologies",
+	"tools",
+	"databases",
+	"soft_skills",
+	"spoken",
 	"projects",
 	"education",
 	"experience",
@@ -26,6 +30,7 @@ const profileKeys = [
 	"certifications",
 	"achievements",
 	"github",
+	"links",
 ];
 const jobKeys = [
 	"required",
@@ -33,9 +38,45 @@ const jobKeys = [
 	"responsibilities",
 	"experience",
 	"topics",
+	"qualifications",
+	"education",
+	"behavioral",
 ];
 const blank = (keys: string[]) => Object.fromEntries(keys.map((k) => [k, []]));
 const lines = (v: string[]) => v.map((x) => x.trim()).filter(Boolean);
+const labels: Record<string, string> = {
+	languages: "Programming languages",
+	frameworks: "Frameworks and libraries",
+	tools: "Developer tools",
+	soft_skills: "Soft skills",
+	spoken: "Spoken languages",
+	github: "GitHub URLs",
+	links: "Other profile and certificate URLs",
+	required: "Required technical skills",
+	preferred: "Preferred technical skills",
+	behavioral: "Behavioral expectations",
+	topics: "Technical topics",
+	experience: "Experience",
+	qualifications: "Qualifications",
+};
+const groups: Record<string, string[]> = {
+	"Technical background": [
+		"skills",
+		"languages",
+		"frameworks",
+		"technologies",
+		"tools",
+		"databases",
+	],
+	"Projects and experience": [
+		"projects",
+		"experience",
+		"internships",
+		"achievements",
+	],
+	"Education and credentials": ["education", "certifications"],
+	"Communication and links": ["soft_skills", "spoken", "github", "links"],
+};
 function Editor({
 	fields,
 	set,
@@ -46,21 +87,53 @@ function Editor({
 	return (
 		<>
 			<p>One entry per line. Leave unknown details blank.</p>
-			<div className="studio-fields">
-				{Object.keys(fields).map((key) => (
-					<label key={key}>
-						{key}
-						<textarea
-							maxLength={14000}
-							value={fields[key].join("\n")}
-							placeholder="Not listed"
-							onChange={(e) =>
-								set({ ...fields, [key]: e.target.value.split("\n") })
-							}
-						/>
-					</label>
-				))}
-			</div>
+			{Object.entries(
+				"required" in fields
+					? {
+							"Skills and duties": [
+								"required",
+								"preferred",
+								"topics",
+								"responsibilities",
+							],
+							"Candidate requirements": [
+								"education",
+								"qualifications",
+								"experience",
+								"behavioral",
+							],
+						}
+					: groups,
+			).map(([name, keys]) => (
+				<fieldset key={name}>
+					<legend>{name}</legend>
+					<div className="studio-fields">
+						{keys.map((key) => (
+							<label key={key}>
+								{labels[key] ?? key}
+								<textarea
+									rows={
+										[
+											"experience",
+											"projects",
+											"required",
+											"responsibilities",
+										].includes(key)
+											? 5
+											: 3
+									}
+									maxLength={14000}
+									value={(fields[key] ?? []).join("\n")}
+									placeholder="Not listed"
+									onChange={(e) =>
+										set({ ...fields, [key]: e.target.value.split("\n") })
+									}
+								/>
+							</label>
+						))}
+					</div>
+				</fieldset>
+			))}
 		</>
 	);
 }
@@ -86,6 +159,7 @@ export function StudioSetup({ start }: { start: (setup: object) => void }) {
 	const [mode, switchMode] = useState("Practice");
 	const [model, select] = useState(prefs.model);
 	const [resume, attach] = useState("");
+	const [warnings, setWarnings] = useState<string[]>([]);
 	const [edit, setEdit] = useState<Fields>();
 	const [editing, setEditing] = useState("");
 	const [text, paste] = useState("");
@@ -159,7 +233,10 @@ export function StudioSetup({ start }: { start: (setup: object) => void }) {
 					<input
 						maxLength={120}
 						value={role}
-						onChange={(e) => target(e.target.value)}
+						onChange={(e) => {
+							target(e.target.value);
+							approve(false);
+						}}
 					/>
 				</label>
 				<label>
@@ -301,6 +378,10 @@ export function StudioSetup({ start }: { start: (setup: object) => void }) {
 					</div>
 					{job && (
 						<>
+							<p>
+								Keep one complete requirement on each line. Check topics after
+								editing requirements. Leave out contact details.
+							</p>
 							<Editor
 								fields={job}
 								set={(v) => {
@@ -344,11 +425,12 @@ export function StudioSetup({ start }: { start: (setup: object) => void }) {
 								e.target.value = "";
 								if (file)
 									run(async () => {
-										const fields = await upload<Fields>(
+										const { warnings: notes, ...fields } = await upload<Fields>(
 											"/studio/profile",
 											file,
 										);
 										setEditing("");
+										setWarnings(notes ?? []);
 										setEdit(fields);
 										review(false);
 									});
@@ -359,6 +441,7 @@ export function StudioSetup({ start }: { start: (setup: object) => void }) {
 						type="button"
 						onClick={() => {
 							setEditing("");
+							setWarnings([]);
 							setEdit(blank(profileKeys));
 						}}
 					>
@@ -375,7 +458,8 @@ export function StudioSetup({ start }: { start: (setup: object) => void }) {
 								type="button"
 								onClick={() => {
 									setEditing(p.id);
-									setEdit(p.body);
+									setWarnings([]);
+									setEdit({ ...blank(profileKeys), ...p.body });
 								}}
 							>
 								Review
@@ -408,6 +492,15 @@ export function StudioSetup({ start }: { start: (setup: object) => void }) {
 					)}
 					{edit && (
 						<>
+							<p>
+								Check section boundaries, wrapped lines and link targets before
+								saving. Link targets stay local.
+							</p>
+							{warnings.map((w) => (
+								<p role="status" key={w}>
+									{w}
+								</p>
+							))}
 							<Editor fields={edit} set={setEdit} />
 							{!valid(edit) && (
 								<p>Limit fields to 60 lines of 1,200 characters each.</p>

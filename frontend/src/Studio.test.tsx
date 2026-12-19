@@ -39,7 +39,13 @@ vi.mock("./common", () => ({
 	],
 }));
 vi.mock("./api", () => ({ request: vi.fn(), date: () => "Today" }));
-afterEach(cleanup);
+const original = structuredClone(session);
+afterEach(() => {
+	cleanup();
+	Object.assign(session, structuredClone(original));
+	vi.clearAllMocks();
+	vi.restoreAllMocks();
+});
 it("preserves an ungraded Simulation answer as inert text and retries only its revision", async () => {
 	const view = render(
 		<MemoryRouter initialEntries={["/studio?id=test"]}>
@@ -86,4 +92,134 @@ it("requires hosted consent and reviewed profile fields", () => {
 			.getByRole("button", { name: "Start interview" })
 			.hasAttribute("disabled"),
 	).toBe(true);
+});
+
+function openSession() {
+	return render(
+		<MemoryRouter initialEntries={["/studio?id=test"]}>
+			<Studio />
+		</MemoryRouter>,
+	);
+}
+it("offers explicit unscored recovery and prevents duplicate retry actions", async () => {
+	Object.assign(session.body, {
+		failure: "failed",
+		error: "Invalid structured response",
+	});
+	const v = openSession();
+	expect(v.getByRole("alert").textContent).toContain("Invalid structured");
+	vi.spyOn(window, "confirm").mockReturnValue(true);
+	let reject!: (e: Error) => void;
+	vi.mocked(request).mockImplementationOnce(
+		() =>
+			new Promise((_, fail) => {
+				reject = fail;
+			}),
+	);
+	fireEvent.click(v.getByText("Continue unscored"));
+	expect(v.getByText("Retry evaluation").hasAttribute("disabled")).toBe(true);
+	fireEvent.click(v.getByText("Retry evaluation"));
+	expect(request).toHaveBeenCalledTimes(1);
+	expect(request).toHaveBeenCalledWith(
+		"/studio/test",
+		{ revision: 23, action: "continue_unscored", answer: "" },
+		"POST",
+		expect.anything(),
+	);
+	reject(new Error("Disconnected"));
+	await v.findByText(/Disconnected/);
+	expect(v.getByText(session.body.current.answer)).toBeTruthy();
+});
+it("prevents duplicate submission and retains an unsaved draft after a connection error", async () => {
+	session.body.current.answer = "";
+	const v = openSession();
+	const area = v.getByLabelText("Your answer") as HTMLTextAreaElement;
+	fireEvent.change(area, { target: { value: "my draft" } });
+	vi.mocked(request).mockRejectedValueOnce(new Error("Disconnected"));
+	const submit = v.getByText("Submit answer");
+	fireEvent.click(submit);
+	fireEvent.click(submit);
+	expect(submit.hasAttribute("disabled")).toBe(true);
+	await v.findByText(/Disconnected/);
+	expect(request).toHaveBeenCalledTimes(1);
+	expect(area.value).toBe("my draft");
+});
+it("shows server-confirmed retry and pause states", async () => {
+	Object.assign(session.body, { working: true, phase: "retrying" });
+	const v = openSession();
+	expect(v.getByText(/Automatic retry/)).toBeTruthy();
+	expect(v.getByRole("progressbar").getAttribute("max")).toBe("5");
+	v.unmount();
+	Object.assign(session.body, { status: "paused", working: false });
+	const paused = openSession();
+	vi.mocked(request).mockRejectedValueOnce(new Error("Offline"));
+	fireEvent.click(paused.getByText("Resume interview"));
+	await paused.findByText(/Offline/);
+	expect(request).toHaveBeenCalledWith(
+		"/studio/test",
+		{ revision: 23, action: "resume", answer: "" },
+		"POST",
+		expect.anything(),
+	);
+});
+it("renders a scored report and separates failed answers and improvement", () => {
+	Object.assign(session.body, {
+		status: "complete",
+		rounds: [
+			{
+				question: "First question",
+				answer: "Retained",
+				evaluation_failed: true,
+			},
+		],
+		report: {
+			overall: 77,
+			topics: { Python: 77 },
+			criteria: { Reasoning: 77 },
+			answered: 1,
+			failed: 1,
+			skipped: 0,
+			unanswered: 3,
+			hints: 0,
+			improved: [{ concept: "iteration", previous: 1, question: 3 }],
+			study_plan: [
+				{
+					topic: "Python",
+					weakness: "iteration",
+					priority: "High",
+					difficulty: "Beginner",
+					action: "Trace the loop",
+					exercise: "Change a boundary",
+					target: "Check both outcomes",
+					reason: "Missing boundary",
+				},
+			],
+		},
+	});
+	const v = openSession();
+	expect(v.getByText(/1 unscored/)).toBeTruthy();
+	expect(v.getByText(/Check both outcomes/)).toBeTruthy();
+	expect(v.getByText(/questions 1/)).toBeTruthy();
+	expect(v.getByText(/Evaluation failed/)).toBeTruthy();
+});
+it("groups editable JD fields and invalidates confirmation on changes", () => {
+	const v = render(
+		<MemoryRouter>
+			<Studio />
+		</MemoryRouter>,
+	);
+	fireEvent.change(v.getByLabelText("Interview type"), {
+		target: { value: "Job description" },
+	});
+	fireEvent.click(v.getByText("Enter manually"));
+	const skills = v.getByLabelText("Required technical skills");
+	fireEvent.change(skills, { target: { value: "Python and SQL" } });
+	const check = v.getByLabelText(/I reviewed/) as HTMLInputElement;
+	fireEvent.click(check);
+	expect(check.checked).toBe(true);
+	fireEvent.change(v.getByLabelText("Qualifications"), {
+		target: { value: "Certificate" },
+	});
+	expect(check.checked).toBe(false);
+	expect((skills as HTMLTextAreaElement).value).toBe("Python and SQL");
 });

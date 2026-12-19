@@ -14,11 +14,16 @@ type Round = {
 	hint?: string;
 	followup?: boolean;
 	skipped?: boolean;
+	evaluation_failed?: boolean;
+	disposition?: string;
+	profile_evidence?: string[];
+	control_filtered?: boolean;
 	score?: number | null;
 	criteria?: Record<string, { score: number; reason: string; quote: string }>;
 	correct?: string[];
 	incorrect?: string[];
 	missing?: string[];
+	partial?: string[];
 	review?: string;
 	feedback?: string;
 	reference?: string;
@@ -36,6 +41,26 @@ type Report = {
 	suggested?: string;
 	answered: number;
 	skipped: number;
+	failed?: number;
+	improved?: {
+		topic: string;
+		concept: string;
+		question: number;
+		previous: number;
+	}[];
+	demonstrated?: { topic: string; concept: string; question: number }[];
+	insufficient?: number[];
+	study_plan?: {
+		topic: string;
+		weakness: string;
+		priority: string;
+		difficulty: string;
+		action: string;
+		exercise: string;
+		target: string;
+		reason: string;
+	}[];
+	limitations?: string;
 	unanswered: number;
 	hints: number;
 };
@@ -55,6 +80,8 @@ export type Session = Item<{
 	report?: Report;
 	error?: string;
 	working?: boolean;
+	failure?: "unavailable" | "failed";
+	phase?: "preparing" | "evaluating" | "retrying";
 	early?: boolean;
 	comparison?: { matched: string[]; unconfirmed: string[] };
 }>;
@@ -99,9 +126,9 @@ function Summary({ report: r }: { report: Report }) {
 			</strong>
 			{r.criteria && (
 				<p>
-					{r.answered} answered · {r.skipped} skipped · {r.unanswered}{" "}
-					unanswered · {r.hints} hints. Only scored answers enter the average.
-					Hints have no penalty.
+					{r.answered} scored · {r.failed ?? 0} unscored · {r.skipped} skipped ·{" "}
+					{r.unanswered} unanswered · {r.hints} hints. Only scored answers enter
+					the average. Hints have no penalty.
 				</p>
 			)}
 			<p>
@@ -115,7 +142,44 @@ function Summary({ report: r }: { report: Report }) {
 			<Points title="Strengths" items={r.strengths} />
 			<Points title="Needs practice" items={r.weaknesses} />
 			<Points title="Knowledge gaps" items={r.gaps} />
-			<Points title="Improvement plan" items={r.recommendations} />
+			<Points
+				title="Demonstrated knowledge"
+				items={r.demonstrated?.map(
+					(x) => x.topic + " · " + x.concept + " (question " + x.question + ")",
+				)}
+			/>
+			<Points
+				title="Improved during this interview"
+				items={r.improved?.map(
+					(x) => x.concept + " · questions " + x.previous + " → " + x.question,
+				)}
+			/>
+			{!!r.insufficient?.length && (
+				<p>Insufficient evidence on questions {r.insufficient.join(", ")}.</p>
+			)}
+			{r.study_plan?.length ? (
+				<>
+					<h3>Improvement plan</h3>
+					{r.study_plan.map((step) => (
+						<div className="studio-evidence" key={step.topic}>
+							<b>
+								{step.topic} · {step.difficulty} · {step.priority} priority
+							</b>
+							<p>
+								Focus on {step.weakness}. {step.reason}
+							</p>
+							<p>{step.action}</p>
+							<p>{step.exercise}</p>
+							<p>
+								<strong>Goal</strong> · {step.target}
+							</p>
+						</div>
+					))}
+				</>
+			) : (
+				<Points title="Improvement plan" items={r.recommendations} />
+			)}
+			{r.limitations && <p>{r.limitations}</p>}
 			{r.suggested && <p>Next interview · {r.suggested}</p>}
 			<Link className="more" to="/performance">
 				Performance history
@@ -138,29 +202,53 @@ function Review({ turn: t, n }: { turn: Round; n: number }) {
 					<div className="studio-code">{t.answer}</div>
 				</>
 			)}
+			{t.evaluation_failed && (
+				<p>Answer saved without a score. Evaluation failed.</p>
+			)}
 			{t.hint && <p>Hint used · {t.hint}</p>}
 			{t.score != null && (
 				<>
 					<strong className="studio-score">{t.score} / 100</strong>
-					{Object.entries(t.criteria ?? {}).map(([k, c]) => (
-						<div className="studio-evidence" key={k}>
-							<b>
-								{k} · {c.score}
-							</b>
-							<p>{c.reason}</p>
-							{c.quote && <q>{c.quote}</q>}
-						</div>
-					))}
+					{t.disposition && <p>{t.disposition}</p>}
+					{t.control_filtered && (
+						<p>
+							Grading instructions were excluded. The original answer is
+							preserved.
+						</p>
+					)}
+					<details>
+						<summary>Criterion scores and evidence</summary>
+						{Object.entries(t.criteria ?? {}).map(([k, c]) => (
+							<div className="studio-evidence" key={k}>
+								<b>
+									{k} · {c.score}
+								</b>
+								<p>{c.reason}</p>
+								{c.quote && <q>{c.quote}</q>}
+							</div>
+						))}
+					</details>
 					<Points title="Correct points" items={t.correct} />
 					<Points title="Mistakes" items={t.incorrect} />
+					{!!t.partial?.length && (
+						<Points title="Partially explained" items={t.partial} />
+					)}
 					<Points title="Missing concepts" items={t.missing} />
 					<h3>Feedback</h3>
 					<p>
 						{t.feedback} {t.review}
 					</p>
 					{t.uncertainty && <p>Uncertainty · {t.uncertainty}</p>}
-					<h3>Reference answer</h3>
-					<div className="studio-code">{t.reference}</div>
+					<Points
+						title="Confirmed project excerpts"
+						items={t.profile_evidence}
+					/>
+					{t.reference && (
+						<>
+							<h3>Reference answer</h3>
+							<div className="studio-code">{t.reference}</div>
+						</>
+					)}
 				</>
 			)}
 		</section>
@@ -178,13 +266,14 @@ export function Studio() {
 	const b = current?.body;
 	const q = b?.current;
 	const r = b?.report;
-	const locked = busy || b?.working;
+	const locked = busy || b?.working || !!waiting;
 	useEffect(() => {
-		if (!b?.working) return;
+		if (!b?.working && !(waiting && current)) return;
 		const timer = setInterval(reload, 2000);
 		return () => clearInterval(timer);
-	}, [b?.working, reload]);
+	}, [b?.working, reload, waiting, current]);
 	function send(path: string, data: object, label: string) {
+		if (controller.current) return;
 		run(async () => {
 			const control = new AbortController();
 			controller.current = control;
@@ -221,6 +310,13 @@ export function Studio() {
 			!confirm("Finish now? Unanswered questions will be excluded.")
 		)
 			return;
+		if (
+			action === "continue_unscored" &&
+			!confirm(
+				"Keep this answer without a score? This uses one question and cannot be undone.",
+			)
+		)
+			return;
 		if (action === "skip" && answer && !confirm("Skip and discard this draft?"))
 			return;
 		send(
@@ -230,9 +326,7 @@ export function Studio() {
 				action,
 				answer: action === "answer" ? answer : "",
 			},
-			action === "answer"
-				? "Saving and evaluating your answer…"
-				: "Updating interview…",
+			action === "answer" ? "Submitting your answer…" : "Updating interview…",
 		);
 	}
 	const notice = (
@@ -307,7 +401,15 @@ export function Studio() {
 						) : (
 							<>
 								{b.error && <p role="alert">{b.error}</p>}
-								{b.working && <p role="status">Processing saved session…</p>}
+								{b.working && (
+									<p role="status">
+										{b.phase === "retrying"
+											? "Automatic retry in progress…"
+											: b.phase === "evaluating"
+												? "Answer saved · evaluating…"
+												: "Preparing the next question…"}
+									</p>
+								)}
 								{q && (
 									<>
 										<small>
@@ -319,7 +421,20 @@ export function Studio() {
 										{q.hint && <p className="studio-hint">{q.hint}</p>}
 										{q.answer ? (
 											<>
-												<b>Answer saved · evaluation pending</b>
+												<b>
+													Answer saved ·{" "}
+													{b.failure === "failed"
+														? "evaluation failed after validation"
+														: b.failure === "unavailable"
+															? "evaluation temporarily unavailable"
+															: "evaluation pending"}
+												</b>
+												{!b.working && (
+													<p>
+														Retry the saved answer or keep it unscored and move
+														on. Unscored answers stay out of your average.
+													</p>
+												)}
 												<div className="studio-code">{q.answer}</div>
 											</>
 										) : (
@@ -380,6 +495,15 @@ export function Studio() {
 										onClick={() => act("retry")}
 									>
 										{q ? "Retry evaluation" : "Retry question"}
+									</button>
+								)}
+								{b.version === 2 && q?.answer && (
+									<button
+										type="button"
+										disabled={locked}
+										onClick={() => act("continue_unscored")}
+									>
+										Continue unscored
 									</button>
 								)}
 								<div className="row studio-block">

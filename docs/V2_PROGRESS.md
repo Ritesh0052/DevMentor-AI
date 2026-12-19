@@ -100,3 +100,7 @@ Checkpoints b633f47 and 49fde96 followed by final local reliability and document
 ## Stage 4.1 · IN_PROGRESS · USER_ACCEPTANCE_PENDING
 
 Owner reported failures in six scenarios and authorized corrections only. Audit and 30 synthetic cases at f513913. See [audit](STAGE_4_1_AUDIT.md) and [matrix](STAGE_4_1_DEFECT_MATRIX.md). Implemented typed observation checks, provider diagnostics, bounded retries and an explicit unscored continuation. Initial live probes exposed quote failures on both providers, hosted JSON validation failures and rate limiting. Testing server-issued excerpt IDs. Advanced identified seven distinct false assertions after retry. Next complete profiles, planning, reporting and UI recovery and run the full verification. No Stage 5.
+
+## Stage 4.1 · USER_ACCEPTANCE_PENDING
+
+Baseline 7b853f8, audit f513913, scoring efbadfd, profiles and reporting 3fcebbf, named checks and repair a89fdfb. Frontend adds grouped review, visible recovery, evidence and report states. 185 Python and 16 frontend cases passed. Use git diff --name-only 7b853f8 HEAD for scope. Next owner retest only. No push or later stage. [Verification](STAGE_4_1_VERIFICATION.md) and [manual checklist](STAGE_4_2_ACCEPTANCE.md).

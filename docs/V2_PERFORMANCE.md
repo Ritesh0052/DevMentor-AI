@@ -159,3 +159,7 @@ Initial local qwen3:4b browser run used 33.141 s for a question (296 prompt, 63 
 The second local attempt used 14.141 s and 296/62 prompt/generated tokens for generation, then 139.297 s and 1,200/478 tokens for evaluation. The strict consistency check rejected the response. Candidate text remained in the pending slot. No automatic retry occurred. Local reasoning token details were unavailable.
 
 Final local qwen3:4b Edge confirmation used two calls. Question generation took 15.984 s (296 prompt, 62 generated) and combined evaluation and continuation took 93.954 s (1,200 prompt, 489 generated). The response carried the uncertainty warning. Across all three local interview attempts there were six Ollama calls, separate from local chat and embedding regressions. Prefer shorter local sessions if latency matters. Hardware load and sampling vary.
+
+## Stage 4.1 · USER_ACCEPTANCE_PENDING
+
+Development samples across revisions used 31 Fast, 7 Advanced and 3 local probe calls plus two local Studio browser calls. All resumed Fast assessments required repair. See linked token and latency breakdown. [Verification](STAGE_4_1_VERIFICATION.md) and [manual checklist](STAGE_4_2_ACCEPTANCE.md).

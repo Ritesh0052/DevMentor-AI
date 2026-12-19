@@ -329,3 +329,7 @@ A second local run returned inconsistent feedback. Edge showed the saved answer,
 ### Final local rerun
 
 Both Edge scenarios passed in 2.3 minutes on the corrected build. The same irrelevant answer scored zero, the stored correct list was empty and the uncertainty warning recorded the conflicting output. A next editor appeared without a recovery error. End, report, reload, Performance history and profile correction passed. The reference no longer asserted an automatic snapshot, but still oversimplified mutation effects. Mutating an element and structurally changing a list during traversal are different operations. Across the local runs all eight distinct scenarios passed after correction. The prior seven passes and the final targeted rerun were separate runs.
+
+## Stage 4.1 · USER_ACCEPTANCE_PENDING
+
+185 backend tests, 91% coverage and 16 Vitest tests passed. See linked commands, Edge evidence and measured live failures. Controlled tests do not prove general scoring accuracy. [Verification](STAGE_4_1_VERIFICATION.md) and [manual checklist](STAGE_4_2_ACCEPTANCE.md).

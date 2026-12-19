@@ -25,3 +25,7 @@ Deferred quality improvements from [owner acceptance](V2_TEST_REPORT.md#owner-ac
 - Review technical simplifications and preserve important qualifications. Automated grounding and citation validation cannot guarantee factual correctness.
 
 The existing [dependency advisories](SECURITY.md) remain unresolved. Public deployment readiness has not been established. Stage 4 authorization is limited to Interview Studio.
+
+## Stage 4.1 · USER_ACCEPTANCE_PENDING
+
+Owner retest required. Track hosted first-pass failures, false omissions, alternative code interpretation, local latency and extraction ambiguity. No authorization for Stage 5 or 6. [Verification](STAGE_4_1_VERIFICATION.md) and [manual checklist](STAGE_4_2_ACCEPTANCE.md).

@@ -35,3 +35,7 @@ IDs reference module letters and sections in PROJECT_SPECIFICATION.md. Paths und
 | 13–17 lint, integration, regression, performance | backend/tests, frontend/tests, scripts | IN_PROGRESS | See TEST_REPORT | No long-run memory or load benchmark. Browser runtime varies |
 | 18–25 recovery, distribution, CI, documentation | AGENTS.md, docs, scripts, Dockerfile, .github | IN_PROGRESS | Git log and TEST_REPORT. Final Windows archive 2ec2877 passed 64 Python tests, Vitest, build and all five live browser scenarios. Earlier archive verified server restart and post-restart vector search | Docker BLOCKED, CI NOT_RUN. No remote published |
 | 26–28 release gate | README, TEST_REPORT | IN_PROGRESS | See RELEASE_REPORT | Local testing only |
+
+## Stage 4.1 · USER_ACCEPTANCE_PENDING
+
+Studio v2 adds claim validation, local profile links, canonical labels, progress-aware reports and continue_unscored. Older records remain readable. Model errors and quota failures remain possible. [Verification](STAGE_4_1_VERIFICATION.md) and [manual checklist](STAGE_4_2_ACCEPTANCE.md).

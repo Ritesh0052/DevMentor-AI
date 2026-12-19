@@ -1,4 +1,31 @@
 import { test, expect } from "@playwright/test";
+test("mobile Studio job confirmation", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.goto("/studio");
+	await page.getByLabel("Interview type").selectOption("Job description");
+	await page
+		.getByLabel("Paste job description")
+		.fill(
+			"Required: FastAPI and SQL\nQualifications: Bachelor's degree\nPreferred: Git",
+		);
+	await page.getByText("Extract requirements").click();
+	await expect(page.getByLabel("Required technical skills")).toHaveValue(
+		"FastAPI and SQL",
+	);
+	await expect(
+		page.getByRole("textbox", { name: "education", exact: true }),
+	).toHaveValue("Bachelor's degree");
+	await page.getByLabel("I reviewed").check();
+	await page
+		.getByRole("textbox", { name: "Qualifications", exact: true })
+		.fill("Certificate");
+	await expect(page.getByLabel("I reviewed")).not.toBeChecked();
+	expect(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= innerWidth,
+		),
+	).toBe(true);
+});
 test("local navigation, settings and persistence", async ({ page }) => {
 	const prefs = await (await page.request.get("/api/settings")).json();
 	expect(

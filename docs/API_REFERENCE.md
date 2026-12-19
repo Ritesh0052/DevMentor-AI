@@ -74,3 +74,7 @@ All endpoints use the existing owner dependency. Prefix paths below with /api. E
 | DELETE /items/interview/{id} or /items/resume/{id} | Remove that owned item. Deleting profiles detaches references. |
 
 Settings must match the selected provider. Groq requires consent. A model choice is session-scoped. A 409 means refresh or check the provider and revision. Validation rejects bad input with 400 or 422. After a saved step, a 200 item can include body.error with a recoverable provider or validation failure. Check working and current.answer before retrying. A saved answer means retry evaluation, no current question on an active session means retry generation. Never resubmit a saved answer. Metrics list inference attempts, elapsed milliseconds and available counts. Some failures occur before a network call.
+
+## Stage 4.1 · USER_ACCEPTANCE_PENDING
+
+POST /api/studio/{uid} accepts continue_unscored with the current revision for saved pending answers. It retains answer text with null score and evaluation_failed. Optional fields include phase, failure, topic_id, observations, partial, profile_evidence and report fields failed, improved, insufficient and study_plan. Profile warnings are preview-only. [Verification](STAGE_4_1_VERIFICATION.md) and [manual checklist](STAGE_4_2_ACCEPTANCE.md).
