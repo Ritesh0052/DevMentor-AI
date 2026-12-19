@@ -1,6 +1,7 @@
 """Version two interviews. Each durable step uses the item's revision."""
 
 import asyncio
+import re
 import time
 from typing import Literal
 
@@ -117,6 +118,10 @@ def public(item):
         if not simulation and q.get("hint"):
             visible["current"]["hint"] = q["hint"]
     if simulation and b["status"] != "complete":
+        if b.get("failure") == "failed":
+            visible["error"] = (
+                "Evaluation could not be verified. Retry or continue unscored."
+            )
         visible["rounds"] = [question(r) for r in b["rounds"]]
         visible["metrics"] = [
             {k: v for k, v in m.items() if k != "attempts"} for m in b["metrics"]
@@ -204,7 +209,16 @@ async def generate(owner, b, uid):
     if q:
         redacted = profiles.CONTACT.sub("[removed]", q["answer"])
         answer = checks.isolate(redacted)
-        project = s["kind"] == "Resume" or bool(s["resume"])
+        project = (
+            s["kind"] == "Resume"
+            or bool(s["resume"])
+            or bool(
+                re.search(
+                    r"(?i)\b(?:your|previous|personal)\s+(?:\w+ ){0,3}project\b",
+                    q["question"],
+                )
+            )
+        )
         if not answer:
             # No model can convert the isolated control payload into marks.
             result = evaluation.zero(slot, "manipulation")

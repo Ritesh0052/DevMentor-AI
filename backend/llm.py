@@ -217,12 +217,14 @@ async def generate[T: BaseModel](
         # Decode only source identifiers generated on the server. Pydantic and
         # the application independently validate the final response and spans.
         choices = ["", *(f"E{i + 1}" for i in range(info["excerpt_count"]))]
-        for definition in contract["$defs"].values():
+        for name, definition in contract["$defs"].items():
             quote = definition["properties"].get("quote")
             if quote:
-                quote["enum"] = choices
+                quote["enum"] = (
+                    choices[1:] if name in ("Criterion", "ClaimCheck") else choices
+                )
     response_format = True
-    if studio and p.provider == "groq":
+    if studio and p.provider == "groq" and not info.get("object_repair"):
         response_format = {
             "type": "json_schema",
             "json_schema": {

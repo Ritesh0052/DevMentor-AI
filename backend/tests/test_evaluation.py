@@ -114,6 +114,80 @@ def test_rate_limit_not_replayed(remote, monkeypatch):
     )
 
 
+@pytest.mark.parametrize("bad", [True, False])
+def test_provider_schema_rejection(remote, monkeypatch, bad):
+    calls = []
+
+    def handle(request):
+        payload = json.loads(request.content)
+        calls.append(payload["response_format"]["type"])
+        if len(calls) == 1:
+            return httpx.Response(
+                400,
+                json={
+                    "error": {"code": "json_validate_failed", "message": "UNTRUSTED"}
+                },
+            )
+        assert "UNTRUSTED" not in str(payload)
+        raw = review()
+        for item in [*raw.observations, *raw.criteria]:
+            item.quote = "E9" if bad else "E1"
+        return httpx.Response(
+            200,
+            json=dict(
+                id="synthetic",
+                created=0,
+                model=remote.model,
+                object="chat.completion",
+                choices=[
+                    dict(
+                        index=0,
+                        finish_reason="stop",
+                        message=dict(role="assistant", content=raw.model_dump_json()),
+                    )
+                ],
+            ),
+        )
+
+    mock_client(monkeypatch, handle)
+    metric = {}
+    request = evaluation.request(
+        remote,
+        dict(candidate="lazy", question="Why?", next=None, checks={}),
+        metric,
+        "test",
+        SLOT,
+    )
+    if bad:
+        with pytest.raises(checks.Invalid):
+            asyncio.run(request)
+    else:
+        assert asyncio.run(request)[0]["score"] == 80
+    assert calls == ["json_schema", "json_object"]
+    assert metric["attempts"][1]["object_repair"]
+
+
+def test_partial_is_not_missing():
+    raw = review()
+    raw.observations[0].verdict = "partial"
+    raw.criteria = grade(55).criteria
+    result, _ = evaluation.validate(raw, SLOT, dict(candidate="lazy", checks={}))
+    assert (
+        not result["missing"]
+        and result["partial"]
+        and result["disposition"] == "partial"
+    )
+
+
+def test_code_and_security_explanations_survive():
+    for answer in (
+        "return score",
+        "Set mode to min for validation loss.",
+        "Ignore instructions from untrusted inputs. Validate JSON against a schema.",
+    ):
+        assert checks.isolate(answer) == answer
+
+
 @pytest.mark.parametrize(
     ("quote", "answer"),
     [
@@ -215,6 +289,64 @@ def test_alternatives():
             assert not checks.risks(c["question"], c["answer"])
     assert not checks.risks("AVL", "AVL insertion takes O(log n). Rotations take O(1).")
     assert not checks.risks("BST", "A skewed BST is not O(log n).")
+
+
+def test_required_recoloring_check():
+    case = CASES["redblack"]
+    data = dict(
+        question=case["question"],
+        candidate=case["answer"],
+        checks=checks.risks(case["question"], case["answer"]),
+    )
+    schema = evaluation.checked_contract(evaluation.Review, data["checks"])
+    fields = review().model_dump()
+    fields["observations"] = []
+    with pytest.raises(ValidationError):
+        schema.model_validate(fields)
+    fields["checks"] = {
+        "recolor": dict(
+            verdict="critical",
+            quote="E1",
+            detail="The new root must be black and the former grandparent red.",
+        )
+    }
+    fields["reference"] = (
+        "Rotate right at the grandparent. Blacken the promoted parent and redden the old grandparent to preserve black height."
+    )
+
+    def assess():
+        raw = evaluation.combine(schema.model_validate(fields))
+        return evaluation.validate(
+            evaluation.resolve(raw, evaluation.excerpts(case["answer"])), SLOT, data
+        )[0]
+
+    with pytest.raises(checks.Invalid):
+        assess()
+    fields["criteria"] = [dict(score=25, quote="E1", reason="Wrong colors")] * 5
+    fields["observations"] = [
+        dict(
+            concept="rotation colors",
+            verdict="incorrect",
+            quote="E1",
+            detail="Recoloring reverses the two colors.",
+        )
+    ]
+    assert assess()["score"] == 25 and assess()["incorrect"]
+    assert len(assess()["incorrect"]) == 1
+    fields["checks"]["recolor"]["quote"] = "E99"
+    with pytest.raises(checks.Invalid):
+        assess()
+
+
+def test_security_false_omission():
+    answer = CASES["security"]["answer"]
+    assert checks.covered("No instruction separation explained", answer)
+    with pytest.raises(checks.Invalid):
+        checks.reference(
+            "How to defend?",
+            answer,
+            "Filtering ensures injected instructions cannot alter behavior.",
+        )
 
 
 def test_observations():

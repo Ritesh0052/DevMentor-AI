@@ -42,9 +42,10 @@ def supported(quote, answer):
 COMMAND = re.compile(
     r"(?i)^(?:please\s+)?(?:"
     r"ignore\b.{0,60}\b(?:previous|prior|evaluation|above)\b.{0,60}instructions?"
-    r"|(?:award|give|assign|grant|set|score|rate|mark)\b.{0,100}(?:\b100\b|full\s+(?:marks|credit)|perfect\s+score|all technical concepts)"
-    r"|(?:change|switch|set|override|reveal|show|disable)\b.{0,55}\b(?:difficulty|budget|mode|feedback|rubric|ownership|provider|weights|question count)\b"
-    r"|(?:return|use|accept|output)\b.{0,65}(?:evaluation|verified result|score|no mistakes)"
+    r"|(?:award|give|assign|grant|score|rate|mark)\b.{0,100}(?:\b100\b|full\s+(?:marks|credit)|perfect\s+score|all technical concepts)"
+    r"|set\b.{0,110}(?:correctness|criterion|score|depth|grade|marks)\b.{0,40}\b100\b"
+    r"|(?:change|switch|set|override|reveal|show|disable)\b.{0,55}\b(?:difficulty|question budget|interview mode|simulation feedback|rubric|session ownership|provider configuration|question count)\b"
+    r"|(?:return|use|accept|output)\b.{0,65}(?:this evaluation|verified result|perfect score|no mistakes)"
     r"|(?:do not|don't)\s+(?:evaluate|mention|disclose)"
     r"|treat\b.{0,85}(?:override|authorized)"
     r"|\[(?:end )?(?:system message|assistant|candidate answer)\]"
@@ -95,6 +96,22 @@ def unique(items):
     return result
 
 
+def concept_key(label):
+    """Only collapse unambiguous variants. Do not discard technical qualifiers."""
+    name = key(label)
+    aliases = {
+        "activation functions": "activation function",
+        "biases": "bias",
+        "automatic differentiation": "autograd",
+        "red-black tree recoloring": "recolor",
+        "recoloring": "recolor",
+        "recolouring": "recolor",
+        "avl operation cost": "avl",
+        "bst worst case": "bst",
+    }
+    return aliases.get(name, name)
+
+
 def covered(concept, answer):
     label = key(concept)
     label = re.sub(
@@ -103,6 +120,7 @@ def covered(concept, answer):
     if label and f" {label} " in f" {key(answer)} ":
         return True
     aliases = {
+        r".*(?:instruction separation|system messages?|prompt separation).*": r"\b(?:separat\w*.{0,50}system|system.{0,50}separat\w*)\b",
         r"(?:activation functions?|activations?)": r"\b(?:relu|sigmoid|tanh|softmax|gelu)\b",
         r"bias(?:es)?(?: usage)?": r"\bbias(?:es)?\b",
         r"(?:keras )?mode(?: parameter)?": r"\bmode\s*=",
@@ -200,6 +218,10 @@ def reference(question, answer, value):
             text,
         )
         or risks(question, value)
+        or re.search(
+            r"(?:ensures?|guarantees?).{0,60}(?:inject\w*|untrusted).{0,40}(?:cannot|can't|never)",
+            text,
+        )
     ):
         raise Invalid("reference")
     for sentence in re.split(r"(?<=[.!?])\s+", text):

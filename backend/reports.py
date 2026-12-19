@@ -2,7 +2,7 @@
 
 from statistics import mean
 
-from .checks import key, unique
+from .checks import concept_key, key, unique
 from .topics import identifier
 
 INVALID = {"nonresponsive", "manipulation"}
@@ -26,7 +26,7 @@ def history(rounds):
         for obs in evidence:
             name = obs["concept"]
             topic = r["topic"]
-            concept = (identifier(topic), key(name))
+            concept = (identifier(topic), concept_key(name))
             entry = dict(topic=topic, concept=name, detail=obs["detail"], question=n)
             if obs["verdict"] != "demonstrated":
                 gaps[concept] = entry
@@ -77,7 +77,8 @@ def practice(topic, turns, gaps, improved):
         target = "Support two decisions with recorded evidence or a clearly labeled proposed test."
     else:
         action = f"Review {weakness} in {topic}. Write down the assumptions and explain why they matter."
-        exercise = f"Redo question {last['question_number']} without hints. Change one assumption and trace the result."
+        number = issue["question"] if issue else last["question_number"]
+        exercise = f"Redo question {number} without hints. Change one assumption and trace the result."
         target = (
             "Solve two variants and verify each prediction against a worked example."
         )
