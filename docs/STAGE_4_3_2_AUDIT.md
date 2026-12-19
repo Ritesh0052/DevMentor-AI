@@ -1,0 +1,7 @@
+# Hybrid pilot audit
+
+Clean devmentor-v2 at 7cd45dfee74c90f38c5ac3c26c8cc18592acbeea. main and backup/devmentor-v1 at 7f4de72. Reviewed the 4.3.1 audit, verification, progress, matrix, architecture and acceptance notes. Baseline 325 tests at 91%, 16 frontend. Rechecked test_core_review and test_studio, 59 passed. Fast accepted correct alternatives but failed heap, recoloring, join and slicing. Crediting a later result despite a faulty operation remains risky.
+
+Reuse Setup, studio.act, generate, advance, public, finish, revision-controlled store.save, report projection, provider adapters and Studio UI. Existing exploratory questions are generated dynamically from a plan. Add an opt-in assessment field, private eligible bank snapshots on the existing JSON body and requirement findings on released rounds. Use server selection without dynamic fallback. Never accept submitted rubrics, execute candidate code or expose hidden snapshots through listings, active questions or Simulation. Preserve the original answer before any grading call. No table change or rewriting stored reports. Isolate structured analytics from legacy estimates.
+
+Verify schema and authored examples before activation, then replay synthetic evidence, test adversarial outputs and lifecycle, run full regressions and targeted browser flows. Predeclare a maximum 40-slot live matrix before inference. No automatic model switch, new service, external user data, later stages or public deployment.
