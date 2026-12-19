@@ -1,0 +1,1496 @@
+[
+  {
+    "id": "binary",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "dsa",
+    "level": "Intermediate",
+    "topic": "Binary search",
+    "assumptions": "Ascending array with random access",
+    "question": "Explain exact binary search, its invariant and termination cost.",
+    "requirements": [
+      {
+        "id": "interval",
+        "expected": "Keep the target inside the remaining interval if present. A smaller target excludes the midpoint and its right side.",
+        "misconception": "Searching right for a smaller target",
+        "weight": 1
+      },
+      {
+        "id": "shrink",
+        "expected": "Discard the tested midpoint after a miss so the interval shrinks by about half, yielding O(log n) worst-case time.",
+        "misconception": "Reusing a failed midpoint without shrinkage",
+        "weight": 1
+      }
+    ],
+    "alternative": "Closed or half-open ranges",
+    "optional": "Overflow-safe midpoint",
+    "review": "AI checked"
+  },
+  {
+    "id": "lower",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "dsa",
+    "level": "Intermediate",
+    "topic": "Lower bound",
+    "assumptions": "Ascending random-access array of length n",
+    "question": "Find the first insertion position even with duplicates. Explain progress and cost.",
+    "requirements": [
+      {
+        "id": "partition",
+        "expected": "Keep values before lo below the target and values at or after hi at least the target.",
+        "misconception": "Stopping at any equal item",
+        "weight": 1
+      },
+      {
+        "id": "advance",
+        "expected": "In [lo,hi) set lo to mid+1 on a smaller value and hi to mid otherwise. The interval shrinks until lo equals hi.",
+        "misconception": "Keeping mid in the lower interval on a smaller value",
+        "weight": 1
+      },
+      {
+        "id": "cost",
+        "expected": "Return lo, possibly n. Halving takes O(log n) time.",
+        "misconception": "Returning the last index when all values are smaller",
+        "weight": 1
+      }
+    ],
+    "alternative": "Closed interval with a recorded best answer",
+    "optional": "Loop proof",
+    "review": "AI checked"
+  },
+  {
+    "id": "insert",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "dsa",
+    "level": "Intermediate",
+    "topic": "Insertion semantics",
+    "assumptions": "Ascending Python list, first eligible insertion index",
+    "question": "Explain binary search direction, list insertion cost, duplicates and positions for an empty list and a value above all entries.",
+    "requirements": [
+      {
+        "id": "direction",
+        "expected": "When the target exceeds the midpoint value, continue right because earlier values are smaller.",
+        "misconception": "Search left on a larger target",
+        "weight": 1
+      },
+      {
+        "id": "shifting",
+        "expected": "Moving the suffix can cost O(n) despite logarithmic search.",
+        "misconception": "Logarithmic worst-case insertion into a Python list",
+        "weight": 1
+      },
+      {
+        "id": "duplicates",
+        "expected": "Find the left boundary because arbitrary equality may skip earlier duplicates.",
+        "misconception": "Ordinary equality exit guarantees the first match",
+        "weight": 1
+      },
+      {
+        "id": "empty",
+        "expected": "The only insertion position in an empty list is zero.",
+        "misconception": "Use minus one for empty input",
+        "weight": 1
+      },
+      {
+        "id": "past_end",
+        "expected": "After every entry the insertion position is n, one beyond the last index.",
+        "misconception": "Insert before the last element above the maximum",
+        "weight": 1
+      }
+    ],
+    "alternative": "Use bisect_left with a cost explanation",
+    "optional": "Amortized capacity growth",
+    "review": "AI checked"
+  },
+  {
+    "id": "hash",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "dsa",
+    "level": "Intermediate",
+    "topic": "Hash collisions",
+    "assumptions": "Uniform hashing for expected bounds",
+    "question": "Compare chaining and open addressing, capacity, cache, deletion, secondary hashing and expected versus worst lookup cost.",
+    "requirements": [
+      {
+        "id": "chains",
+        "expected": "Chaining keeps colliding keys in buckets and can exceed unit load.",
+        "misconception": "Chaining needs an empty table slot per key",
+        "weight": 1
+      },
+      {
+        "id": "probe",
+        "expected": "Open addressing needs available capacity for a new key and probes get longer near saturation. Contiguous probes can improve locality.",
+        "misconception": "Open addressing has unlimited capacity",
+        "weight": 1
+      },
+      {
+        "id": "delete",
+        "expected": "Tombstones preserve probe paths across deletions.",
+        "misconception": "Clearing a slot always preserves reachability",
+        "weight": 1
+      },
+      {
+        "id": "stride",
+        "expected": "Double hashing derives a probe step from another hash to reduce clustering.",
+        "misconception": "A fixed stride is double hashing",
+        "weight": 1
+      },
+      {
+        "id": "cost",
+        "expected": "With appropriate bounded load expect O(1) lookup, but collisions can force O(n) work.",
+        "misconception": "Guaranteed constant worst case",
+        "weight": 1
+      }
+    ],
+    "alternative": "Rebuild affected clusters instead of tombstones",
+    "optional": "Coprime strides",
+    "review": "AI checked"
+  },
+  {
+    "id": "graph",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "dsa",
+    "level": "Intermediate",
+    "topic": "Graph traversal",
+    "assumptions": "General connected adjacency-list graph",
+    "question": "Compare BFS and DFS runtime, DFS shortest paths and BFS on arbitrary edge weights.",
+    "requirements": [
+      {
+        "id": "edges",
+        "expected": "Both visit vertices and scan adjacency entries, taking O(V+E).",
+        "misconception": "O(V) regardless of edges",
+        "weight": 1
+      },
+      {
+        "id": "dfs_path",
+        "expected": "DFS may traverse a long branch first, so it need not find the shortest path even without weights.",
+        "misconception": "DFS always finds a shortest path",
+        "weight": 1
+      },
+      {
+        "id": "weights",
+        "expected": "BFS minimizes hops, not arbitrary weighted cost. A direct expensive edge may lose to two cheap edges.",
+        "misconception": "BFS minimizes arbitrary weighted cost",
+        "weight": 1
+      }
+    ],
+    "alternative": "Give a concrete counterexample",
+    "optional": "Dijkstra for nonnegative weights",
+    "review": "AI checked"
+  },
+  {
+    "id": "push",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "dsa",
+    "level": "Beginner",
+    "topic": "Heap insertion",
+    "assumptions": "Complete binary min-heap with spare array space",
+    "question": "How do you insert and restore order, and what is the worst-case cost?",
+    "requirements": [
+      {
+        "id": "append",
+        "expected": "Append at the next leaf to maintain complete shape.",
+        "misconception": "Overwrite the root",
+        "weight": 1
+      },
+      {
+        "id": "bubble",
+        "expected": "Swap with a larger parent until ordered or at the root. At most the height is traversed, O(log n).",
+        "misconception": "Bubble toward larger children",
+        "weight": 1
+      }
+    ],
+    "alternative": "Move parents down into a hole",
+    "optional": "Amortized resizing",
+    "review": "AI checked"
+  },
+  {
+    "id": "heap",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "dsa",
+    "level": "Intermediate",
+    "topic": "Delete minimum",
+    "assumptions": "Zero-based binary min-heap with an explicit empty policy",
+    "question": "Explain or implement delete-min including empty input, root removal, child bounds, selection, stopping, progress and worst-case cost.",
+    "requirements": [
+      {
+        "id": "empty",
+        "expected": "Reject or signal empty input before reading the root.",
+        "misconception": "Read index zero unconditionally",
+        "weight": 1
+      },
+      {
+        "id": "root",
+        "expected": "Save the minimum and remove the last item. If entries remain place the removed item at the root and return the saved minimum after repair.",
+        "misconception": "Leave a duplicate last element",
+        "weight": 1
+      },
+      {
+        "id": "bounds",
+        "expected": "Only inspect existing children and stop at a leaf.",
+        "misconception": "Read both children unconditionally",
+        "weight": 1
+      },
+      {
+        "id": "heap_order",
+        "expected": "Select the smaller valid child so both child constraints can hold.",
+        "misconception": "Choose the larger child",
+        "weight": 1
+      },
+      {
+        "id": "stop",
+        "expected": "Stop if the parent is no greater than the chosen child because the local order holds.",
+        "misconception": "Break while the parent is greater",
+        "weight": 1
+      },
+      {
+        "id": "heap_progress",
+        "expected": "After swapping descend to that child to repair the displaced value on the next level.",
+        "misconception": "Repeat at the unchanged parent after a swap",
+        "weight": 1
+      },
+      {
+        "id": "cost",
+        "expected": "One root-to-leaf path costs O(log n) worst case.",
+        "misconception": "Constant worst-case removal",
+        "weight": 1
+      }
+    ],
+    "alternative": "Recursive descent or a moving hole",
+    "optional": "Single-child trace",
+    "review": "AI checked"
+  },
+  {
+    "id": "avl",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "dsa",
+    "level": "Intermediate",
+    "topic": "Balanced trees",
+    "assumptions": "Distinct ordered keys",
+    "question": "Contrast ordinary BST and AVL search under sorted insertions. Explain the guarantee.",
+    "requirements": [
+      {
+        "id": "bst",
+        "expected": "A plain BST can become a chain, making search O(n).",
+        "misconception": "All search trees have logarithmic height",
+        "weight": 1
+      },
+      {
+        "id": "balance",
+        "expected": "AVL bounds child height difference by one at each node. Rotations preserve order while restoring balance and logarithmic height.",
+        "misconception": "Rotations sort by changing key order",
+        "weight": 1
+      }
+    ],
+    "alternative": "Height recurrence or a rotation trace",
+    "optional": "Deletion cascades",
+    "review": "AI checked"
+  },
+  {
+    "id": "rb",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "dsa",
+    "level": "Advanced",
+    "topic": "Red-black repair",
+    "assumptions": "Red-black tree with black root, black uncle, red parent and red left-left violation. Use original node identities",
+    "question": "Show the rotation and recoloring after insertion and explain the invariants.",
+    "requirements": [
+      {
+        "id": "rotation",
+        "expected": "Rotate right at the grandparent. The parent rises and the in-order sequence stays unchanged.",
+        "misconception": "Rotate left at the grandparent",
+        "weight": 1
+      },
+      {
+        "id": "recolor",
+        "expected": "Color the promoted original parent black and the former grandparent red.",
+        "misconception": "Color the original parent red and grandparent black",
+        "weight": 1
+      },
+      {
+        "id": "invariant",
+        "expected": "The promoted black node separates the reds and replaces the former black contribution on each path, preserving equal black height.",
+        "misconception": "Equal black height alone proves all invariants",
+        "weight": 1
+      }
+    ],
+    "alternative": "Recolor before rotating or swap the original colors",
+    "optional": "Mirror case",
+    "review": "AI checked"
+  },
+  {
+    "id": "fifo",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "dsa",
+    "level": "Beginner",
+    "topic": "Queue order",
+    "assumptions": "Ordinary FIFO queue",
+    "question": "What does FIFO mean? Give the removal rule concisely.",
+    "requirements": [
+      {
+        "id": "order",
+        "expected": "First in, first out. The earliest remaining arrival leaves first.",
+        "misconception": "Newest entry leaves first",
+        "weight": 1
+      }
+    ],
+    "alternative": "Trace two insertions and a removal",
+    "optional": "Circular buffers",
+    "review": "AI checked"
+  },
+  {
+    "id": "queue",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "dsa",
+    "level": "Advanced",
+    "topic": "Amortized queue",
+    "assumptions": "Two initially empty LIFO stacks with constant-time operations",
+    "question": "Implement a FIFO queue using two stacks and justify its order and amortized time.",
+    "requirements": [
+      {
+        "id": "in",
+        "expected": "Push arrivals onto the input stack.",
+        "misconception": "Push arrivals above the next output item",
+        "weight": 1
+      },
+      {
+        "id": "out",
+        "expected": "When output is empty, transfer all input elements by popping and pushing, then pop output if available. Reversal exposes the oldest item.",
+        "misconception": "Transfer before every removal despite pending output",
+        "weight": 1
+      },
+      {
+        "id": "cost",
+        "expected": "Each item crosses stacks at most once, giving amortized O(1) operations even though one removal can be linear.",
+        "misconception": "Every individual removal must be constant time",
+        "weight": 1
+      }
+    ],
+    "alternative": "Lazy transfer through equivalent stack names",
+    "optional": "Underflow contract",
+    "review": "AI checked"
+  },
+  {
+    "id": "cycle",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "dsa",
+    "level": "Intermediate",
+    "topic": "Cycle detection",
+    "assumptions": "Singly linked list, no mutation",
+    "question": "Detect a cycle in constant auxiliary space and explain termination.",
+    "requirements": [
+      {
+        "id": "motion",
+        "expected": "Advance one pointer once and another twice, checking for null before dereferencing.",
+        "misconception": "Compare node values for identity",
+        "weight": 1
+      },
+      {
+        "id": "meeting",
+        "expected": "Reaching null excludes a cycle. Inside a cycle the relative offset advances by one modulo its length until the pointers meet.",
+        "misconception": "Two equal-speed pointers always converge",
+        "weight": 1
+      }
+    ],
+    "alternative": "Brent cycle detection with justification",
+    "optional": "Cycle entry",
+    "review": "AI checked"
+  },
+  {
+    "id": "pack",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "dsa",
+    "level": "Advanced",
+    "topic": "0/1 knapsack",
+    "assumptions": "Positive integer weights and at most capacity W, each item usable once",
+    "question": "Give a one-array 0/1 knapsack recurrence in O(W) space and justify the update order.",
+    "requirements": [
+      {
+        "id": "recurrence",
+        "expected": "Start with zero best values. For weight w and value v take the larger of dp[c] and dp[c-w]+v when c is at least w.",
+        "misconception": "Always include a fitting item",
+        "weight": 1
+      },
+      {
+        "id": "reuse",
+        "expected": "Visit capacities downward from W so the smaller index still describes the preceding items. This prevents reuse and needs W+1 cells.",
+        "misconception": "Ascending in-place updates preserve single use",
+        "weight": 1
+      }
+    ],
+    "alternative": "Descending indices expressed as a reversed range",
+    "optional": "O(nW) running time",
+    "review": "AI checked"
+  },
+  {
+    "id": "sort",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "dsa",
+    "level": "Beginner",
+    "topic": "Sorting trade-offs",
+    "assumptions": "Ordinary array implementations",
+    "question": "Compare insertion sort and merge sort on sorted and reverse-sorted input.",
+    "requirements": [
+      {
+        "id": "insertion",
+        "expected": "Insertion sort with an early stop is linear on sorted input but quadratic on reverse order due to shifts.",
+        "misconception": "Quadratic on every sorted input",
+        "weight": 1
+      },
+      {
+        "id": "merge",
+        "expected": "Standard top-down merge sort without shortcuts does linear merging over logarithmic levels, O(n log n) on both inputs.",
+        "misconception": "Reverse order forces quadratic merging",
+        "weight": 1
+      }
+    ],
+    "alternative": "Bottom-up merging",
+    "optional": "Stability and storage",
+    "review": "AI checked"
+  },
+  {
+    "id": "space",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "dsa",
+    "level": "Beginner",
+    "topic": "Resource analysis",
+    "assumptions": "Constant-time array operations, no slicing",
+    "question": "A loop halves n using integer division until zero. Explain time and extra space for iterative and non-tail-optimized recursive versions.",
+    "requirements": [
+      {
+        "id": "time",
+        "expected": "For positive n the number of halvings is floor(log2 n)+1, logarithmic time.",
+        "misconception": "Halving takes n iterations",
+        "weight": 1
+      },
+      {
+        "id": "space",
+        "expected": "The loop reuses constant storage. One active frame per recursive call costs logarithmic extra space.",
+        "misconception": "Recursive frames require no storage",
+        "weight": 1
+      }
+    ],
+    "alternative": "Count binary digits",
+    "optional": "Bit complexity",
+    "review": "AI checked"
+  },
+  {
+    "id": "astar",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "ai",
+    "level": "Intermediate",
+    "topic": "A* search",
+    "assumptions": "Finite graph, positive edge costs, consistent heuristic zero at goals",
+    "question": "How does A* prioritize nodes and when can it return an optimal goal?",
+    "requirements": [
+      {
+        "id": "priority",
+        "expected": "Expand a minimum g+h entry where g is known path cost and h estimates remaining cost.",
+        "misconception": "Use only the heuristic",
+        "weight": 1
+      },
+      {
+        "id": "finish",
+        "expected": "With best-cost updates and consistency, the first goal removed at minimum priority is optimal. A better path would have a cheaper frontier entry.",
+        "misconception": "Stop on goal discovery",
+        "weight": 1
+      }
+    ],
+    "alternative": "Reduced-cost explanation",
+    "optional": "Tie breaking",
+    "review": "AI checked"
+  },
+  {
+    "id": "heuristic",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "ai",
+    "level": "Advanced",
+    "topic": "Heuristic guarantees",
+    "assumptions": "Nonnegative costs and h(goal)=0",
+    "question": "Distinguish admissibility and consistency and derive the implication.",
+    "requirements": [
+      {
+        "id": "admissible",
+        "expected": "Admissibility bounds h above by true remaining optimal cost.",
+        "misconception": "Admissible estimates may exceed the optimum",
+        "weight": 1
+      },
+      {
+        "id": "consistent",
+        "expected": "Consistency requires h(u) no greater than cost(u,v)+h(v) along every edge. Summing along an optimal path gives admissibility.",
+        "misconception": "Admissibility always implies consistency",
+        "weight": 1
+      }
+    ],
+    "alternative": "Induction along a path",
+    "optional": "Reopening states",
+    "review": "AI checked"
+  },
+  {
+    "id": "search",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "ai",
+    "level": "Beginner",
+    "topic": "Search strategies",
+    "assumptions": "Finite unweighted graph with visited tracking",
+    "question": "Compare BFS and greedy best-first search for shortest paths.",
+    "requirements": [
+      {
+        "id": "bfs",
+        "expected": "BFS explores in increasing hop count, finding a minimum-hop path.",
+        "misconception": "BFS ranks by a heuristic",
+        "weight": 1
+      },
+      {
+        "id": "greedy",
+        "expected": "Greedy expands low estimated remaining cost and can miss a shorter path because it ignores accumulated cost.",
+        "misconception": "Greedy always minimizes hops",
+        "weight": 1
+      }
+    ],
+    "alternative": "Small misleading heuristic example",
+    "optional": "Memory use",
+    "review": "AI checked"
+  },
+  {
+    "id": "local",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "ai",
+    "level": "Intermediate",
+    "topic": "Local optimization",
+    "assumptions": "Finite landscape, strict maximization moves",
+    "question": "Why can hill climbing stop early and how can restarts help?",
+    "requirements": [
+      {
+        "id": "peak",
+        "expected": "No improving neighbor can exist at a local peak below the global best.",
+        "misconception": "A local peak must be global",
+        "weight": 1
+      },
+      {
+        "id": "restart",
+        "expected": "Starting from another basin can reach a better peak but finite random restarts offer no general guarantee.",
+        "misconception": "One restart guarantees success",
+        "weight": 1
+      }
+    ],
+    "alternative": "Plateau with no uphill move",
+    "optional": "Annealing",
+    "review": "AI checked"
+  },
+  {
+    "id": "state",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "ai",
+    "level": "Beginner",
+    "topic": "Search state",
+    "assumptions": "Grid navigation with keys consumed at doors",
+    "question": "What must an agent encode in a state and why might coordinates alone fail?",
+    "requirements": [
+      {
+        "id": "inventory",
+        "expected": "Track position, available keys and any persistent door changes affecting future moves.",
+        "misconception": "Location alone always determines legal moves",
+        "weight": 1
+      },
+      {
+        "id": "future",
+        "expected": "At the same cell a key holder may open a door that blocks another state. Merging them can prune a solution.",
+        "misconception": "Mark each cell visited once regardless of resources",
+        "weight": 1
+      }
+    ],
+    "alternative": "Encode inventory and doors as bit masks",
+    "optional": "Dominance pruning",
+    "review": "AI checked"
+  },
+  {
+    "id": "variance",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "ml",
+    "level": "Intermediate",
+    "topic": "Bias and variance",
+    "assumptions": "Squared error at a fixed input, independent training samples",
+    "question": "Explain bias and variance and how more flexible fitting can change them.",
+    "requirements": [
+      {
+        "id": "bias",
+        "expected": "Bias is the difference between mean prediction and the regression target. More flexibility can reduce systematic error.",
+        "misconception": "Bias is random prediction spread",
+        "weight": 1
+      },
+      {
+        "id": "variance",
+        "expected": "Variance measures prediction spread across training sets and may rise when fitting noise.",
+        "misconception": "Increasing flexibility always lowers test error",
+        "weight": 1
+      }
+    ],
+    "alternative": "Repeated training example",
+    "optional": "Irreducible noise",
+    "review": "AI checked"
+  },
+  {
+    "id": "fit",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "ml",
+    "level": "Beginner",
+    "topic": "Fit diagnosis",
+    "assumptions": "Comparable training and validation distributions and losses",
+    "question": "Contrast typical signs of overfitting and underfitting and give a response for each.",
+    "requirements": [
+      {
+        "id": "over",
+        "expected": "Low training loss but much worse validation loss suggests overfitting. Regularization may improve generalization.",
+        "misconception": "Reduce regularization automatically whenever validation loss rises",
+        "weight": 1
+      },
+      {
+        "id": "under",
+        "expected": "Poor performance on both can suggest underfitting. Check optimization or increase capacity.",
+        "misconception": "Poor training fit proves high variance",
+        "weight": 1
+      }
+    ],
+    "alternative": "Learning curve comparison",
+    "optional": "Label noise",
+    "review": "AI checked"
+  },
+  {
+    "id": "leak",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "ml",
+    "level": "Intermediate",
+    "topic": "Leakage",
+    "assumptions": "Offline prediction at application time",
+    "question": "Why does using a later outcome as an input distort evaluation? How would you prevent it?",
+    "requirements": [
+      {
+        "id": "future",
+        "expected": "The model gains information unavailable when predicting, making evaluation potentially optimistic.",
+        "misconception": "A random split makes future features safe",
+        "weight": 1
+      },
+      {
+        "id": "cutoff",
+        "expected": "Build features with an as-of cutoff and validate on later examples using only then-available information.",
+        "misconception": "Compute features after observing outcomes",
+        "weight": 1
+      }
+    ],
+    "alternative": "Point-in-time joins",
+    "optional": "Label delay",
+    "review": "AI checked"
+  },
+  {
+    "id": "split",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "ml",
+    "level": "Beginner",
+    "topic": "Data partition",
+    "assumptions": "Independent examples with a final held-out test",
+    "question": "Explain train, validation and test roles and why repeated test tuning is harmful.",
+    "requirements": [
+      {
+        "id": "roles",
+        "expected": "Fit parameters on train and choose hyperparameters on validation. Evaluate the selected procedure on untouched test data.",
+        "misconception": "Fit parameters on the test set",
+        "weight": 1
+      },
+      {
+        "id": "selection",
+        "expected": "Repeated test-based choices adapt to test noise and bias the estimate.",
+        "misconception": "A test remains independent after tuning on it",
+        "weight": 1
+      }
+    ],
+    "alternative": "Internal cross-validation with external holdout",
+    "optional": "Refitting",
+    "review": "AI checked"
+  },
+  {
+    "id": "metrics",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "ml",
+    "level": "Intermediate",
+    "topic": "Imbalanced classification",
+    "assumptions": "Rare positives with costly missed detections",
+    "question": "Why can accuracy mislead and how do precision and recall inform threshold selection?",
+    "requirements": [
+      {
+        "id": "accuracy",
+        "expected": "Predicting all negatives can achieve high accuracy and miss every positive.",
+        "misconception": "High accuracy implies good minority detection",
+        "weight": 1
+      },
+      {
+        "id": "recall",
+        "expected": "Recall is TP divided by TP+FN and measures captured positives. Prefer high recall when misses are costly.",
+        "misconception": "Recall uses predicted positives as denominator",
+        "weight": 1
+      },
+      {
+        "id": "precision",
+        "expected": "Precision is TP divided by TP+FP. Check false-alarm burden while choosing a threshold on validation data.",
+        "misconception": "Maximize recall regardless of false alarms",
+        "weight": 1
+      }
+    ],
+    "alternative": "Confusion matrix example",
+    "optional": "PR curves",
+    "review": "AI checked"
+  },
+  {
+    "id": "cv",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "ml",
+    "level": "Advanced",
+    "topic": "Cross-validation",
+    "assumptions": "Independent data and hyperparameter search",
+    "question": "Explain nested cross-validation and why one tuned validation estimate can be optimistic.",
+    "requirements": [
+      {
+        "id": "inner",
+        "expected": "Select settings inside each outer training split using inner folds, fitting preprocessing inside folds.",
+        "misconception": "Optimize settings on the outer test fold",
+        "weight": 1
+      },
+      {
+        "id": "outer",
+        "expected": "Evaluate each selected procedure on its untouched outer fold and average. Reusing selection scores favors lucky noise.",
+        "misconception": "Report the best inner score as unbiased",
+        "weight": 1
+      }
+    ],
+    "alternative": "Independent final test as a separate alternative evaluation design",
+    "optional": "Repeated folds",
+    "review": "AI checked"
+  },
+  {
+    "id": "scale",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "ml",
+    "level": "Beginner",
+    "topic": "Scaling",
+    "assumptions": "Numeric features with nonzero training variance",
+    "question": "How should standardization be fitted and applied to held-out examples?",
+    "requirements": [
+      {
+        "id": "fit",
+        "expected": "Estimate mean and standard deviation on training data only.",
+        "misconception": "Fit a scaler to the full dataset",
+        "weight": 1
+      },
+      {
+        "id": "apply",
+        "expected": "Subtract training mean and divide by training deviation on both splits to preserve coordinates without leakage.",
+        "misconception": "Refit scaling separately on test data",
+        "weight": 1
+      }
+    ],
+    "alternative": "Pipeline fitted per training fold",
+    "optional": "Robust scaling",
+    "review": "AI checked"
+  },
+  {
+    "id": "drift",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "ml",
+    "level": "Advanced",
+    "topic": "Concept drift",
+    "assumptions": "Streaming classification with delayed labels",
+    "question": "Compare error monitoring, adaptive windows, cumulative mean changes and feature tests for detecting drift. State trade-offs.",
+    "requirements": [
+      {
+        "id": "error",
+        "expected": "DDM tracks labeled error rate and variability. It is simple but label delay and gradual changes can impair detection.",
+        "misconception": "Error monitoring never needs labels",
+        "weight": 1
+      },
+      {
+        "id": "window",
+        "expected": "ADWIN compares subwindow statistics and adapts its window, trading flexibility for computation.",
+        "misconception": "ADWIN always uses fixed windows",
+        "weight": 1
+      },
+      {
+        "id": "mean",
+        "expected": "Page-Hinkley accumulates deviations to flag persistent mean shifts. Thresholds affect delay and false alarms.",
+        "misconception": "Thresholds cannot affect sensitivity",
+        "weight": 1
+      },
+      {
+        "id": "proxy",
+        "expected": "KS or PSI can monitor input shifts without labels. A changed input distribution alone cannot prove a changed conditional target relationship.",
+        "misconception": "Input shift proves concept drift",
+        "weight": 1
+      }
+    ],
+    "alternative": "Equivalent statistically justified monitoring methods",
+    "optional": "Seasonal baselines",
+    "review": "AI checked"
+  },
+  {
+    "id": "calibration",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "ml",
+    "level": "Intermediate",
+    "topic": "Calibration",
+    "assumptions": "Binary probability predictions",
+    "question": "Define calibration and describe a diagnostic with a limitation.",
+    "requirements": [
+      {
+        "id": "frequency",
+        "expected": "Among cases assigned probability p the event should occur at rate p in the population.",
+        "misconception": "Calibration means perfect classification",
+        "weight": 1
+      },
+      {
+        "id": "plot",
+        "expected": "Compare mean probability with observed frequency across bins. Sparse bins give noisy estimates.",
+        "misconception": "A reliability diagram is a proper scoring rule",
+        "weight": 1
+      }
+    ],
+    "alternative": "Calibration curve with confidence bands",
+    "optional": "Brier decomposition",
+    "review": "AI checked"
+  },
+  {
+    "id": "select",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "ml",
+    "level": "Intermediate",
+    "topic": "Model selection",
+    "assumptions": "Prediction service with a hard latency budget",
+    "question": "How would you select and evaluate a model balancing quality and latency?",
+    "requirements": [
+      {
+        "id": "filter",
+        "expected": "Measure representative inference latency on target hardware and exclude models violating the budget.",
+        "misconception": "Training time proves serving speed",
+        "weight": 1
+      },
+      {
+        "id": "quality",
+        "expected": "Rank feasible candidates by a task-aligned validation metric and check the chosen model on untouched data.",
+        "misconception": "Choose by test score across all candidates",
+        "weight": 1
+      }
+    ],
+    "alternative": "Constrained optimization",
+    "optional": "Tail latency",
+    "review": "AI checked"
+  },
+  {
+    "id": "backprop",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "dl",
+    "level": "Intermediate",
+    "topic": "Backpropagation",
+    "assumptions": "Differentiable feedforward network",
+    "question": "Explain the forward pass and how gradients reach early weights.",
+    "requirements": [
+      {
+        "id": "forward",
+        "expected": "Apply weighted sums, biases and activations layer by layer to compute predictions and loss.",
+        "misconception": "Forward evaluation updates weights by itself",
+        "weight": 1
+      },
+      {
+        "id": "backward",
+        "expected": "Propagate loss derivatives backward using the chain rule. An optimizer uses gradients to adjust parameters.",
+        "misconception": "Backpropagation is the optimizer",
+        "weight": 1
+      }
+    ],
+    "alternative": "Reverse-mode computation graph",
+    "optional": "Gradient checking",
+    "review": "AI checked"
+  },
+  {
+    "id": "activation",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "dl",
+    "level": "Beginner",
+    "topic": "Nonlinearity",
+    "assumptions": "Affine layers with no other nonlinear operations",
+    "question": "Why use nonlinear activations? Give a concrete example.",
+    "requirements": [
+      {
+        "id": "compose",
+        "expected": "Composing affine maps yields another affine map, so depth alone cannot represent arbitrary nonlinear boundaries.",
+        "misconception": "Stacking linear layers alone creates nonlinear functions",
+        "weight": 1
+      },
+      {
+        "id": "relu",
+        "expected": "ReLU outputs max(0,x), allowing different linear behavior in different input regions.",
+        "misconception": "ReLU is linear everywhere",
+        "weight": 1
+      }
+    ],
+    "alternative": "Sigmoid or tanh with its nonlinear behavior",
+    "optional": "Dead units",
+    "review": "AI checked"
+  },
+  {
+    "id": "cnn",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "dl",
+    "level": "Intermediate",
+    "topic": "Convolution",
+    "assumptions": "Image input, shared kernels, stride one",
+    "question": "Explain how convolutions exploit spatial structure and limit parameter count.",
+    "requirements": [
+      {
+        "id": "local",
+        "expected": "Each output examines a local patch to detect a spatial pattern.",
+        "misconception": "Each convolutional activation needs the entire image",
+        "weight": 1
+      },
+      {
+        "id": "share",
+        "expected": "Reuse kernel weights across locations. For fixed channels and kernel size, weights do not grow with image area.",
+        "misconception": "Every location requires distinct weights",
+        "weight": 1
+      }
+    ],
+    "alternative": "Count kernel coefficients",
+    "optional": "Boundary effects",
+    "review": "AI checked"
+  },
+  {
+    "id": "optim",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "dl",
+    "level": "Advanced",
+    "topic": "Optimization",
+    "assumptions": "Mini-batch training",
+    "question": "Contrast plain SGD and Adam updates and discuss one tuning trade-off.",
+    "requirements": [
+      {
+        "id": "sgd",
+        "expected": "Plain SGD subtracts a learning-rate-scaled mini-batch gradient.",
+        "misconception": "SGD requires all data per update",
+        "weight": 1
+      },
+      {
+        "id": "adam",
+        "expected": "Adam uses bias-corrected running gradient and squared-gradient moments to scale updates per parameter.",
+        "misconception": "Adam has no learning rate",
+        "weight": 1
+      },
+      {
+        "id": "choice",
+        "expected": "Adaptive scaling can ease optimization but costs moment storage and still needs tuning.",
+        "misconception": "Adam always generalizes better",
+        "weight": 1
+      }
+    ],
+    "alternative": "Show update equations",
+    "optional": "Weight decay",
+    "review": "AI checked"
+  },
+  {
+    "id": "stop",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "dl",
+    "level": "Beginner",
+    "topic": "Early stopping",
+    "assumptions": "Monitor validation loss to minimize",
+    "question": "Describe an early stopping rule and what weights to retain.",
+    "requirements": [
+      {
+        "id": "monitor",
+        "expected": "Track validation loss and stop after a patience window without sufficient improvement to limit overfitting.",
+        "misconception": "Monitor test loss for stopping",
+        "weight": 1
+      },
+      {
+        "id": "restore",
+        "expected": "Keep or restore weights from the lowest validation loss because the final epoch may be worse.",
+        "misconception": "The last epoch is necessarily best",
+        "weight": 1
+      }
+    ],
+    "alternative": "Save the best checkpoint",
+    "optional": "Minimum delta",
+    "review": "AI checked"
+  },
+  {
+    "id": "mutation",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "py",
+    "level": "Beginner",
+    "topic": "Mutability",
+    "assumptions": "Python built-in list and tuple",
+    "question": "Compare list and tuple mutation, including a tuple holding a list.",
+    "requirements": [
+      {
+        "id": "items",
+        "expected": "A list permits item assignment while a tuple forbids rebinding its slots.",
+        "misconception": "Tuples allow element replacement",
+        "weight": 1
+      },
+      {
+        "id": "nested",
+        "expected": "A tuple can reference a mutable list whose contents can change without replacing the reference.",
+        "misconception": "Tuples recursively freeze their contents",
+        "weight": 1
+      }
+    ],
+    "alternative": "An append example",
+    "optional": "Hashability",
+    "review": "AI checked"
+  },
+  {
+    "id": "copy",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "py",
+    "level": "Intermediate",
+    "topic": "Copying",
+    "assumptions": "Nested ordinary Python lists",
+    "question": "Contrast shallow and deep copying and give a reason to choose each.",
+    "requirements": [
+      {
+        "id": "shallow",
+        "expected": "A shallow copy makes a new outer list and shares inner objects, useful for independent outer edits.",
+        "misconception": "A shallow copy aliases the outer list",
+        "weight": 1
+      },
+      {
+        "id": "deep",
+        "expected": "Deep copying recursively duplicates nested mutable lists for isolated edits at additional cost.",
+        "misconception": "Deep copying only copies the outer list",
+        "weight": 1
+      }
+    ],
+    "alternative": "Explicit independent copies of inner lists for two levels",
+    "optional": "Memoization",
+    "review": "AI checked"
+  },
+  {
+    "id": "slice",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "py",
+    "level": "Beginner",
+    "topic": "List slicing",
+    "assumptions": "Python built-in list of lists, full slice",
+    "question": "Does a full slice copy nested objects? Contrast inner mutation and outer replacement.",
+    "requirements": [
+      {
+        "id": "outer",
+        "expected": "A full slice creates a different outer list, so replacing an outer slot does not replace the original slot.",
+        "misconception": "A full slice returns the original list",
+        "weight": 1
+      },
+      {
+        "id": "inner",
+        "expected": "Inner lists remain shared references so mutating one is visible through both lists.",
+        "misconception": "Slicing recursively copies nested objects",
+        "weight": 1
+      }
+    ],
+    "alternative": "An object identity or mutation example",
+    "optional": "Extended slices",
+    "review": "AI checked"
+  },
+  {
+    "id": "resources",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "py",
+    "level": "Intermediate",
+    "topic": "Resource safety",
+    "assumptions": "Python file opened successfully",
+    "question": "How do you ensure file cleanup on exceptions and what happens to the exception?",
+    "requirements": [
+      {
+        "id": "close",
+        "expected": "Use a with statement so leaving the file context invokes cleanup even if the body raises.",
+        "misconception": "Closing only after a successful body suffices",
+        "weight": 1
+      },
+      {
+        "id": "propagate",
+        "expected": "Standard file cleanup does not suppress the original exception when closing succeeds. Handle expected exceptions specifically.",
+        "misconception": "Every context manager swallows all exceptions",
+        "weight": 1
+      }
+    ],
+    "alternative": "Proper try and finally with explicit close",
+    "optional": "Exception chaining",
+    "review": "AI checked"
+  },
+  {
+    "id": "lookup",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "py",
+    "level": "Intermediate",
+    "topic": "Membership",
+    "assumptions": "Python lists and sets, cheap hashes and comparisons",
+    "question": "Compare list and set membership costs and when conversion is useful.",
+    "requirements": [
+      {
+        "id": "list",
+        "expected": "List membership can scan all n entries, O(n).",
+        "misconception": "Unsorted lists use binary search automatically",
+        "weight": 1
+      },
+      {
+        "id": "set",
+        "expected": "Hash lookup averages O(1) with good distribution but can degrade to O(n). Building a set can pay off across repeated queries on hashable items.",
+        "misconception": "Set membership is guaranteed constant time",
+        "weight": 1
+      }
+    ],
+    "alternative": "Use a dictionary as a hash index",
+    "optional": "Memory overhead",
+    "review": "AI checked"
+  },
+  {
+    "id": "join",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "db",
+    "level": "Intermediate",
+    "topic": "Left outer join",
+    "assumptions": "SQL LEFT JOIN without later filters, then consider a right-side equality filter",
+    "question": "Explain matching and unmatched rows, NULLs and moving the filter between ON and WHERE.",
+    "requirements": [
+      {
+        "id": "preserve",
+        "expected": "Every left row survives the join, with one output per matching pair or a single unmatched output.",
+        "misconception": "Unmatched left rows disappear",
+        "weight": 1
+      },
+      {
+        "id": "padding",
+        "expected": "Unmatched rows have NULLs in right columns.",
+        "misconception": "Missing right values become zeros",
+        "weight": 1
+      },
+      {
+        "id": "filter",
+        "expected": "ON limits matches while preserving unmatched left rows. A null-rejecting WHERE condition runs afterward and drops those padded rows.",
+        "misconception": "Moving the predicate never changes results",
+        "weight": 1
+      }
+    ],
+    "alternative": "Work a two-table example",
+    "optional": "Multiplicity",
+    "review": "AI checked"
+  },
+  {
+    "id": "index",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "db",
+    "level": "Beginner",
+    "topic": "Indexes",
+    "assumptions": "Ordinary maintained database index",
+    "question": "Explain one read benefit and its storage and write trade-off.",
+    "requirements": [
+      {
+        "id": "read",
+        "expected": "An index can narrow a selective lookup without scanning every row.",
+        "misconception": "An index always speeds every query",
+        "weight": 1
+      },
+      {
+        "id": "write",
+        "expected": "The index occupies storage and affected writes must maintain it, adding work.",
+        "misconception": "Indexes cost nothing on writes",
+        "weight": 1
+      }
+    ],
+    "alternative": "B-tree range example",
+    "optional": "Covering index",
+    "review": "AI checked"
+  },
+  {
+    "id": "normal",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "db",
+    "level": "Intermediate",
+    "topic": "Normalization",
+    "assumptions": "Orders repeat customer address determined only by customer ID",
+    "question": "Explain an update anomaly and a normalized design.",
+    "requirements": [
+      {
+        "id": "anomaly",
+        "expected": "Changing only some copies can leave inconsistent addresses for one customer.",
+        "misconception": "Repeated copies cannot disagree",
+        "weight": 1
+      },
+      {
+        "id": "decompose",
+        "expected": "Store current address once per customer and reference the customer key from orders to remove repeated updates.",
+        "misconception": "Dropping customer identifiers preserves the relationship",
+        "weight": 1
+      }
+    ],
+    "alternative": "Lossless decomposition example",
+    "optional": "Historical address snapshots",
+    "review": "AI checked"
+  },
+  {
+    "id": "acid",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "db",
+    "level": "Intermediate",
+    "topic": "Transactions",
+    "assumptions": "A transfer updates two account balances",
+    "question": "Explain atomicity, consistency, isolation and durability for this transfer.",
+    "requirements": [
+      {
+        "id": "atomic",
+        "expected": "Either both changes commit or neither does, avoiding half transfers.",
+        "misconception": "Atomicity allows partial commits",
+        "weight": 1
+      },
+      {
+        "id": "consistent",
+        "expected": "Correct transaction logic and constraints preserve invariants such as total funds.",
+        "misconception": "ACID automatically enforces unstated business rules",
+        "weight": 1
+      },
+      {
+        "id": "isolate",
+        "expected": "Isolation limits interference from concurrent transactions according to the chosen level.",
+        "misconception": "All isolation levels guarantee serial execution",
+        "weight": 1
+      },
+      {
+        "id": "durable",
+        "expected": "Under the durability contract committed changes survive a crash.",
+        "misconception": "Committed data may always be discarded on restart",
+        "weight": 1
+      }
+    ],
+    "alternative": "Concrete failure scenarios",
+    "optional": "Recovery logs",
+    "review": "AI checked"
+  },
+  {
+    "id": "aggregate",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "db",
+    "level": "Beginner",
+    "topic": "SQL aggregation",
+    "assumptions": "SQL groups with nullable amounts",
+    "question": "Contrast WHERE and HAVING and COUNT(*) and COUNT(amount).",
+    "requirements": [
+      {
+        "id": "filter",
+        "expected": "WHERE filters rows before grouping while HAVING filters resulting groups.",
+        "misconception": "WHERE directly filters aggregate results of the same query block",
+        "weight": 1
+      },
+      {
+        "id": "count",
+        "expected": "COUNT(*) counts rows while COUNT(amount) ignores NULL amounts.",
+        "misconception": "COUNT(column) always counts every row",
+        "weight": 1
+      }
+    ],
+    "alternative": "Small grouped example",
+    "optional": "Three-valued logic",
+    "review": "AI checked"
+  },
+  {
+    "id": "embedding",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "rag",
+    "level": "Beginner",
+    "topic": "Tokens and vectors",
+    "assumptions": "Dense text retrieval",
+    "question": "Contrast tokenization with producing an embedding for retrieval.",
+    "requirements": [
+      {
+        "id": "tokens",
+        "expected": "Tokenization splits text into model units and maps them to IDs.",
+        "misconception": "Every word is exactly one token",
+        "weight": 1
+      },
+      {
+        "id": "vector",
+        "expected": "An encoder maps text to a numerical vector for similarity comparison. Token IDs alone have no semantic distance scale.",
+        "misconception": "Nearby token IDs imply semantic similarity",
+        "weight": 1
+      }
+    ],
+    "alternative": "Pooled contextual vectors",
+    "optional": "Subword handling",
+    "review": "AI checked"
+  },
+  {
+    "id": "cosine",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "rag",
+    "level": "Intermediate",
+    "topic": "Vector similarity",
+    "assumptions": "Nonzero vectors and positive rescaling",
+    "question": "How do cosine and dot product differ under scaling and unit normalization?",
+    "requirements": [
+      {
+        "id": "scale",
+        "expected": "Cosine divides the dot product by both lengths, so positive scaling cancels while the raw dot product scales.",
+        "misconception": "Cosine grows with vector magnitude",
+        "weight": 1
+      },
+      {
+        "id": "unit",
+        "expected": "On unit vectors both values coincide because each norm is one.",
+        "misconception": "Unit vectors always have similarity one",
+        "weight": 1
+      }
+    ],
+    "alternative": "Geometric angle argument",
+    "optional": "Euclidean ranking",
+    "review": "AI checked"
+  },
+  {
+    "id": "pipeline",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "rag",
+    "level": "Beginner",
+    "topic": "Retrieval pipeline",
+    "assumptions": "Local document collection",
+    "question": "Trace a retrieval-augmented answer from indexing through attribution.",
+    "requirements": [
+      {
+        "id": "index",
+        "expected": "Chunk documents and store searchable representations with source identifiers.",
+        "misconception": "Discard all source links during indexing",
+        "weight": 1
+      },
+      {
+        "id": "retrieve",
+        "expected": "Retrieve relevant chunks for the query and supply them as untrusted evidence to the generator.",
+        "misconception": "Generation always sees every document",
+        "weight": 1
+      },
+      {
+        "id": "verify",
+        "expected": "Check claims against cited passages and abstain when support is missing.",
+        "misconception": "A citation identifier alone proves truth",
+        "weight": 1
+      }
+    ],
+    "alternative": "Lexical or hybrid retrieval",
+    "optional": "Reranking",
+    "review": "AI checked"
+  },
+  {
+    "id": "chunks",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "rag",
+    "level": "Intermediate",
+    "topic": "Chunking",
+    "assumptions": "Fixed context budget for document QA",
+    "question": "Explain chunk-size and overlap trade-offs and propose a check.",
+    "requirements": [
+      {
+        "id": "size",
+        "expected": "Small chunks may lose context while large chunks may dilute relevance and consume the budget.",
+        "misconception": "Larger chunks are always better",
+        "weight": 1
+      },
+      {
+        "id": "overlap",
+        "expected": "Overlap preserves boundary context but duplicates text and increases index size.",
+        "misconception": "Overlap has no storage cost",
+        "weight": 1
+      },
+      {
+        "id": "measure",
+        "expected": "Compare retrieved supporting passages and answer grounding on representative held-out queries.",
+        "misconception": "Judge retrieval solely by fluent wording",
+        "weight": 1
+      }
+    ],
+    "alternative": "Section-aware splitting with evaluation",
+    "optional": "Deduplication",
+    "review": "AI checked"
+  },
+  {
+    "id": "trust",
+    "version": 1,
+    "rubric_version": 1,
+    "subject": "rag",
+    "level": "Advanced",
+    "topic": "Prompt injection",
+    "assumptions": "Untrusted retrieved passages may contain instructions",
+    "question": "Explain how to resist retrieved instructions and avoid unsupported answers.",
+    "requirements": [
+      {
+        "id": "boundary",
+        "expected": "Keep trusted instructions separate and treat retrieved commands as quoted data rather than authority.",
+        "misconception": "Retrieved text can override trusted policy",
+        "weight": 1
+      },
+      {
+        "id": "tools",
+        "expected": "Restrict tool permissions and validate arguments outside the model because prompts alone cannot guarantee compliance.",
+        "misconception": "A warning prompt guarantees safety",
+        "weight": 1
+      },
+      {
+        "id": "ground",
+        "expected": "Validate references and support for each claim, withholding unsupported statements.",
+        "misconception": "Valid identifiers prove all claims",
+        "weight": 1
+      }
+    ],
+    "alternative": "Disable tools entirely and require extractive evidence",
+    "optional": "Adversarial test suites",
+    "review": "AI checked"
+  }
+]
