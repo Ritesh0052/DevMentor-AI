@@ -108,3 +108,5 @@ Baseline 7b853f8, audit f513913, scoring efbadfd, profiles and reporting 3fcebbf
 ## Stage 4.3
 
 Stage 4.2 rejected overall. Stage 4.3 FAILED ACCEPTANCE GATES. Base 829e5b3, fixtures ed5826c, implementation 54ca5d9. See STAGE_4_3_PROGRESS and STAGE_4_3_VERIFICATION for bounded evidence. No Stage 5.
+
+Stage 4.3.1 FAILED ACCEPTANCE GATES. See STAGE_4_3_1_PROGRESS and STAGE_4_3_1_VERIFICATION. Keep Stage 4.4 on hold.

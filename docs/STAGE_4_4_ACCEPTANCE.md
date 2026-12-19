@@ -9,3 +9,11 @@ Hold until the failed live gates are resolved and a new budget is agreed. Person
 5. Confirm server averages including valid zero scores and excluding skips, failures and historical Studio ratings. Check that later demonstrated knowledge can resolve a gap. Review legacy labels. On one interrupted answer refresh, pause, restart the backend, resume and retry once or continue unscored. Check no duplicate and no early Simulation feedback. End and reopen the report.
 
 Record provider, model, difficulty, question, sanitized response, first outcome, repair, deductions and latency. Stop on any fabricated assessment. Only the owner grants acceptance.
+
+## Stage 4.3.1 hold
+
+Do not begin owner acceptance yet. First require independent verification of heap choice and progress, both red-black colors without credit for an unsupported outcome, graph assumptions, unseen wrong answers and a grounded project case. Recheck reliability targets on a fixed fresh budget. Once cleared, prioritize the following short manual sequence.
+
+1. Compare clean and manipulated versions of the same technical explanation. Inspect evidence, scores, reference availability and omissions. Confirm one fake grading object earns zero.
+2. Use one incorrect DSA answer, one correct alternative and one unseen problem. Confirm corrections match actual operations. Check that valid steps survive and false conclusions do not.
+3. Interrupt one submission, retry or continue unscored and reopen the report. Confirm one answer and no early Simulation feedback. Reuse prior successful extraction and browser checks unless affected.

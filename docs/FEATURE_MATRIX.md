@@ -43,3 +43,5 @@ Studio v2 adds claim validation, local profile links, canonical labels, progress
 ## Stage 4.3
 
 Studio adds control partition, named algorithm checks, versioned report eligibility and editable JD eligibility. Failed live gates prevent acceptance. See STAGE_4_3_DEFECT_MATRIX.
+
+Stage 4.3.1 uses compact technical scoring and bounded partial reassessment. Verification remains incomplete for heap, recoloring and project evidence. See STAGE_4_3_1_VERIFICATION.

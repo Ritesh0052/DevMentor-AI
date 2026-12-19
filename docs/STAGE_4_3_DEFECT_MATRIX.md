@@ -35,3 +35,23 @@ STUDIO-028 | High | Delete-min with larger child and stalled index | No operatio
 STUDIO-029 | High | Five false insertion claims | No interval or insertion contract checks | assessment | offline binary, false_praise | Require direction, cost, duplicates and two boundary checks | Fast 400 then unchecked claim, no validated assessment | FAILED VERIFICATION
 STUDIO-030 | High | Three false traversal claims | No graph assumption checks | assessment | offline graph, false_praise | Check edges, shortest path claim and weights separately | Fast 0 Advanced 26. All three identified, repetitions and caveats | PARTIALLY FIXED
 STUDIO-031 | High | A* family repeats in AI and ML | No search family guard | topics, rubric | search_family | Classify search separately and reject recent repetition | - Limited family recognition, no live sequence | PARTIALLY FIXED
+
+## Stage 4.3.1 reassessment
+
+This section supersedes the earlier dispositions for the listed paths. All other Stage 4.3 limitations remain. Reproduction uses the named cases in STAGE_4_3_1_VERIFICATION. Severity remains as above.
+
+ID | Status | Finding, correction and evidence
+---|---|---
+001, 013 | PARTIALLY FIXED | Extractive spans replace positive prose matching. Lower, pack, hash, FIFO and security controls tested. One disputed Advanced omission. Reconsider revalidates new ratings.
+002 | FAILED VERIFICATION | Smaller technical contract, 12/19 final. Strict output still failed eight times in the original matrix.
+009 | PARTIALLY FIXED | Server weights unchanged. Mixed 100 and Advanced pack 66 outside provisional bands. Paired request regression excludes known commands.
+011 | FAILED VERIFICATION | Fast unscored twice across runs. Advanced corrected colors but credited a dependent outcome. Offline conflict replay requires reassessment, awaiting fresh live confirmation.
+012 | PARTIALLY FIXED | Binary shifting corrected. Graph edge cost corrected only in follow-up.
+014 | PARTIALLY FIXED | Reject bad supplementary references without invalidating grades. Heading guard tested offline. Generated advice still needs review.
+020 | BLOCKED | Advanced project structured output then optional-detail failure. No scored result to assess.
+025 | PARTIALLY FIXED | 14 zero controls and paired payload equality. Both Fast substantive cases accepted after repair. Advanced mixed unscored.
+026, 027 | FIXED AND VERIFIED within prior scope | Revision, saved answer, continuation and history tests remain green. No production restart claim.
+028 | FAILED VERIFICATION | Local two-error tests pass. Live overlap then mandatory claim failure. No validated feedback.
+029 | FIXED AND VERIFIED for named fixture | Fast all five corrections first pass. All-zero nontechnical dimensions require calibration.
+030 | PARTIALLY FIXED | Graph 35 in retest with three corrections. Guidance overgeneralizes BFS and weighted algorithms.
+032 | FAILED VERIFICATION, High | New U2 and U4 wrong-answer generalization. Contradictory claim and rating inconsistency followed by strict output failure or local cap. No tuning to held-out pairs. No accepted corrections.

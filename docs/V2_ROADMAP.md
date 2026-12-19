@@ -33,3 +33,5 @@ Owner retest required. Track hosted first-pass failures, false omissions, altern
 ## Stage 4.3
 
 Hold at corrective verification. Resolve failed technical and live gates before proposing STAGE_4_4_ACCEPTANCE. Later stages require separate authorization.
+
+Stage 4.3.1 failed technical, grounding and reliability gates. Hold owner acceptance and later stages.

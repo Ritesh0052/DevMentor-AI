@@ -74,3 +74,17 @@ Studio now isolates controls, checks excerpt identifiers and named technical cla
 ## Stage 4.3
 
 Persist the original answer first. Partition control clauses and grade-shaped JSON locally. Ambiguous content can remain pending. Pass redacted excerpts and named static checks to a single bounded review with one possible regeneration. Reconcile quotes, question anchors, concepts, omissions and ratings before server weighting. Static rules do not execute code or prove entailment. Versions separate new knowledge from legacy summaries without rewriting stored items. Preserve single-worker revision checks.
+
+## Stage 4.3.1 technical assessment
+
+The technical request uses the stored question, difficulty, topic and concept cues separately from locally isolated candidate statements. Core returns status, credit IDs, corrections tied to evidence, absent requirements, five ratings and optional reference text. WithNext also accepts the next question and probe. The provider receives explicit empty values for optional content under strict decoding. Bad supplemental content returned to the application can be discarded. A provider rejecting an entire object before transmission may still force regeneration. The prior Review contract remains for HR and compatibility. No new provider, changed token budgets or per-claim requests.
+
+- Fatal failures include absent or invalid scores, uncertain grades, control evidence, conflicting credit, unknown spans, missing mandatory checks and fundamental score conflicts. One fresh assessment can be attempted. Quota and configuration errors stop immediately. Then the saved answer can be retried explicitly or kept unscored.
+- Component repair normalizes an unambiguous complete excerpt, merges exact duplicates and reconciles a renamed check with a unique local flag. A disputed omission freezes credit and deductions. Reconsider requests only missing requirements and all ratings again. The merged assessment is fully revalidated before applying the same 40/20/20/10/10 weights. One shared repair limit applies.
+- Invalid or unavailable references are omitted and marked unavailable. Project references are still server-generated hypothetical approaches. An invalid continuation can require a question retry after saving the grade. Revision control and historical version eligibility are unchanged. Contract identity is in operation metadata.
+
+Server-derived source text replaces free-form positive descriptions. This removes the need for exact overlap between generated praise and a second generated concept. Whole-response topic anchors, excerpt checks and static counterchecks can still miss a wrong causal inference or reject a valid alternative. Independent criterion explanations were traded for shared evidence. The server cannot verify every model judgment. See STAGE_4_3_1_VERIFICATION.
+
+### Recovery refinement
+
+When all essential deductions validate but a credited span conflicts with a deduction, withhold that credit and require fresh ratings. Treat an apparent downstream result following a fundamental error as disputed. The same bounded Reconsider path handles critical score conflicts. No score survives without revalidation. Unchecked claims still require fresh assessment or abstention. The lexical dependency test is conservative, not a proof of causality. Omit obvious reference headings. Paired clean and mixed request tests cover the JSON-mode repair path.

@@ -339,3 +339,5 @@ Both Edge scenarios passed in 2.3 minutes on the corrected build. The same irrel
 See STAGE_4_3_VERIFICATION and STAGE_4_3_DEFECT_MATRIX. Input and countercheck tests cover 60 development and 15 challenge cases. Live results do not establish acceptance.
 
 Final regression after 54ca5d9 passed 278 backend tests in 72.53 s at 91% (3432 statements, 321 missed). An earlier full run hit an intermittent Chroma index unavailable error during compare continuation. All four verified_stream cases passed in isolation and the final full run passed without a RAG change. Cause unconfirmed. Frontend 16 passed, nine distinct selected Edge passes across runs. FAILED ACCEPTANCE GATES. Technical quality and critical live verification remain unresolved. Resume with independent evidence checks and calibrated alternative-answer tests before a newly budgeted live verification. No Stage 5.
+
+Stage 4.3.1 final 325 backend passed at 91%, frontend 16 and production build passed. Live 7/19 first, 12/19 final, 10/11 correct. Three separate follow-ups, one accepted. See STAGE_4_3_1_VERIFICATION.

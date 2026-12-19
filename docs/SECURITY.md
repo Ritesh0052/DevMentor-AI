@@ -96,3 +96,5 @@ The Stage 4.1 pip-audit recorded nine rows across eight distinct IDs for chromad
 ## Stage 4.3
 
 Personal local use only. pip-audit returned nine rows and eight distinct IDs with no listed fixes. ChromaDB 1.5.9 has PYSEC-2026-311 (duplicated), 3813, 3814 and 3815. orjson 3.13.0 has PYSEC-2026-4403 through 4406. npm audit returned zero. Keep services on loopback and restrict input sources and data directory access. Re-audit and verify compatible updates against retrieval before deployment. No public release. Prior exposed key rotation is unconfirmed. Owner should revoke and replace if outstanding. Operation logs contain metadata, never intended for answer or document content. Keep diagnostics local. Heuristic input and evidence checks can miss manipulation or reject legitimate discussion.
+
+Stage 4.3.1 paired clean and mixed request tests and 14 command-only controls passed. No new credential or dependency changes. Earlier security advisories remain deployment blockers. No fresh dependency audit in this recovery.

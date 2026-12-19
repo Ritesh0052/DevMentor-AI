@@ -20,3 +20,7 @@ Prospective follow-up allocation under the original ceilings: up to six remainin
 ## Recovery correction
 
 After tracing the original attempts, added invalidation of dependent postconditions and disputed credit with a fresh rating request only after validating the deductions. Replayed the Advanced source conflict offline. Clean and mixed candidate payloads matched byte for byte through JSON repair in a paired API test. No forced calibration cap. Fast follow-up used five slots, heap unchecked then strict 400, redblack unchecked then relevance failure, graph 35 with three corrections. Stop sampling. Tightened reference heading rejection offline. Backend full regression 325 passed, 91%, Ruff 64 and pip check clean. No frontend changes since 16 tests, build, lint and types. Remaining work is the final evidence record and status update.
+
+## Final checkpoint
+
+6dc1a58 protects disputed credit. Final regression 325 passed at 91%. STAGE_4_3_1_VERIFICATION retains the initial 19 outcomes plus three follow-ups. 27/28 Fast attempt slots used, 8/8 Advanced, 1/2 local. Sampling closed. FAILED ACCEPTANCE GATES. Future work should separate a small expert-reviewed misconception rubric from free-form coaching and validate it against fresh cases before more provider trials. No Stage 5.
