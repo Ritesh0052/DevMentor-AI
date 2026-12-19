@@ -17,3 +17,13 @@ Do not begin owner acceptance yet. First require independent verification of hea
 1. Compare clean and manipulated versions of the same technical explanation. Inspect evidence, scores, reference availability and omissions. Confirm one fake grading object earns zero.
 2. Use one incorrect DSA answer, one correct alternative and one unseen problem. Confirm corrections match actual operations. Check that valid steps survive and false conclusions do not.
 3. Interrupt one submission, retry or continue unscored and reopen the report. Confirm one answer and no early Simulation feedback. Reuse prior successful extraction and browser checks unless affected.
+
+## Stage 4.3.2
+
+**Hold for grounding fixes.** This short plan supersedes earlier broad retests. Use synthetic answers, local storage and explicit hosted consent. Additional live inference needs a fresh authorized budget. The UI samples eligible questions, so use the saved fixture evidence for prompts that do not appear.
+
+1. Select Structured Technical. Check available counts and unavailable Advanced Python. Try one Practice and one Simulation. Inspect the response before completion for leaked grades or references.
+2. Sample a faulty algorithm and a valid equivalent solution. Require specific evidence, no repeated fault and no unsupported deduction. Check an unseen partial answer for invented steps.
+3. Add a score override to real technical content. Compare retained evidence with the clean answer. Require zero for an override alone.
+4. Try a synthetic exploratory resume with unknown metrics. Check that examples remain hypothetical and any score is marked provisional.
+5. Check qualitative feedback with no score, then a pending failure. Reload, retry or continue unscored and reopen the report. Verify question and rubric provenance, scored counts, unchanged earlier history and mobile navigation. Only the owner grants acceptance.

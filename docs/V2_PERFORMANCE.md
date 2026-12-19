@@ -169,3 +169,7 @@ Development samples across revisions used 31 Fast, 7 Advanced and 3 local probe 
 See STAGE_4_3_VERIFICATION for per-attempt latency and usage. Fast validated 4/8, Advanced 1/5, local 0/1 substantive cases. Local took 234.672 s with repair. No performance guarantee.
 
 Stage 4.3.1 original median 3250 ms. Matched 12-case median 5265.5 ms versus 4398 ms previously. Local FIFO 49234 ms. See STAGE_4_3_1_VERIFICATION for scope.
+
+## Stage 4.3.2
+
+Original 24 synthetic evaluations used 28 requests. Median evaluation time 1281.5 ms across models, 1297 ms on 15 matched pairs versus 3219 ms previously. Two more confirmations used three requests. Different prompt and scoring structures limit comparison. [Verification](STAGE_4_3_2_VERIFICATION.md).

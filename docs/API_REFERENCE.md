@@ -82,3 +82,9 @@ POST /api/studio/{uid} accepts continue_unscored with the current revision for s
 ## Stage 4.3
 
 Studio v2 adds evaluation_version on new bodies, scored rounds and new reports, rubric_version on scored rounds, excluded on reports and evaluation_id and outcome on operation metrics. Job fields include eligibility. Simulation redaction still applies. New reports and performance ignore earlier v2 ratings. Historical reports remain readable unchanged. A saved unverified answer supports revision-checked retry or continue_unscored. No new endpoints.
+
+## Stage 4.3.2
+
+GET /api/studio/coverage returns subject names mapped to counts by difficulty. Missing levels have zero coverage. POST /api/studio adds assessment (exploratory by default, or structured), independent of Practice or Simulation mode. Structured requires Technical, supported topics, no resume or job and count 1, 3, 5, 10, 15 or 20 within coverage. Exploratory retains counts 5, 10, 15 or 20. Invalid schemas return 422, insufficient inventory 400. Clients cannot supply rubric keys or weights.
+
+Released graded turns include assessment, assessment_version, grading_status, score_source and supplement_available. Structured questions have question_id, question_version and rubric_version. Observations link concepts to verdicts and evidence. Rubric and provisional ratings are distinct. A qualitative turn has null score. An unavailable assessment can be retried with the saved revision or continued unscored. Reports add assessment, qualitative and total. Snapshots stay private and unfinished Simulation turns exclude grades. Older responses can omit the new fields.

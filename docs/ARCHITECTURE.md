@@ -88,3 +88,9 @@ Server-derived source text replaces free-form positive descriptions. This remove
 ### Recovery refinement
 
 When all essential deductions validate but a credited span conflicts with a deduction, withhold that credit and require fresh ratings. Treat an apparent downstream result following a fundamental error as disputed. The same bounded Reconsider path handles critical score conflicts. No score survives without revalidation. Unchecked claims still require fresh assessment or abstention. The lexical dependency test is conservative, not a proof of causality. Omit obvious reference headings. Paired clean and mixed request tests cover the JSON-mode repair path.
+
+## Stage 4.3.2
+
+The existing Studio transaction path branches on setup.assessment. Exploratory technical prompts retain the compact 4.3.1 review, with targeted omission reassessment and optional reference. HR keeps behavioral criteria. Structured Technical uses a private shuffled JSON snapshot of [eligible questions](QUESTION_BANK.md) in the same interview body. A least-used eligible subject wins, then nearest available difficulty. Adaptive targets move one level up from 80 and down below 50, staying put on skips, unscored or control rounds. No silent switch to generation. All selection is without replacement.
+
+Before inference the original answer is saved. Structured generation requests bounded evidence states and constructs [scores](ASSESSMENT_RUBRICS.md) locally. Retry uses the pinned question. Neither assessment path executes submissions. Practice releases finished turns, Simulation strips evidence on the server until completion. Existing reports keep their saved values. No table migration. Keep future analyses partitioned by assessment, source, evaluator, question and rubric versions and show coverage. Treat historical and provisional scores separately. This pilot does not establish mastery.

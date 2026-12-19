@@ -55,3 +55,19 @@ ID | Status | Finding, correction and evidence
 029 | FIXED AND VERIFIED for named fixture | Fast all five corrections first pass. All-zero nontechnical dimensions require calibration.
 030 | PARTIALLY FIXED | Graph 35 in retest with three corrections. Guidance overgeneralizes BFS and weighted algorithms.
 032 | FAILED VERIFICATION, High | New U2 and U4 wrong-answer generalization. Contradictory claim and rating inconsistency followed by strict output failure or local cap. No tuning to held-out pairs. No accepted corrections.
+
+## Stage 4.3.2
+
+IDs | Status | Remaining evidence
+---|---|---
+002, 009 | Failed | 20/22 structured numbers, only 7/22 conservatively supported. Complete alternatives can be underrated.
+011, 029 | Passed named Fast inputs | Recolor and five insertion errors recognized. No black-height credit. Advanced recoloring not retested.
+012, 030 | Partial | Graph all three only on confirmation. First matrix unscored.
+014, 020 | Partial | Static bank references. No invented resume facts, but false unknowns omission. Guard tested offline.
+025 | Partial | Controls and mixed isolation pass. Drift calibration differs between providers.
+026, 027 | Passed regression | Saved answers, privacy, retry and persistence covered.
+028 | Partial | Both heap faults and valid stop found twice. Advanced false bounds deduction.
+032 | Partial | Join correct. Slicing confirmation also falsely blamed outer copying.
+033 | High | Unsupported FIFO and propagation credit, extra bounds and outer fault, partial downgrades. Blocks numerical acceptance and mastery analytics. Guards have limited offline evidence.
+
+All other historical dispositions remain as previously recorded. [Case review](STAGE_4_3_2_VERIFICATION.md).

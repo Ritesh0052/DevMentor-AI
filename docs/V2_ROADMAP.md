@@ -35,3 +35,7 @@ Owner retest required. Track hosted first-pass failures, false omissions, altern
 Hold at corrective verification. Resolve failed technical and live gates before proposing STAGE_4_4_ACCEPTANCE. Later stages require separate authorization.
 
 Stage 4.3.1 failed technical, grounding and reliability gates. Hold owner acceptance and later stages.
+
+## Stage 4.3.2
+
+The bounded hybrid pilot stopped with grounding and grading reliability failures. Hold Stage 4.4. Prefer formative use and owner review of any narrower scoring scope. Later stages remain unauthorized.

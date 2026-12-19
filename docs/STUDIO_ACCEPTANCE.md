@@ -45,3 +45,7 @@ Flag unsupported criticism, invented facts or inaccurate code feedback. A passin
 ## Stage 4.3
 
 Stage 4.2 rejected. Stage 4.3 failed live gates. Use STAGE_4_4_ACCEPTANCE only after corrective verification. Earlier reports are historical. Filtered text remains visible in the saved answer. Failed evaluations can continue unscored.
+
+## Stage 4.3.2
+
+Structured Assessment is an experimental local technical pilot. AI Exploratory Practice retains personalized interviews and provisional feedback. Either may withhold a score. Use the [targeted checklist](STAGE_4_4_ACCEPTANCE.md) only after the grounding blockers are resolved. Earlier acceptance notes are historical.

@@ -13,3 +13,7 @@ At 64c8a02 integrated setup, feedback, performance and report labels in frontend
 Reserve only four more Fast slots for B30/B32 confirmation after the schema correction, separate exclusive log, unchanged inputs, no new cases. Maximum 32/40 overall including 25/28 Fast. Keep all original results. Next verify final regressions, then document unmet grounding and reliability gates.
 
 a60115f saved UI and browser work. e1166a8 saved the post-matrix checks. Confirmations used three Fast slots, bringing total to 31/40. Graph corrected, slice had a false second fault. Added shared-excerpt conflict handling and a regression, verified offline only. No more inference planned. Final 33 structured, 366 backend at 91%, 20 UI, lint, type and build checks complete. Grounding and calibration still fail. See STAGE_4_3_2_VERIFICATION.md for evidence. Documentation checkpoint follows. Do not repeat the matrix or start Stage 5.
+
+## Stage 4.3.2
+
+d1f5188 contains the last offline scoring guard. Final documentation includes question maintenance, scoring, all original and confirmation results, limitations and acceptance hold. Use git log -1 -- docs/STAGE_4_3_2_VERIFICATION.md for the documentation revision. Local checkpoints only.

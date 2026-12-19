@@ -45,3 +45,7 @@ Studio v2 adds claim validation, local profile links, canonical labels, progress
 Studio adds control partition, named algorithm checks, versioned report eligibility and editable JD eligibility. Failed live gates prevent acceptance. See STAGE_4_3_DEFECT_MATRIX.
 
 Stage 4.3.1 uses compact technical scoring and bounded partial reassessment. Verification remains incomplete for heap, recoloring and project evidence. See STAGE_4_3_1_VERIFICATION.
+
+## Stage 4.3.2
+
+Local pilot available for technical bank assessment and dynamic exploratory practice in both timing modes. Setup shows eligible inventory. Reports distinguish rubric, provisional, qualitative and unavailable grades. No validated mastery or deployment claim. [Failed gates](STAGE_4_3_2_VERIFICATION.md).
