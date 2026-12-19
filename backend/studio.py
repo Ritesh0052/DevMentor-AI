@@ -10,7 +10,7 @@ from uuid import uuid4
 from fastapi import APIRouter, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import assessment, checks, evaluation, groq, profiles, rag, store, topics
+from . import assessment, bank, checks, evaluation, groq, profiles, rag, store, topics
 from .api import Owner
 from .config import Problem, settings
 from .reports import summarize
@@ -26,6 +26,11 @@ from .rubric import (
 
 router = APIRouter(prefix="/api/studio")
 running: set[str] = set()
+
+
+@router.get("/coverage")
+def coverage(owner: Owner):
+    return bank.coverage()
 
 
 @router.get("/options")
@@ -120,6 +125,8 @@ def public(item):
         visible["current"] = question(q)
         if not simulation and q.get("hint"):
             visible["current"]["hint"] = q["hint"]
+    if b.get("failure"):
+        visible["grading_status"] = "unavailable"
     if simulation and b["status"] != "complete":
         if b.get("failure") == "failed":
             visible["error"] = (
@@ -206,6 +213,10 @@ async def generate(owner, b, uid):
     slot = b["plan"][index]
     slot["level"] = b["level"]
     q = b["current"]
+    structured = s.get("assessment") == "structured"
+    if structured and not q:
+        bank.select(b)
+        return
     data = context(owner, s)
     data["avoid"] = [profiles.clean(r["question"])[:160] for r in rounds]
     metric = b["metrics"][-1]
@@ -253,17 +264,41 @@ async def generate(owner, b, uid):
                 data,
                 metric,
                 uid,
-                {**slot, "question": q["question"], "project": project},
+                {
+                    **slot,
+                    "question": q["question"],
+                    "project": project,
+                    "bank_question": bank.pinned(b) if structured else None,
+                },
             )
             if answer != redacted.strip():
                 result["control_filtered"] = True
-        if project and answer:
+        if project and answer and not structured:
             confirmed = data.get("confirmed", {}).get("projects", [])
             result.update(
                 profile_evidence=confirmed,
                 reference=checks.project_reference(q["question"], confirmed),
             )
+        method = s.get("assessment", "exploratory")
+        status = (
+            result["disposition"]
+            if result["disposition"] in ("manipulation", "nonresponsive", "qualitative")
+            else "rubric"
+            if structured
+            else "provisional"
+        )
         turn = {
+            "assessment": method,
+            "grading_status": status,
+            "supplement_available": bool(result.get("reference")),
+            "score_source": None
+            if result["score"] is None
+            else "local-zero"
+            if status in ("manipulation", "nonresponsive")
+            else "bank-v1"
+            if structured
+            else "ai-provisional",
+            "assessment_version": "4.3.2",
             **q,
             **result,
             "evaluation_version": assessment.VERSION,
@@ -276,8 +311,15 @@ async def generate(owner, b, uid):
         if index == s["count"]:
             finish(b)
             return
+        if structured:
+            bank.select(b)
+            return
         slot = b["plan"][index]
-        if result.get("disposition") in ("manipulation", "nonresponsive"):
+        if result.get("disposition") in (
+            "manipulation",
+            "nonresponsive",
+            "qualitative",
+        ):
             slot["level"] = b["level"]
             # Do not let control text choose the next prompt.
             if grade is None or result["disposition"] == "manipulation":
@@ -358,6 +400,8 @@ async def start(owner: Owner, s: Setup):
         rounds=[],
         metrics=[],
     )
+    if s.assessment == "structured":
+        b["bank"] = bank.snapshot(s)
     if s.resume:
         profile = store.get(owner, "resume", s.resume)
         if profile["updated"] != s.profile_revision:
@@ -414,6 +458,8 @@ async def act(owner: Owner, uid: str, action: Action):
         b["rounds"].append(
             {
                 **q,
+                "assessment": b["setup"].get("assessment", "exploratory"),
+                "grading_status": "unavailable",
                 "evaluation_failed": True,
                 "disposition": "evaluation_failed",
                 "score": None,
@@ -435,6 +481,8 @@ async def act(owner: Owner, uid: str, action: Action):
             {
                 **q,
                 "answer": "",
+                "assessment": b["setup"].get("assessment", "exploratory"),
+                "grading_status": "skipped",
                 "skipped": True,
                 "score": None,
                 "submitted_at": time.time(),

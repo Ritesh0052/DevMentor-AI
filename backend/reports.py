@@ -174,6 +174,9 @@ def summarize(body):
     return dict(
         evaluation_version=VERSION,
         excluded=excluded,
+        assessment=body["setup"].get("assessment", "exploratory"),
+        total=body["setup"]["count"],
+        qualitative=sum(r.get("grading_status") == "qualitative" for r in rounds),
         overall=round(mean(r["score"] for r in graded), 1) if graded else None,
         topics=scores,
         topic_ids={k: identifier(k) for k in topics},

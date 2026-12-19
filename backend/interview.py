@@ -298,6 +298,7 @@ def performance(owner: Owner):
     rounds = [
         q
         for s in completed
+        if s["body"]["setup"].get("assessment") != "structured"
         for q in s["body"]["rounds"]
         if q["score"] is not None
         and (s["body"].get("version") != 2 or current_grade(q))
@@ -314,7 +315,8 @@ def performance(owner: Owner):
             "score": s["body"]["report"]["overall"],
         }
         for s in completed
-        if s["body"]["report"]["overall"] is not None
+        if s["body"]["setup"].get("assessment") != "structured"
+        and s["body"]["report"]["overall"] is not None
         and (
             s["body"].get("version") != 2
             or s["body"]["report"].get("evaluation_version")

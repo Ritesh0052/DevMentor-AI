@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 from pydantic import Field, TypeAdapter, model_validator
 
 from .config import Problem
-from .rubric import Contract, LEVELS
+from .rubric import LEVELS, Contract
 
 SUBJECTS = {
     "dsa": "Data Structures and Algorithms",
@@ -53,6 +53,8 @@ class Question(Contract):
     def valid(self):
         if self.subject not in SUBJECTS or self.level not in LEVELS:
             raise ValueError("Unsupported subject or level")
+        if any(r.id in {"why", "clear", "detail"} for r in self.requirements):
+            raise ValueError("Reserved quality field")
         for field in ("id", "expected", "misconception"):
             if len({getattr(r, field) for r in self.requirements}) != len(
                 self.requirements

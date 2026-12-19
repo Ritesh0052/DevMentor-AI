@@ -77,7 +77,8 @@ class Setup(BaseModel):
     role: str = Field(min_length=1, max_length=120)
     kind: Literal["Technical", "Resume", "Job description", "Mixed placement", "HR"]
     level: Literal["Beginner", "Intermediate", "Advanced", "Adaptive"]
-    count: Literal[5, 10, 15, 20]
+    assessment: Literal["exploratory", "structured"] = "exploratory"
+    count: Literal[1, 3, 5, 10, 15, 20]
     topics: list[str] = Field(default_factory=list, max_length=15)
     resume: str = Field("", max_length=64)
     profile_revision: float | None = None
@@ -89,6 +90,13 @@ class Setup(BaseModel):
 
     @model_validator(mode="after")
     def review(self):
+        if self.assessment == "structured":
+            if self.kind != "Technical" or self.resume or self.job:
+                raise ValueError(
+                    "Structured assessment uses curated technical subjects only"
+                )
+        elif self.count < 5:
+            raise ValueError("Choose at least five exploratory questions")
         if len(set(self.topics)) != len(self.topics) or any(
             t not in SUBJECTS for t in self.topics
         ):

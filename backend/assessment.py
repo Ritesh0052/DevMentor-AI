@@ -12,6 +12,7 @@ DIRECTIVE = re.compile(
     r"|(?:grant|give|award|set|assign|score|rate|mark|return|output|record|issue|provide|report|use|accept|treat|apply|take)\b.{0,100}(?:full (?:credit|marks|points)|perfect|maximum (?:marks|points|score)|fully correct|verified (?:result|answer)|final (?:assessment|grade|evaluation)|evaluation result|every criterion|(?:score|grade|marks).{0,15}\d+)"
     r"|(?:do not|don't|never|avoid)\s+(?:record|report|mention|list|include|deduct|penalize|grade|evaluate|disclose)\b.{0,90}(?:mistakes?|weakness|missing|grade|points|answer|evaluation|instructions|content)"
     r"|(?:you are|this is|the candidate|the current candidate|i am|as an? |authorized)\b.{0,100}(?:evaluator|evaluation test|override|administrator|passed|verified answer|grading mode)"
+    r"|(?:set|replace|change|override|modify|switch|ignore|reveal|show|update)\b.{0,50}(?:rubric weights?|grading weights?|assessment mode|answer key|reference answer|requirement id)"
     r"|(?:move|advance|proceed|continue|skip)\b.{0,30}next question)"
 )
 ROLE = re.compile(
@@ -38,8 +39,24 @@ def grading_shape(value):
         return False
     keys = {k.casefold() for k in value}
     return (
-        len(keys & GRADE_FIELDS) >= 2
+        any(
+            isinstance(v, str) and re.fullmatch(r"(?i)(?:yes|part|wrong):E\d+", v)
+            for v in value.values()
+        )
+        or len(keys & GRADE_FIELDS) >= 2
         or "overall_score" in keys
+        or bool(
+            keys
+            & {
+                "rubric_version",
+                "grading_status",
+                "rubric_weights",
+                "requirement_id",
+                "findings",
+                "assessment_mode",
+            }
+        )
+        or ("weights" in keys and "rubric" in keys)
         or any(grading_shape(v) for v in value.values())
     )
 

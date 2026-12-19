@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from pydantic import Field, create_model
 
-from . import assessment, checks, core_review, llm
+from . import assessment, checks, core_review, llm, structured
 from .config import Problem
 from .rubric import Assessment, Contract, Criterion, Point, Prompt, evaluate, rubric
 
@@ -316,7 +316,13 @@ def category(exc, meta):
 
 async def request(p, data, metric, uid, slot=None):
     grading = slot is not None
-    compact = grading and slot["rubric"] == "Technical" and "criteria" in data
+    question = slot.get("bank_question") if grading else None
+    compact = (
+        not question
+        and grading
+        and slot["rubric"] == "Technical"
+        and "criteria" in data
+    )
     if compact:
         metric["contract"] = "technical-4.3.1"
     instruction = ASK
@@ -362,6 +368,12 @@ async def request(p, data, metric, uid, slot=None):
         if grading
         else data
     )
+    if question:
+        metric["contract"] = "structured-1"
+        spans = core_review.sources(data["candidate"])
+        schema, context = structured.prepare(question, data["candidate"], spans)
+        payload = json.dumps(context)
+        instruction = structured.TASK
     correlation = uuid4().hex
     attempts = metric.setdefault("attempts", [])
     for n in range(2):
@@ -386,10 +398,35 @@ async def request(p, data, metric, uid, slot=None):
         try:
             raw = await llm.generate(p, instruction, payload, schema, info=meta)
             meta["schema_valid"] = True
-            if isinstance(raw, core_review.Reconsider):
+            if question:
+                result = (
+                    structured.assess(
+                        question,
+                        spans,
+                        raw.model_dump(),
+                        context["trace"],
+                        final=bool(n),
+                    ),
+                    None,
+                )
+            elif isinstance(raw, core_review.Reconsider):
                 if saved is not None:
                     raw = saved.model_copy(update=raw.model_dump())
-                result = core_review.validate(raw, slot, data, spans)
+                if raw.status == "uncertain" and n:
+                    ref = core_review.supplement(raw, data, slot)
+                    if not ref and not slot.get("project"):
+                        raise checks.Invalid("uncertain_grade")
+                    result = dict(
+                        score=None,
+                        criteria={},
+                        observations=[],
+                        disposition="qualitative",
+                        reference=ref,
+                        uncertainty="Insufficient evidence to assign a reliable score.",
+                        review="Compare your answer with the example. Identify a concrete step and explain why it works.",
+                    )
+                else:
+                    result = core_review.validate(raw, slot, data, spans)
                 result = (
                     result if result is not None else zero(slot, "nonresponsive"),
                     raw,
@@ -409,7 +446,9 @@ async def request(p, data, metric, uid, slot=None):
                 meta["outcome"] = "failed"
                 raise
             meta["outcome"] = "retry"
-            if (
+            if question:
+                instruction += " Recheck the cited evidence and all trace constraints. Mark unresolved items unsure. Do not assume an omitted step."
+            elif (
                 compact
                 and (
                     isinstance(exc, core_review.Regrade)

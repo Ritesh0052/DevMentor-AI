@@ -1,8 +1,10 @@
-from collections import Counter
-from bisect import bisect_left
-from heapq import heappop, heapify
 import sqlite3
+from bisect import bisect_left
+from collections import Counter
+from heapq import heapify, heappop
+
 import pytest
+
 from backend import bank
 from backend.rubric import TECH
 
