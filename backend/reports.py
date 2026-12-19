@@ -2,6 +2,7 @@
 
 from statistics import mean
 
+from .assessment import VERSION
 from .checks import concept_key, key, unique
 from .topics import identifier
 
@@ -25,9 +26,28 @@ def history(rounds):
             ]
         for obs in evidence:
             name = obs["concept"]
+            if key(name) in {
+                "communication",
+                "communication clarity",
+                "clarity",
+                "answer completeness",
+                "completeness",
+                "technical depth",
+                "reasoning",
+                "technical correctness",
+            }:
+                continue
             topic = r["topic"]
             concept = (identifier(topic), concept_key(name))
-            entry = dict(topic=topic, concept=name, detail=obs["detail"], question=n)
+            entry = dict(
+                topic=topic,
+                concept=name,
+                detail=obs["detail"],
+                question=n,
+                quote=obs.get("quote", ""),
+                score=r["score"],
+                verdict=obs["verdict"],
+            )
             if obs["verdict"] != "demonstrated":
                 gaps[concept] = entry
                 known.pop(concept, None)
@@ -76,9 +96,15 @@ def practice(topic, turns, gaps, improved):
         exercise = "Draw the data flow and justify a decision against an alternative."
         target = "Support two decisions with recorded evidence or a clearly labeled proposed test."
     else:
-        action = f"Review {weakness} in {topic}. Write down the assumptions and explain why they matter."
+        action = (
+            f"Check {weakness} against this observation: {issue['detail']}"
+            if issue
+            else f"Extend your {topic} solution to a second input size and compare the results."
+        )
         number = issue["question"] if issue else last["question_number"]
         exercise = f"Redo question {number} without hints. Change one assumption and trace the result."
+        if issue and issue["verdict"] in ("incorrect", "critical"):
+            exercise = f"Construct the smallest counterexample to your claim in question {number}. Explain the failure and show how a correction handles it."
         target = (
             "Solve two variants and verify each prediction against a worked example."
         )
@@ -103,8 +129,22 @@ def practice(topic, turns, gaps, improved):
     )
 
 
+def current_grade(turn):
+    return turn.get("evaluation_version") == VERSION and turn.get("rubric_version") == 1
+
+
 def summarize(body):
     rounds = body["rounds"]
+    excluded = 0
+    if body.get("version") == 2:
+        # Project old scores out of newly generated summaries without mutating history.
+        excluded = sum(
+            r.get("score") is not None and not current_grade(r) for r in rounds
+        )
+        rounds = [
+            r if r.get("score") is None or current_grade(r) else {**r, "score": None}
+            for r in rounds
+        ]
     graded = [r for r in rounds if r["score"] is not None]
     known, gaps, improved, insufficient = history(rounds)
     topics = {}
@@ -132,6 +172,8 @@ def summarize(body):
     )
     first = actions[0] if actions else None
     return dict(
+        evaluation_version=VERSION,
+        excluded=excluded,
         overall=round(mean(r["score"] for r in graded), 1) if graded else None,
         topics=scores,
         topic_ids={k: identifier(k) for k in topics},

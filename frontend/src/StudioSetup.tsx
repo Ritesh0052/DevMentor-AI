@@ -33,6 +33,7 @@ const profileKeys = [
 	"links",
 ];
 const jobKeys = [
+	"eligibility",
 	"required",
 	"preferred",
 	"responsibilities",
@@ -45,6 +46,8 @@ const jobKeys = [
 const blank = (keys: string[]) => Object.fromEntries(keys.map((k) => [k, []]));
 const lines = (v: string[]) => v.map((x) => x.trim()).filter(Boolean);
 const labels: Record<string, string> = {
+	eligibility: "Eligibility",
+	education: "Education",
 	languages: "Programming languages",
 	frameworks: "Frameworks and libraries",
 	tools: "Developer tools",
@@ -97,6 +100,7 @@ function Editor({
 								"responsibilities",
 							],
 							"Candidate requirements": [
+								"eligibility",
 								"education",
 								"qualifications",
 								"experience",

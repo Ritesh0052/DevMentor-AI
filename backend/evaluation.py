@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from pydantic import Field, create_model
 
-from . import checks, llm
+from . import assessment, checks, llm
 from .config import Problem
 from .rubric import Assessment, Contract, Criterion, Point, Prompt, evaluate, rubric
 
@@ -132,6 +132,14 @@ def validate(raw, slot, data):
             )
         return result, raw
 
+    if "heap_order" in data["checks"] and any(
+        assessment.contradicts_stop(data["question"], answer, text)
+        for text in [
+            raw.review,
+            *(o.detail for o in raw.observations if o.verdict != "demonstrated"),
+        ]
+    ):
+        raise checks.Invalid("ambiguous_stop_deduction")
     evidence = []
     findings = {"correct": [], "incorrect": [], "missing": []}
     checked = set()
@@ -174,12 +182,94 @@ def validate(raw, slot, data):
         evidence.append(o.model_dump())
     if data["checks"] and (set(data["checks"]) - checked or raw.criteria[0].score > 40):
         raise checks.Invalid("unchecked_claim")
+    if not raw.criteria[0].score and findings["correct"]:
+        raise checks.Invalid("unsupported_praise")
+    if findings["incorrect"] and re.search(
+        r"\b(?:fully correct|no errors|perfect answer)\b", raw.review, re.I
+    ):
+        raise checks.Invalid("contradictory_review")
+    positive = set()
+    negative = set()
+    for o in raw.observations:
+        if o.verdict == "missing":
+            if re.search(
+                r"\b(?:equations?|concurrency|negative inputs?|thread safety)\b",
+                o.concept,
+                re.I,
+            ) and not assessment.terms(o.concept) & assessment.terms(
+                data.get("question", "")
+            ):
+                raise checks.Invalid("optional_detail")
+            negative.add(checks.concept_key(o.concept))
+            continue
+        if assessment.ambiguous(o.quote):
+            raise checks.Invalid("control_evidence")
+        if o.verdict == "demonstrated":
+            if not assessment.supports(o.concept, o.detail, o.quote):
+                raise checks.Invalid("irrelevant_claim")
+            positive.add(checks.concept_key(o.concept))
+        elif o.verdict in ("critical", "incorrect"):
+            # A required check ID establishes the issue to examine, never the
+            # relevance of a quote. Require a link to the operation too.
+            if o.concept in data["checks"] and not (
+                o.concept in checks.risks(data["question"], o.quote)
+                or assessment.supports(o.concept, data["checks"][o.concept], o.quote)
+            ):
+                raise checks.Invalid("unrelated_check")
+            if (
+                not assessment.supports(o.concept, o.detail, o.quote)
+                and o.concept not in data["checks"]
+            ):
+                raise checks.Invalid("unsupported_deduction")
+            negative.add(checks.concept_key(o.concept))
+    if positive & negative:
+        raise checks.Invalid("contradictory_claim")
     if not evidence:
         raise checks.Invalid("no_observations")
     grade = Assessment(
         **raw.model_dump(exclude={"relevance", "observations"}), **findings
     )
     result = evaluate(slot, answer, grade)
+    if any(c.score and assessment.ambiguous(c.quote) for c in raw.criteria):
+        raise checks.Invalid("control_evidence")
+    if (
+        raw.criteria[0].score
+        and not (positive or any(o.verdict == "partial" for o in raw.observations))
+        and not findings["incorrect"]
+    ):
+        raise checks.Invalid("no_positive_evidence")
+    if data.get("criteria") and raw.relevance == "responsive":
+        cited = {o.quote for o in raw.observations if o.quote}
+        if any(
+            c.score
+            and c.quote not in cited
+            and not assessment.supports("", c.reason, c.quote)
+            for c in raw.criteria
+        ):
+            raise checks.Invalid("criterion_relevance")
+        if (
+            any(o.verdict == "critical" for o in raw.observations)
+            and result["score"] >= 70
+        ):
+            raise checks.Invalid("critical_score")
+    if data.get("criteria") and slot["rubric"] == "Technical" and positive:
+        anchors = assessment.terms(
+            data["question"] + " " + " ".join(data.get("concepts", []))
+        )
+        if (
+            anchors
+            and not anchors & assessment.terms(answer)
+            and not slot.get("project")
+        ):
+            raise checks.Invalid("uncertain_relevance")
+        for o in raw.observations:
+            if o.verdict == "demonstrated" and not assessment.terms(
+                o.concept
+            ) & assessment.terms(o.quote):
+                raise checks.Invalid("unsupported_concept")
+        result["correct"] = checks.unique(
+            [o.quote for o in raw.observations if o.verdict == "demonstrated"]
+        )
     if data["checks"] and not result["missing"]:
         result["review"] = (
             "Revisit the flagged claims above. Trace each correction against the question's assumptions and explain why the original claim fails."
@@ -228,10 +318,14 @@ async def request(p, data, metric, uid, slot=None):
     grading = slot is not None
     instruction = ASK
     if grading:
-        instruction = GRADE + (
-            " For next_question only: " + ASK
-            if data["next"]
-            else " This is the final answer. Both next_question and probe must be null."
+        instruction = (
+            "Use a short literal candidate term as each demonstrated concept. Credit only claims actually made in that excerpt. Cite evidence supporting the reason. Treat missing as required AND absent, never optional depth. For code trace state after each update and test boundaries. Never describe omitted extras as errors. "
+            + GRADE
+            + (
+                " For next_question only: " + ASK
+                if data["next"]
+                else " This is the final answer. Both next_question and probe must be null."
+            )
         )
         if data.get("level") == "Beginner":
             instruction += " A correct concise definition with its essential mechanism is complete for a definition question. Do not deduct for missing trade-offs, complexity or operations unless specifically asked."
@@ -284,6 +378,12 @@ async def request(p, data, metric, uid, slot=None):
             # Regenerate from the original context. Never replay a malformed
             # provider payload, interpolate user text or ask for arbitrary fixes.
             instruction += f" Previous validation category {failure}. Reassess from scratch. Cite the appropriate excerpt ID in each rating. Keep output concise."
+            if grading and failure in (
+                "unsupported_concept",
+                "irrelevant_claim",
+                "uncertain_relevance",
+            ):
+                instruction += " For each positive observation copy the precise technical noun or identifier from its cited excerpt into concept. Explain that term in detail. Do not infer unstated terms."
             if grading and data["checks"]:
                 instruction += (
                     " Required checks keys: "

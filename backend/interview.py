@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from . import llm, rag, store
 from .api import Owner
 from .llm import Problem
+from .reports import INVALID, current_grade
 
 router = APIRouter(prefix="/api")
 
@@ -295,8 +296,13 @@ def performance(owner: Owner):
     sessions = store.listing(owner, "interview")
     completed = [s for s in reversed(sessions) if s["body"]["status"] == "complete"]
     rounds = [
-        q for s in completed for q in s["body"]["rounds"] if q["score"] is not None
+        q
+        for s in completed
+        for q in s["body"]["rounds"]
+        if q["score"] is not None
+        and (s["body"].get("version") != 2 or current_grade(q))
     ]
+    knowledge = report([q for q in rounds if q.get("disposition") not in INVALID])
     misses = {}
     for q in rounds:
         if q["score"] < 60:
@@ -309,9 +315,14 @@ def performance(owner: Owner):
         }
         for s in completed
         if s["body"]["report"]["overall"] is not None
+        and (
+            s["body"].get("version") != 2
+            or s["body"]["report"].get("evaluation_version")
+        )
     ]
     return {
         **report(rounds),
+        **{k: knowledge[k] for k in ("strengths", "weaknesses", "recommendations")},
         "completed": len(completed),
         "unfinished": len(sessions) - len(completed),
         "trend": trend,

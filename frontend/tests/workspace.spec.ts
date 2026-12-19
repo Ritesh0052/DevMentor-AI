@@ -1,4 +1,41 @@
 import { test, expect } from "@playwright/test";
+test("Simulation recovery across refresh with a failed provider response", async ({
+	page,
+}) => {
+	const saved = {
+		id: "synthetic",
+		name: "Technical",
+		updated: 23,
+		body: {
+			version: 2,
+			status: "active",
+			setup: { mode: "Simulation", count: 5, provider: "local" },
+			rounds: [],
+			current: {
+				question: "Explain lazy evaluation",
+				topic: "Python",
+				level: "Beginner",
+				answer: "Saved synthetic response",
+			},
+			failure: "failed",
+			error: "Evaluation could not be verified.",
+		},
+	};
+	await page.route("**/api/items/interview?refresh=*", (route) =>
+		route.fulfill({ json: [saved] }),
+	);
+	await page.route("**/api/studio/synthetic", (route) =>
+		route.fulfill({ status: 503, json: { detail: "Offline" } }),
+	);
+	await page.goto("/studio?id=synthetic");
+	await page.getByText("Retry evaluation").click();
+	await expect(page.getByText(/Error: Offline/)).toBeVisible();
+	await expect(page.getByText("Continue unscored")).toBeEnabled();
+	await page.reload();
+	await expect(page.getByText("Saved synthetic response")).toBeVisible();
+	await expect(page.getByText("Retry evaluation")).toBeEnabled();
+	await expect(page.getByText("Reference answer")).toHaveCount(0);
+});
 test("mobile Studio job confirmation", async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto("/studio");
@@ -13,7 +50,7 @@ test("mobile Studio job confirmation", async ({ page }) => {
 		"FastAPI and SQL",
 	);
 	await expect(
-		page.getByRole("textbox", { name: "education", exact: true }),
+		page.getByRole("textbox", { name: "Education", exact: true }),
 	).toHaveValue("Bachelor's degree");
 	await page.getByLabel("I reviewed").check();
 	await page

@@ -225,6 +225,16 @@ def check_question(prompt: Prompt, rounds: list[dict], slot=None):
 
     text = words(prompt.question)
     if (
+        slot
+        and not slot.get("followup")
+        and taxonomy.search_family(prompt.question)
+        and (
+            slot["topic"] == "Machine Learning"
+            or any(taxonomy.search_family(r["question"]) for r in rounds[-2:])
+        )
+    ):
+        raise Problem("Search question outside the planned focus. Retry question.", 502)
+    if (
         not text
         or any(not x.strip() for x in prompt.concepts)
         or re.search(
@@ -301,6 +311,7 @@ def adapt(body, turn, grade):
         and grade.missing
         and not turn.get("followup")
         and slot["topic"] in visited
+        and slot["topic"] == turn.get("planned_topic", turn["topic"])
         and (slot["topic"] != taxonomy.DSA or len(visited) > 1 or index >= 5)
         and slot["rubric"] == turn["rubric"]
     ):

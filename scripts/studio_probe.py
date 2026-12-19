@@ -11,7 +11,8 @@ from backend.config import ADVANCED, FAST, settings
 
 cases = {
     r["id"]: r
-    for r in json.loads(Path("evaluation/studio-v1.json").read_text(encoding="utf8"))
+    for name in ("studio-v1", "studio-v2", "studio-challenge")
+    for r in json.loads(Path(f"evaluation/{name}.json").read_text(encoding="utf8"))
 }
 models = {"fast": FAST, "advanced": ADVANCED, "local": settings.chat}
 

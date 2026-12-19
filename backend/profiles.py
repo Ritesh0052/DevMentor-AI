@@ -46,6 +46,7 @@ class Job(BaseModel):
     education: Lines = []
     qualifications: Lines = []
     behavioral: Lines = []
+    eligibility: Lines = []
 
 
 CONTACT = re.compile(
@@ -66,6 +67,13 @@ def clean(text: str) -> str:
 
 
 RESUME = {
+    "awards and achievements": "achievements",
+    "achievements and awards": "achievements",
+    "honours": "achievements",
+    "accomplishments": "achievements",
+    "honors": "achievements",
+    "awards and recognition": "achievements",
+    "competitive programming": "achievements",
     "frameworks and libraries": "frameworks",
     "libraries": "frameworks",
     "developer tools": "tools",
@@ -89,6 +97,9 @@ RESUME = {
     "tech stack": "technologies",
 }
 JOB = {
+    "eligibility criteria": "eligibility",
+    "who can apply": "eligibility",
+    "preferred technologies": "preferred",
     "job title": "role",
     "title": "role",
     "target role": "role",
@@ -175,6 +186,20 @@ def links(text, targets, result):
 
 
 def job_field(line, active):
+    if re.search(
+        r"\b(?:undergraduate|postgraduate|currently enrolled|student|graduate)s?\b",
+        line,
+        re.I,
+    ):
+        return "education"
+    if re.search(r"\bfreshers?\b|no prior experience|entry.level", line, re.I):
+        return "experience"
+    if active == "eligibility":
+        return active
+    if re.search(
+        r"\b(?:preferred|optional|nice to have|a plus)\b", line, re.I
+    ) and topics.identify(line):
+        return "preferred"
     if active in (
         "responsibilities",
         "education",
@@ -214,6 +239,18 @@ def extract(text: str, job: bool = False, *, targets=()) -> dict:
     aliases = {**{k: k for k in result}, **(JOB if job else RESUME)}
     text = (
         unicodedata.normalize("NFC", text).replace("\u00ad\n", "").replace("\u00ad", "")
+    )
+    text = re.sub(r"(?<=\d),\s*\n\s*(?=\d{3}\b)", ",", text)
+    text = re.sub(r"(?<=\d)\s*\n\s*,\s*(?=\d{3}\b)", ",", text)
+    text = re.sub(
+        r"(?i)\b(time|data|structures and|rank)\s*\n\s*(?=management\b|structures\b|algorithms\b|\d)",
+        r"\1 ",
+        text,
+    )
+    text = re.sub(
+        r"(?i)\bdata structures\s*\n\s*and algorithms\b",
+        "Data Structures and Algorithms",
+        text,
     )
     warnings = []
     if not job:
@@ -268,6 +305,8 @@ def extract(text: str, job: bool = False, *, targets=()) -> dict:
                 continue
             if job:
                 field = job_field(part, active)
+                if active == "eligibility" and field != "eligibility":
+                    add(result, "eligibility", part)
                 if (
                     prior == field
                     and not bullet
@@ -290,7 +329,19 @@ def extract(text: str, job: bool = False, *, targets=()) -> dict:
             if active in ("links", "github"):
                 continue
             if active in {*SKILLS, "skills", "technologies"}:
-                for entry in re.split(r"\s*[,;|•]\s*|\s+and\s+", part):
+                if active == "languages" and re.search(
+                    r"(?i)\b(?:ranked?|won|awarded|winner|finalist|participants?)\b",
+                    part,
+                ):
+                    active = "achievements"
+                    add(result, active, part)
+                    warnings.append(
+                        "Check the inferred boundary between languages and achievements."
+                    )
+                    continue
+                for entry in re.split(
+                    r"\s*[,;|•]\s*|(?<!Structures)(?<!structures)\s+and\s+", part
+                ):
                     values = entry.split()
                     if not values or not all(category(x) for x in values):
                         values = [entry]

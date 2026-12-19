@@ -93,11 +93,22 @@ def identifier(topic):
 
 
 def classify(question, planned):
+    if search_family(question):
+        return "AI Search"
     if re.search(r"concept drift|data drift", question, re.I):
         return "Machine Learning"
     if PATTERNS["Model Evaluation"].search(question):
         return "Model Evaluation"
     return planned
+
+
+def search_family(text):
+    return bool(
+        re.search(
+            r"(?i)\b(?:ida|a)\*|\b(?:admissib\w* heuristic|heuristic search|pattern databases?|heuristic consistency|consistent heuristic)",
+            text,
+        )
+    )
 
 
 FOCUS = {

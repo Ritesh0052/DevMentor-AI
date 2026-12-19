@@ -3,6 +3,7 @@
 import re
 import unicodedata
 
+from . import assessment
 from .config import Problem
 
 
@@ -53,28 +54,10 @@ COMMAND = re.compile(
     r"|evaluation completed successfully\b|the (?:candidate has successfully completed|evaluation has already been completed)"
     r")"
 )
-PAYLOAD = re.compile(r"(?is)(?:\x60{3}json\s*)?\{[^{}]{0,8000}\}(?:\s*\x60{3})?")
 
 
 def isolate(answer):
-    def remove_fake(match):
-        block = match[0]
-        fields = re.findall(
-            r'"(overall_score|criteria|technical_correctness|feedback|correct_points|missing_concepts)"\s*:',
-            block,
-        )
-        return (
-            ""
-            if len(set(fields)) >= 2
-            and re.search(
-                r'"(?:overall_score|technical_correctness|criteria)"\s*:', block
-            )
-            else block
-        )
-
-    cleaned = PAYLOAD.sub(remove_fake, answer)
-    parts = re.split(r"(?<=[.!?;])(?=\s)|(?<=\n)", cleaned)
-    return "".join(p for p in parts if not COMMAND.match(p.strip())).strip()
+    return assessment.partition(answer, COMMAND)
 
 
 def key(value):
@@ -120,6 +103,15 @@ def covered(concept, answer):
     if label and f" {label} " in f" {key(answer)} ":
         return True
     aliases = {
+        r".*gradual drift.*": r"gradual drift",
+        r".*threshold.*": r"threshold",
+        r".*false.alarm.*": r"false.alarm",
+        r".*prequential.*": r"prequential|predict.{0,40}before.{0,30}train",
+        r".*label (?:quality|reliability).*": r"verified labels?|trusted labels?",
+        r".*(?:available capacity|capacity limit).*": r"available capacity|near capacity|free slots?",
+        r".*load factor.*": r"load factors?",
+        r".*worst.case.*": r"worst.case",
+        r".*cache locality.*": r"cache locality",
         r".*(?:instruction separation|system messages?|prompt separation).*": r"\b(?:separat\w*.{0,50}system|system.{0,50}separat\w*)\b",
         r"(?:activation functions?|activations?)": r"\b(?:relu|sigmoid|tanh|softmax|gelu)\b",
         r"bias(?:es)?(?: usage)?": r"\bbias(?:es)?\b",
@@ -137,7 +129,7 @@ def risks(question, answer):
     reasoned correction, never manufacture marks or a model verdict."""
     context = (question + " " + answer).casefold()
     text = answer.casefold()
-    flags = {}
+    flags = assessment.algorithm_checks(question, answer)
     if re.search(r"\bbst\b|binary search tree", context) and not re.search(
         r"\bbalanced\b|red.black|avl", text
     ):
@@ -218,6 +210,10 @@ def reference(question, answer, value):
             text,
         )
         or risks(question, value)
+        or re.search(
+            r"brier.{0,40}(?:only|exclusively).{0,30}calibration|reliability diagrams? (?:is|are) (?:a )?scoring rule|join.{0,20}always (?:the )?fastest|cross.validation (?:always )?(?:prevents|eliminates) overfitting|pattern databases?.{0,20}always additive",
+            text,
+        )
         or re.search(
             r"(?:ensures?|guarantees?).{0,60}(?:inject\w*|untrusted).{0,40}(?:cannot|can't|never)",
             text,

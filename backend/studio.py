@@ -1,14 +1,16 @@
 """Version two interviews. Each durable step uses the item's revision."""
 
 import asyncio
+import logging
 import re
 import time
 from typing import Literal
+from uuid import uuid4
 
 from fastapi import APIRouter, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import checks, evaluation, groq, profiles, rag, store, topics
+from . import assessment, checks, evaluation, groq, profiles, rag, store, topics
 from .api import Owner
 from .config import Problem, settings
 from .reports import summarize
@@ -77,6 +79,7 @@ def public(item):
         k: b[k]
         for k in (
             "version",
+            "evaluation_version",
             "status",
             "rounds",
             "metrics",
@@ -219,9 +222,16 @@ async def generate(owner, b, uid):
                 )
             )
         )
-        if not answer:
+        if assessment.ambiguous(answer):
+            raise checks.Invalid("ambiguous_input")
+        if not answer or re.fullmatch(
+            r"(?i)(?:i (?:do not|don't) know|no idea|pass|not sure|my favou?rite (?:food|fruit|color) is [\w ]+)[.!]?",
+            answer,
+        ):
             # No model can convert the isolated control payload into marks.
-            result = evaluation.zero(slot, "manipulation")
+            result = evaluation.zero(
+                slot, "manipulation" if not answer else "nonresponsive"
+            )
             grade = None
         else:
             data.update(
@@ -252,7 +262,13 @@ async def generate(owner, b, uid):
                 profile_evidence=confirmed,
                 reference=checks.project_reference(q["question"], confirmed),
             )
-        turn = {**q, **result, "graded_at": time.time()}
+        turn = {
+            **q,
+            **result,
+            "evaluation_version": assessment.VERSION,
+            "rubric_version": 1,
+            "graded_at": time.time(),
+        }
         rounds.append(turn)
         b["current"] = None
         index += 1
@@ -305,6 +321,7 @@ async def advance(owner, item):
     running.add(uid)
     start = time.monotonic()
     metric = {"operation": "evaluate" if b["current"] else "question"}
+    metric["evaluation_id"] = uuid4().hex
     b["metrics"].append(metric)
     try:
         await generate(owner, b, uid)
@@ -317,6 +334,8 @@ async def advance(owner, item):
             )
     finally:
         metric["ms"] = round((time.monotonic() - start) * 1000)
+        metric["outcome"] = "failed" if "error" in metric else "saved"
+        logging.getLogger("uvicorn.error").info("studio_operation %s", metric)
         running.discard(uid)
         evaluation.active.pop(uid, None)
     return public(store.save(owner, item))
@@ -329,6 +348,7 @@ async def start(owner: Owner, s: Setup):
     slots = plan(s)
     b = dict(
         version=2,
+        evaluation_version=assessment.VERSION,
         setup=setup,
         status="active",
         level=slots[0]["level"],

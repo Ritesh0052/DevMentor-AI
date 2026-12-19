@@ -197,6 +197,7 @@ it("renders a scored report and separates failed answers and improvement", () =>
 		},
 	});
 	const v = openSession();
+	expect(v.getByText(/Historical report/)).toBeTruthy();
 	expect(v.getByText(/1 unscored/)).toBeTruthy();
 	expect(v.getByText(/Check both outcomes/)).toBeTruthy();
 	expect(v.getByText(/questions 1/)).toBeTruthy();
@@ -212,6 +213,8 @@ it("groups editable JD fields and invalidates confirmation on changes", () => {
 		target: { value: "Job description" },
 	});
 	fireEvent.click(v.getByText("Enter manually"));
+	expect(v.getByLabelText("Eligibility")).toBeTruthy();
+	expect(v.getByLabelText("Education")).toBeTruthy();
 	const skills = v.getByLabelText("Required technical skills");
 	fireEvent.change(skills, { target: { value: "Python and SQL" } });
 	const check = v.getByLabelText(/I reviewed/) as HTMLInputElement;

@@ -7,6 +7,7 @@ import { StudioSetup } from "./StudioSetup";
 import "./studio.css";
 
 type Round = {
+	evaluation_version?: string;
 	question: string;
 	topic: string;
 	level: string;
@@ -31,6 +32,8 @@ type Round = {
 };
 type Scores = Record<string, number>;
 type Report = {
+	evaluation_version?: string;
+	excluded?: number;
 	overall: number | null;
 	topics: Scores;
 	criteria?: Scores;
@@ -121,6 +124,17 @@ function Summary({ report: r }: { report: Report }) {
 	return (
 		<section>
 			<h2>Interview report</h2>
+			{r.evaluation_version ? (
+				<p>
+					Evaluation version {r.evaluation_version} · {r.excluded ?? 0} older
+					grades excluded
+				</p>
+			) : (
+				<p>
+					Historical report · Created before the current evidence checks. Review
+					it separately.
+				</p>
+			)}
 			<strong className="studio-score">
 				{r.overall === null ? "No scored answers" : r.overall + " / 100"}
 			</strong>
@@ -208,12 +222,15 @@ function Review({ turn: t, n }: { turn: Round; n: number }) {
 			{t.hint && <p>Hint used · {t.hint}</p>}
 			{t.score != null && (
 				<>
+					{!t.evaluation_version && (
+						<small>Historical grade · Earlier evaluation rules</small>
+					)}
 					<strong className="studio-score">{t.score} / 100</strong>
 					{t.disposition && <p>{t.disposition}</p>}
 					{t.control_filtered && (
 						<p>
-							Grading instructions were excluded. The original answer is
-							preserved.
+							Some text was filtered before review. Your original answer is
+							shown above.
 						</p>
 					)}
 					<details>
@@ -228,7 +245,14 @@ function Review({ turn: t, n }: { turn: Round; n: number }) {
 							</div>
 						))}
 					</details>
-					<Points title="Correct points" items={t.correct} />
+					<Points
+						title={
+							t.evaluation_version
+								? "Evidence for correct points"
+								: "Correct points"
+						}
+						items={t.correct}
+					/>
 					<Points title="Mistakes" items={t.incorrect} />
 					{!!t.partial?.length && (
 						<Points title="Partially explained" items={t.partial} />
