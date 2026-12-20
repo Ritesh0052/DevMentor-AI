@@ -1,5 +1,11 @@
 # Interview Studio acceptance
 
+## Current scope · Stage 4.3.3
+
+Use [the formative checklist](STAGE_4_4_ACCEPTANCE.md). Structured Practice uses 50 curated technical questions. AI Exploratory Practice supports dynamic technical, resume, JD, mixed and behavioral sessions. Choose immediate Practice feedback or private Simulation until completion. Compare quoted excerpts to the explanation and try the suggested activity. Potential misconceptions need independent review. Reference-only guidance means the candidate answer was not confidently assessed. No new grades or mastery metrics. Historical AI estimates are preserved in their original reports.
+
+## Earlier checks retained for historical context
+
 Use synthetic material. On Windows run from the repository root.
 
 ```powershell

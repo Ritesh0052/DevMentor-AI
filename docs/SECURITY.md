@@ -102,3 +102,7 @@ Stage 4.3.1 paired clean and mixed request tests and 14 command-only controls pa
 ## Stage 4.3.2
 
 Pilot security tests retained all 14 local command-only controls, isolated mixed content and checked unauthorized rubric input, owner isolation and Simulation response filtering. The selected provider receives the assessment prompt and filtered evidence for inference, including expected clauses for structured grading. Hosted consent remains necessary. Matching and filtering are heuristic. No new dependencies or credential changes. Prior ChromaDB and orjson findings and unconfirmed key rotation remain open. No fresh vulnerability audit. Keep access local. No deployment clearance.
+
+## Stage 4.3.3
+
+Command-only answers no longer produce a displayed zero. They preserve user text and cannot establish expertise. No scoring fields or candidate judgments from generated prose are copied as grade evidence. Tested owner isolation, Simulation redaction, tamper controls and original-answer recovery. Hosted calls used the existing adapter on synthetic inputs only. No credential inspection or rotation. Prior dependency blockers remain. No fresh vulnerability audit or deployment clearance.

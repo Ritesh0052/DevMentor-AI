@@ -1,5 +1,11 @@
 # Structured pilot content
 
+## Stage 4.3.3 activation
+
+50 questions available for Structured Practice, zero enabled for numerical grading. Pilot eligibility below records Stage 4.3.2 content review. AI-assisted author review does not constitute independent certification. See [release restrictions](ASSESSMENT_RUBRICS.md).
+
+## Original inventory
+
 AI-assisted assessment is not a guaranteed expert grading service. This catalog is enabled for local development. Numerical acceptance failed. Eligibility describes content review, not model reliability.
 
 Subject | Beginner | Intermediate | Advanced | Active

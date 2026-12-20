@@ -173,3 +173,7 @@ Stage 4.3.1 original median 3250 ms. Matched 12-case median 5265.5 ms versus 439
 ## Stage 4.3.2
 
 Original 24 synthetic evaluations used 28 requests. Median evaluation time 1281.5 ms across models, 1297 ms on 15 matched pairs versus 3219 ms previously. Two more confirmations used three requests. Different prompt and scoring structures limit comparison. [Verification](STAGE_4_3_2_VERIFICATION.md).
+
+## Stage 4.3.3
+
+Six Fast evaluations used seven attempts with median 2078.5 ms. Five excerpt reviews and one reference-only fallback. No automatic cross-session score aggregation. [Details](STAGE_4_3_3_VERIFICATION.md).

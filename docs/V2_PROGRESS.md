@@ -114,3 +114,7 @@ Stage 4.3.1 FAILED ACCEPTANCE GATES. See STAGE_4_3_1_PROGRESS and STAGE_4_3_1_VE
 ## Stage 4.3.2
 
 Hybrid implementation complete for bounded testing. FAILED ACCEPTANCE GATES. Grounding prevents full or reduced readiness. [Pilot checkpoints](STAGE_4_3_2_PROGRESS.md) and [verification](STAGE_4_3_2_VERIFICATION.md). No Stage 5 or 6.
+
+## Stage 4.3.3
+
+READY FOR REDUCED-SCOPE STAGE 4.4 ACCEPTANCE. Formative local scope approved for implementation. Owner acceptance pending. [Checkpoints](STAGE_4_3_3_PROGRESS.md) and [verification](STAGE_4_3_3_VERIFICATION.md).

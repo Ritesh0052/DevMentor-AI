@@ -345,3 +345,7 @@ Stage 4.3.1 final 325 backend passed at 91%, frontend 16 and production build pa
 ## Stage 4.3.2
 
 366 backend tests passed at 91% coverage, 20 frontend tests, four targeted Edge tests. Live inference is separate. [Detailed outcomes and limitations](STAGE_4_3_2_VERIFICATION.md).
+
+## Stage 4.3.3
+
+372 backend tests at 91%, 21 frontend tests and five automated Edge workflows passed. [Revised gate evidence](STAGE_4_3_3_VERIFICATION.md).

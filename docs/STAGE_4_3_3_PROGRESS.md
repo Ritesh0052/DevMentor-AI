@@ -9,3 +9,7 @@ Backend checkpoint on a65e193. New Studio answers pass through an allowlist befo
 Live matrix executed against this backend patch with scripts.pilot --live fast --formative in a temporary store. Six cases, seven attempts, no supplementary calls. Five reviews, one lower-bound reference-only fallback after dispute. No more inference planned. Remaining work is UI verification and final documentation.
 
 UI checkpoint after 1e601d6. Updated setup, turn review, reports, history and navigation. 21 frontend tests, strict TypeScript including browser specs, production build and changed Studio formatting passed. Lint unchanged at 39 warnings and 39 infos. Initial browser selectors matched duplicate counters and delete buttons. Narrowed test selectors. Five Edge checks passed in 35.5 seconds. Zero browser model calls. Budget remains seven of ten, all six cases used.
+
+## Stage 4.3.3
+
+Backend 1e601d6, UI df2d042. Documentation checkpoint records the revised gates and short owner checklist. Ready for reduced-scope Stage 4.4 acceptance only. No user acceptance claimed. Live budget closed at 7/10 with 6/6 cases. No Stage 5, Stage 6 or push.

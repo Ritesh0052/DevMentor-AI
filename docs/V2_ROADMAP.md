@@ -39,3 +39,7 @@ Stage 4.3.1 failed technical, grounding and reliability gates. Hold owner accept
 ## Stage 4.3.2
 
 The bounded hybrid pilot stopped with grounding and grading reliability failures. Hold Stage 4.4. Prefer formative use and owner review of any narrower scoring scope. Later stages remain unauthorized.
+
+## Stage 4.3.3
+
+Next step is [manual formative acceptance](STAGE_4_4_ACCEPTANCE.md). Earlier score targets remain unmet. No more evaluator redesign planned. Later stages require separate authorization.

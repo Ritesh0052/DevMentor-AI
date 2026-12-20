@@ -1,4 +1,18 @@
-# Stage 4.4 targeted retest plan
+# Stage 4.4 local acceptance · Formative practice
+
+Ready for reduced-scope owner review after Stage 4.3.3. Use synthetic inputs. Confirm consent before any hosted practice. The verification budget is closed. No more automated live cases are scheduled.
+
+1. Select Structured Practice and verify eligible counts. Compare one faulty algorithm and one correct alternative with the bank explanation. Expect cautious comparisons, no numerical grade and no invented claims.
+2. Try an unseen answer or mix real content with a score override. Check the original text and confirm that instructions have no influence on evidence. A reference-only result should state uncertainty.
+3. In Simulation, check that feedback and references stay hidden until completion. Pause, resume, skip and end early. Reopen the report and check counts and rubric versions.
+4. Try AI Exploratory Practice with a synthetic resume or JD. Keep unknown metrics unknown and preferred skills separate from required skills. Examples must remain hypothetical.
+5. If evaluation fails, reload and retry or continue unscored. Confirm the saved answer and unavailable feedback status. Reopen a historical report and verify original estimates remain labeled and isolated.
+
+Record issues by question, mode and observed feedback. Only the owner can grant acceptance. [Verification](STAGE_4_3_3_VERIFICATION.md).
+
+## Historical plans superseded by this checklist
+
+### Stage 4.4 targeted retest plan
 
 Hold until the failed live gates are resolved and a new budget is agreed. Personal local use only. Use synthetic material and check provider consent before hosted tests. Keep historical sessions untouched. Use the questions appropriate to the selected topic. For exact pairs use the synthetic probe, since generated questions vary.
 

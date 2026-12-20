@@ -71,3 +71,15 @@ IDs | Status | Remaining evidence
 033 | High | Unsupported FIFO and propagation credit, extra bounds and outer fault, partial downgrades. Blocks numerical acceptance and mastery analytics. Guards have limited offline evidence.
 
 All other historical dispositions remain as previously recorded. [Case review](STAGE_4_3_2_VERIFICATION.md).
+
+## Stage 4.3.3
+
+IDs | Formative disposition | Limit
+---|---|---
+002, 009 | Scores suppressed in both modes and legacy actions | Old numerical targets remain failed
+011, 012, 028, 029, 030, 032, 033 | Restrict findings to comparisons and checked potential issues | Heap and slicing checked live. Lower bound reference only. Other algorithm judgments remain unverified
+014, 020 | Generated guidance filtered, project examples hypothetical | No undocumented claims observed in one live resume case
+025 | 14 command controls and live mixed case passed | Filtering remains heuristic
+026, 027 | Recovery and historical isolation regressions passed | No user data migration
+
+[Revised gates](STAGE_4_3_3_VERIFICATION.md). Earlier reliability defects are contained for formative use, with no claim that scoring accuracy was fixed.

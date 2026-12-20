@@ -49,3 +49,7 @@ Stage 4.3.1 uses compact technical scoring and bounded partial reassessment. Ver
 ## Stage 4.3.2
 
 Local pilot available for technical bank assessment and dynamic exploratory practice in both timing modes. Setup shows eligible inventory. Reports distinguish rubric, provisional, qualitative and unavailable grades. No validated mastery or deployment claim. [Failed gates](STAGE_4_3_2_VERIFICATION.md).
+
+## Stage 4.3.3
+
+Local Structured Practice and AI Exploratory Practice support formative feedback and timing controls. No new numerical grades. Historical reports retained individually. Practice history shows counts and sessions. [Revised gates](STAGE_4_3_3_VERIFICATION.md).

@@ -1,5 +1,11 @@
 # Evidence and scoring v1
 
+## Stage 4.3.3 release policy
+
+All 50 questions are formative. No question group supports authoritative or provisional numerical grades. Rubric mathematics below is retained for controlled development checks and historical interpretation. Internal ratings never justify a grade in new Studio output. The server saves only selected answer excerpts, neutral review prompts, checked potential misconceptions, uncertainty and reference guidance. A reference alone is not an individual assessment. [Verification](STAGE_4_3_3_VERIFICATION.md).
+
+## Historical scoring engine
+
 Structured technical assessment uses a server-owned [bank](QUESTION_BANK.md). The provider sees the question, alternative, expected and contrary clauses, narrow trace constraints and isolated numbered candidate spans. Each required key gets yes, part or wrong with one source id, absent without evidence, or unsure. Three supporting fields cover explanation, communication and depth. No model-selected weights, overall score, extra keys or new requirements. Optional enrichment carries no penalty. Examples of valid equivalents include half-open lower bound, descending capacity DP and a lazy transfer queue.
 
 The server checks source existence, relevance and recognized contradictions. Term overlap, symbolic expressions and pattern checks cannot establish entailment or arbitrary program correctness. A rule conflict requests one bounded reassessment. A second material uncertainty releases qualitative findings with no criteria or number. Invalid output can leave the saved answer pending for explicit retry or continuation without grading. Confirmed command-only and nonresponsive inputs use separate local zero paths. A critical statement cannot justify reasoning and depth on its own. A dependent invariant after reversed recoloring is excluded. A second unverified fault on the same excerpt as a checked one needs separate support. This can also abstain on compact answers containing independent errors.
