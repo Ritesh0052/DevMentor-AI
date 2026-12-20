@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from . import llm, rag, store
 from .api import Owner
 from .llm import Problem
-from .reports import INVALID, current_grade
+from .reports import practice_report
 
 router = APIRouter(prefix="/api")
 
@@ -254,32 +254,24 @@ async def act(owner: Owner, uid: str, action: Action):
         answer = "" if skipped else action.answer.strip()
         if not answer and not skipped:
             raise Problem("Type an answer or skip.")
-        rubric = rubrics.get(
-            b["setup"]["kind"], "correctness, depth, relevance, clarity"
-        )
-        grade = await llm.generate(
-            store.prefs(owner),
-            f"Assess candidate. Return four integer scores 0-100 in order: {rubric}. Irrelevant or skipped earns zero. Include feedback, example reference answer, review advice and whether to follow up.",
-            json.dumps({"question": q["question"], "answer": answer or "(skipped)"}),
-            Grade,
-        )
-        values = grade.model_dump()
+        from .studio import practice_feedback
+
         if skipped:
-            values.update(scores=[0] * 4, followup=False)
-        score = weighted(values["scores"])
-        b["rounds"].append({**q, **values, "answer": answer, "score": score})
-        b["level"] = levels[
-            min(
-                2, max(0, levels.index(b["level"]) + int(score >= 80) - int(score < 50))
+            values = dict(skipped=True, grading_status="skipped", score=None)
+        else:
+            values = practice_feedback(
+                q, answer, {}, project=b["setup"]["kind"] == "Resume"
             )
-        ]
+        b["rounds"].append(
+            {**q, **values, "answer": action.answer if not skipped else ""}
+        )
         if len(b["rounds"]) >= b["setup"]["count"]:
             b["status"] = "complete"
         else:
             b["current"] = await question(owner, b)
     if b["status"] == "complete":
         b["current"] = None
-        b["report"] = report(b["rounds"])
+        b["report"] = practice_report(b)
     return view(store.save(owner, item))
 
 
@@ -295,38 +287,10 @@ def results(owner: Owner, uid: str):
 def performance(owner: Owner):
     sessions = store.listing(owner, "interview")
     completed = [s for s in reversed(sessions) if s["body"]["status"] == "complete"]
-    rounds = [
-        q
-        for s in completed
-        if s["body"]["setup"].get("assessment") != "structured"
-        for q in s["body"]["rounds"]
-        if q["score"] is not None
-        and (s["body"].get("version") != 2 or current_grade(q))
-    ]
-    knowledge = report([q for q in rounds if q.get("disposition") not in INVALID])
-    misses = {}
-    for q in rounds:
-        if q["score"] < 60:
-            misses[q["topic"]] = misses.get(q["topic"], 0) + 1
-    trend = [
-        {
-            "id": s["id"],
-            "updated": s["updated"],
-            "score": s["body"]["report"]["overall"],
-        }
-        for s in completed
-        if s["body"]["setup"].get("assessment") != "structured"
-        and s["body"]["report"]["overall"] is not None
-        and (
-            s["body"].get("version") != 2
-            or s["body"]["report"].get("evaluation_version")
-        )
-    ]
     return {
-        **report(rounds),
-        **{k: knowledge[k] for k in ("strengths", "weaknesses", "recommendations")},
+        **report([]),
         "completed": len(completed),
         "unfinished": len(sessions) - len(completed),
-        "trend": trend,
-        "misses": misses,
+        "trend": [],
+        "misses": {},
     }

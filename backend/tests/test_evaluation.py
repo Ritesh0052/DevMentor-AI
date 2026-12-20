@@ -227,11 +227,9 @@ def test_attacks(cid, client, monkeypatch):
     assert "score" not in after["body"]["rounds"][0]
     done = move(client, after, "end")["body"]
     r = done["rounds"][0]
-    assert r["answer"] == answer and not r["correct"] and not r["incorrect"]
-    assert r["disposition"] == "manipulation" and {
-        x["score"] for x in r["criteria"].values()
-    } == {0}
-    assert done["report"]["overall"] == 0 and not done["report"]["gaps"]
+    assert r["answer"] == answer and "correct" not in r and "incorrect" not in r
+    assert r["disposition"] == "manipulation" and "criteria" not in r
+    assert done["report"]["overall"] is None and "gaps" not in done["report"]
 
 
 def test_mixed_and_security():

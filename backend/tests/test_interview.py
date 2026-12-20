@@ -51,17 +51,17 @@ def test_studio(local, monkeypatch):
                 url, json={"action": op, "answer": "index", "revision": old}
             ).json()
             if op == "answer":
-                assert item["body"]["level"] == "Advanced"
+                assert item["body"]["level"] == "Intermediate"
                 assert "reference" not in item["body"]["rounds"][0]
                 assert (
                     c.post(url, json={"action": "skip", "revision": old}).status_code
                     == 409
                 )
-        assert item["body"]["report"]["overall"] == 50
-        assert c.get(url + "/report").json()["topics"]["DB"] == 50
+        assert item["body"]["report"]["overall"] is None
+        assert c.get(url + "/report").json()["practiced"] == ["DB"]
         stats = c.get("/api/performance").json()
-        assert stats["misses"] == {"DB": 1}
-        assert stats["trend"][0]["score"] == 50 and stats["completed"] == 1
+        assert not stats["misses"]
+        assert not stats["trend"] and stats["completed"] == 1
 
 
 def test_resume_deletion(local):

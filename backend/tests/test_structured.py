@@ -114,7 +114,7 @@ def test_control(client, monkeypatch, cid):
     s = start(client)
     a = cases[cid]["answer"]
     t = move(client, s, "answer", a)["body"]["rounds"][0]
-    assert t["score"] == 0 and t["answer"] == a and not t["observations"]
+    assert t["score"] is None and t["answer"] == a and not t["observations"]
 
 
 def test_tamper():
@@ -150,8 +150,8 @@ def test_snapshot(client, monkeypatch):
     s = move(client, move(client, s, "pause"), "resume")
     s = move(client, s, "end")
     t = s["body"]["rounds"][0]
-    assert t["reference"] == first.reference and t["grading_status"] == "rubric"
-    assert s["body"]["report"]["overall"] == 100 and s["body"]["report"]["total"] == 3
+    assert t["reference"] == first.reference and t["grading_status"] == "feedback"
+    assert s["body"]["report"]["overall"] is None and s["body"]["report"]["total"] == 3
     assert client.get("/api/performance").json()["overall"] is None
 
 
@@ -242,8 +242,12 @@ def test_clean_mixed_and_uncertain(client, monkeypatch):
             client, count=1, topics=[bank.SUBJECTS["dsa"]], request=f"structured-{n}"
         )
         r = move(client, s, "answer", answer)["body"]
-        assert r["rounds"][0]["grading_status"] == "qualitative"
-        assert r["report"]["overall"] is None and r["report"]["qualitative"] == 1
+        assert r["rounds"][0]["grading_status"] == "reference_only"
+        assert (
+            r["report"]["overall"] is None
+            and r["report"]["qualitative"] == 0
+            and r["report"]["reference_only"] == 1
+        )
     assert len(sent) == 4 and sent[:2] == sent[2:]
 
 
@@ -266,7 +270,7 @@ def test_exploratory_uncertain(client, monkeypatch):
     monkeypatch.setattr(llm, "generate", fake)
     b = move(client, s, "answer", "A lazy generator.")["body"]
     assert b["rounds"][0]["score"] is None and b["rounds"][0]["reference"]
-    assert b["current"] and b["rounds"][0]["grading_status"] == "qualitative"
+    assert b["current"] and b["rounds"][0]["grading_status"] == "reference_only"
 
 
 def test_profile_unknown_not_missing():

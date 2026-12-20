@@ -116,7 +116,9 @@ def confirmation():
     return ids
 
 
-async def run(name, confirm=False):
+async def run(name, confirm=False, formative=False):
+    if formative and (name != "fast" or confirm):
+        raise ValueError("Formative verification uses Fast only")
     if confirm and name != "fast":
         raise ValueError("Only Fast graph and slice are eligible")
     cases_to_run = confirmation() if confirm else matrix[name]
@@ -125,6 +127,11 @@ async def run(name, confirm=False):
     path = Path(".local") / (
         "stage432-confirm.jsonl" if confirm else f"stage432-{name}.jsonl"
     )
+    budget = limits[name]
+    if formative:
+        path = Path(".local/stage433-fast.jsonl")
+        budget = 10
+        cases_to_run = ["B27", "B02", "B32", "B10", "aggregate-new", "project"]
     with (
         tempfile.TemporaryDirectory() as folder,
         path.open("x", encoding="utf8") as log,
@@ -139,11 +146,17 @@ async def run(name, confirm=False):
         )
         used = 0
         for index, cid in enumerate(cases_to_run):
-            if used + 2 > limits[name]:
+            if used + 2 > budget:
                 print("Reserved ceiling reached", name, cid)
                 break
-            c = fixtures.get(cid) or legacy[cid]
-            q = questions[c["question"]] if cid in fixtures else None
+            if cid == "aggregate-new":
+                q = questions["aggregate"]
+                c = {
+                    "answer": "Remove rows with WHERE before grouping and use HAVING to reject whole groups. In a group of three rows with one missing price, COUNT(*) is three and COUNT(price) is two because it skips NULLs."
+                }
+            else:
+                c = fixtures.get(cid) or legacy[cid]
+                q = questions[c["question"]] if cid in fixtures else None
             args = dict(
                 role="Developer",
                 provider=provider,
@@ -212,6 +225,13 @@ async def run(name, confirm=False):
                 reference=t.get("reference"),
                 error=body.get("error"),
             )
+            if formative:
+                row.update(
+                    uncertainty=t.get("uncertainty"),
+                    review=t.get("review"),
+                    overall=body.get("report", {}).get("overall"),
+                    filtered=t.get("control_filtered"),
+                )
             print(json.dumps(row), file=log, flush=True)
             print(
                 name, cid, used, row["score"], row["status"], row["error"], flush=True
@@ -226,9 +246,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--live", choices=models)
     parser.add_argument("--confirm", action="store_true")
+    parser.add_argument("--formative", action="store_true")
     args = parser.parse_args()
     if args.live:
-        asyncio.run(run(args.live, args.confirm))
+        asyncio.run(run(args.live, args.confirm, args.formative))
     else:
         for prefix in ("B", "H"):
             passed = 0

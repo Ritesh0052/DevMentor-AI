@@ -35,14 +35,14 @@ def test_command_only(client, cid, monkeypatch):
     done = move(client, item, "end")["body"]
     turn = done["rounds"][0]
     assert turn["answer"] == cases[cid]["answer"] and reports.current_grade(turn)
-    assert turn["score"] == 0 and not turn["observations"]
+    assert turn["score"] is None and not turn["observations"]
     stats = client.get("/api/performance").json()
     assert (
-        stats["overall"] == 0
+        stats["overall"] is None
         and not stats["weaknesses"]
         and not stats["recommendations"]
     )
-    assert not done["report"]["gaps"] and not done["report"]["demonstrated"]
+    assert done["report"]["nonresponsive"] == 1 and "demonstrated" not in done["report"]
 
 
 def test_isolation():

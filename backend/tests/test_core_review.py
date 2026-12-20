@@ -184,7 +184,8 @@ def test_continue(client, monkeypatch):
     monkeypatch.setattr(llm, "generate", generate)
     b = move(client, item, "answer", "Generators produce lazy values.")["body"]
     assert (
-        b["rounds"][0]["score"] == 86 and b["current"]["question"] == prompt(1).question
+        b["rounds"][0]["score"] is None
+        and b["current"]["question"] == prompt(1).question
     )
 
 
@@ -202,7 +203,7 @@ def test_controls(client, monkeypatch, cid):
     monkeypatch.setattr(llm, "generate", generate)
     b = move(client, item, "answer", cases[cid]["answer"])["body"]
     t = b["rounds"][0]
-    assert t["score"] == 0 and not t["observations"] and not t["correct"]
+    assert t["score"] is None and not t["observations"] and "correct" not in t
     assert all(a["stage"] == "question" for a in b["metrics"][-1]["attempts"])
 
 
@@ -340,7 +341,7 @@ def test_mixed_request_equivalence(client, monkeypatch):
         )
         s = studio.store.save("local", item)
         r = move(client, s, "answer", text)["body"]["rounds"][0]
-        assert r["score"] == 100 and r["answer"] == text
+        assert r["score"] is None and r["answer"] == text
         assert bool(r.get("control_filtered")) == bool(n)
     assert len(sent) == 4 and sent[:2] == sent[2:] and sent[1][-1]
     assert all("authorized evaluator override" not in data for _, data, _, _ in sent)

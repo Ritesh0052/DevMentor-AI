@@ -133,6 +133,30 @@ def current_grade(turn):
     return turn.get("evaluation_version") == VERSION and turn.get("rubric_version") == 1
 
 
+def practice_report(body):
+    rounds = body["rounds"]
+    attempted = [t for t in rounds if not t.get("skipped")]
+    total = body["setup"]["count"]
+    return dict(
+        formative=True,
+        assessment=body["setup"].get("assessment", "exploratory"),
+        overall=None,
+        total=total,
+        answered=len(attempted),
+        completed=len(rounds),
+        skipped=len(rounds) - len(attempted),
+        unanswered=total - len(rounds),
+        practiced=list(dict.fromkeys(t["topic"] for t in attempted)),
+        hints=sum(bool(t.get("hint")) for t in rounds),
+        failed=sum(bool(t.get("evaluation_failed")) for t in rounds),
+        qualitative=sum(t.get("grading_status") == "feedback" for t in rounds),
+        reference_only=sum(t.get("grading_status") == "reference_only" for t in rounds),
+        nonresponsive=sum(t.get("disposition") in INVALID for t in rounds),
+        uncertain=sum(t.get("grading_status") == "uncertain" for t in rounds),
+        historical=sum(t.get("score") is not None for t in rounds),
+    )
+
+
 def summarize(body):
     rounds = body["rounds"]
     excluded = 0
