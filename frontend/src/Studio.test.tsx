@@ -244,7 +244,7 @@ it("separates assessment method and feedback timing and guards missing coverage"
 		false,
 	);
 	fireEvent.change(method, { target: { value: "exploratory" } });
-	expect(v.getByText(/numerical scores may be provisional/)).toBeTruthy();
+	expect(v.getByText(/No numerical grades/)).toBeTruthy();
 });
 it.each([
 	["rubric", "AI-assisted rubric score"],
@@ -271,4 +271,30 @@ it.each([
 	expect(Boolean(v.queryByText("75 / 100"))).toBe(
 		grading_status !== "qualitative",
 	);
+});
+
+it("shows reference only without a grade or unsupported claims", () => {
+	Object.assign(session.body, {
+		setup: { mode: "Practice", count: 5 },
+		rounds: [
+			{
+				assessment_version: "4.3.3",
+				grading_status: "reference_only",
+				question: "Explain FIFO",
+				answer: "Queue",
+				question_id: "fifo",
+				reference: "Oldest leaves first.",
+				review: "Trace two items.",
+				correct: ["Mastered queues"],
+				incorrect: ["Failed reasoning"],
+				criteria: { Clarity: { score: 0 } },
+			},
+		],
+	});
+	const v = openSession();
+	expect(v.getByText(/Assessment uncertain · Reference only/)).toBeTruthy();
+	expect(v.getByText("Oldest leaves first.")).toBeTruthy();
+	expect(
+		v.queryByText(/Mastered queues|Failed reasoning|Clarity|\/ 100/),
+	).toBeNull();
 });

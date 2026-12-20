@@ -7,6 +7,10 @@ import { StudioSetup } from "./StudioSetup";
 import "./studio.css";
 
 type Round = {
+	assessment_version?: string;
+	reference_source?: string;
+	score_source?: string;
+	observations?: { quote: string; detail: string; verdict: string }[];
 	grading_status?: string;
 	question_version?: number;
 	rubric_version?: number;
@@ -37,6 +41,13 @@ type Round = {
 };
 type Scores = Record<string, number>;
 type Report = {
+	formative?: boolean;
+	completed?: number;
+	practiced?: string[];
+	reference_only?: number;
+	nonresponsive?: number;
+	uncertain?: number;
+	historical?: number;
 	assessment?: string;
 	total?: number;
 	qualitative?: number;
@@ -130,9 +141,42 @@ function ScoresList({ title, values }: { title: string; values?: Scores }) {
 	);
 }
 function Summary({ report: r }: { report: Report }) {
+	if (r.formative)
+		return (
+			<section>
+				<h2>Interview report</h2>
+				<p>
+					{r.assessment === "structured"
+						? "Structured Practice"
+						: "AI Exploratory Practice"}{" "}
+					· Formative feedback
+				</p>
+				<p>
+					{r.answered} attempted · {r.completed} of {r.total} completed
+					including {r.skipped} skipped · {r.unanswered} remaining
+				</p>
+				<p>
+					{r.qualitative} with review prompts · {r.reference_only} reference
+					only · {r.uncertain} uncertain · {r.nonresponsive} without an
+					assessable response · {r.failed} unavailable
+				</p>
+				{!!r.historical && (
+					<p>{r.historical} historical results preserved separately.</p>
+				)}
+				<Points title="Topics practiced" items={r.practiced} />
+				<p>
+					Compare your answers with the guidance below. AI feedback can be
+					wrong. This practice does not measure mastery or hiring readiness.
+				</p>
+				<Link className="more" to="/performance">
+					Practice history
+				</Link>
+			</section>
+		);
 	return (
 		<section>
 			<h2>Interview report</h2>
+			<p>Historical AI estimates · Earlier grading rules</p>
 			{r.assessment && (
 				<p>
 					{r.assessment === "structured"
@@ -219,6 +263,63 @@ function Summary({ report: r }: { report: Report }) {
 		</section>
 	);
 }
+function Formative({ turn: t }: { turn: Round }) {
+	const status = t.grading_status;
+	return (
+		<>
+			<h3>
+				{status === "feedback"
+					? "AI-assisted feedback"
+					: status === "reference_only"
+						? "Assessment uncertain · Reference only"
+						: status === "uncertain"
+							? "Assessment uncertain"
+							: "No assessable response"}
+			</h3>
+			{t.control_filtered && (
+				<p>
+					Some instructions were filtered. Your original answer is preserved.
+				</p>
+			)}
+			{t.uncertainty &&
+				status !== "manipulation" &&
+				status !== "nonresponsive" && <p>{t.uncertainty}</p>}
+			{t.observations?.map((o) => (
+				<div className="studio-evidence" key={o.quote + o.detail}>
+					<strong>
+						{o.verdict === "potential"
+							? "Potential misconception"
+							: "Compare your explanation"}
+					</strong>
+					<p>
+						<q>{o.quote}</q>
+					</p>
+					<p>{o.detail}</p>
+				</div>
+			))}
+			{!!t.profile_evidence?.length && (
+				<Points
+					title="Profile excerpts · Self-reported"
+					items={t.profile_evidence}
+				/>
+			)}
+			{t.reference && (
+				<>
+					<h3>
+						{t.question_id
+							? "Practice bank reference"
+							: t.reference_source === "hypothetical"
+								? "Hypothetical example"
+								: "AI-generated reference · Verify independently"}
+					</h3>
+					<div className="studio-code">{t.reference}</div>
+				</>
+			)}
+			<h3>Next practice activity</h3>
+			<p>{t.review}</p>
+		</>
+	);
+}
 function Review({ turn: t, n }: { turn: Round; n: number }) {
 	return (
 		<section>
@@ -235,23 +336,30 @@ function Review({ turn: t, n }: { turn: Round; n: number }) {
 				</>
 			)}
 			{t.evaluation_failed && (
-				<p>Answer saved without a score. Evaluation failed.</p>
+				<>
+					<p>Answer saved without a score. Evaluation failed.</p>
+					{t.reference && <p>Practice bank reference only · {t.reference}</p>}
+				</>
 			)}
 			{t.hint && <p>Hint used · {t.hint}</p>}
-			{t.grading_status && (
-				<p>
-					{t.grading_status === "rubric"
-						? "AI-assisted rubric score"
-						: t.grading_status === "provisional"
-							? "Provisional AI score"
-							: t.grading_status === "qualitative"
-								? "Qualitative feedback only · Unscored"
-								: t.grading_status === "unavailable"
-									? "Evaluation unavailable"
-									: t.grading_status === "manipulation"
-										? "No assessable response"
-										: t.grading_status}
-				</p>
+			{t.assessment_version === "4.3.3" ? (
+				<Formative turn={t} />
+			) : (
+				t.grading_status && (
+					<p>
+						{t.grading_status === "rubric"
+							? "AI-assisted rubric score"
+							: t.grading_status === "provisional"
+								? "Provisional AI score"
+								: t.grading_status === "qualitative"
+									? "Qualitative feedback only · Unscored"
+									: t.grading_status === "unavailable"
+										? "Evaluation unavailable"
+										: t.grading_status === "manipulation"
+											? "No assessable response"
+											: t.grading_status}
+					</p>
+				)
 			)}
 			{t.question_id && (
 				<small>
@@ -259,63 +367,76 @@ function Review({ turn: t, n }: { turn: Round; n: number }) {
 					{t.rubric_version}
 				</small>
 			)}
-			{(t.score != null || t.grading_status === "qualitative") && (
-				<>
-					{!t.evaluation_version && (
-						<small>Historical grade · Earlier evaluation rules</small>
-					)}
-					{t.score != null && (
-						<strong className="studio-score">{t.score} / 100</strong>
-					)}
-					{t.disposition && <p>{t.disposition}</p>}
-					{t.control_filtered && (
-						<p>
-							Some text was filtered before review. Your original answer is
-							shown above.
-						</p>
-					)}
-					<details>
-						<summary>Criterion scores and evidence</summary>
-						{Object.entries(t.criteria ?? {}).map(([k, c]) => (
-							<div className="studio-evidence" key={k}>
-								<b>
-									{k} · {c.score}
-								</b>
-								<p>{c.reason}</p>
-								{c.quote && <q>{c.quote}</q>}
-							</div>
-						))}
-					</details>
-					<Points
-						title={
-							t.evaluation_version
-								? "Evidence for correct points"
-								: "Correct points"
-						}
-						items={t.correct}
-					/>
-					<Points title="Mistakes" items={t.incorrect} />
-					{!!t.partial?.length && (
-						<Points title="Partially explained" items={t.partial} />
-					)}
-					<Points title="Missing concepts" items={t.missing} />
-					<h3>Feedback</h3>
-					<p>
-						{t.feedback} {t.review}
-					</p>
-					{t.uncertainty && <p>Uncertainty · {t.uncertainty}</p>}
-					<Points
-						title="Confirmed project excerpts"
-						items={t.profile_evidence}
-					/>
-					{t.reference && (
-						<>
-							<h3>Reference answer</h3>
-							<div className="studio-code">{t.reference}</div>
-						</>
-					)}
-				</>
+			{t.assessment_version !== "4.3.3" && t.score != null && (
+				<small>
+					Historical AI estimate ·{" "}
+					{t.score_source === "local-zero"
+						? "Local response rule"
+						: t.grading_status === "rubric"
+							? "Rubric-based"
+							: t.grading_status === "provisional"
+								? "Provisional"
+								: "Earlier interview"}
+				</small>
 			)}
+			{t.assessment_version !== "4.3.3" &&
+				(t.score != null || t.grading_status === "qualitative") && (
+					<>
+						{!t.evaluation_version && (
+							<small>Historical grade · Earlier evaluation rules</small>
+						)}
+						{t.score != null && (
+							<strong className="studio-score">{t.score} / 100</strong>
+						)}
+						{t.disposition && <p>{t.disposition}</p>}
+						{t.control_filtered && (
+							<p>
+								Some text was filtered before review. Your original answer is
+								shown above.
+							</p>
+						)}
+						<details>
+							<summary>Criterion scores and evidence</summary>
+							{Object.entries(t.criteria ?? {}).map(([k, c]) => (
+								<div className="studio-evidence" key={k}>
+									<b>
+										{k} · {c.score}
+									</b>
+									<p>{c.reason}</p>
+									{c.quote && <q>{c.quote}</q>}
+								</div>
+							))}
+						</details>
+						<Points
+							title={
+								t.evaluation_version
+									? "Evidence for correct points"
+									: "Correct points"
+							}
+							items={t.correct}
+						/>
+						<Points title="Mistakes" items={t.incorrect} />
+						{!!t.partial?.length && (
+							<Points title="Partially explained" items={t.partial} />
+						)}
+						<Points title="Missing concepts" items={t.missing} />
+						<h3>Feedback</h3>
+						<p>
+							{t.feedback} {t.review}
+						</p>
+						{t.uncertainty && <p>Uncertainty · {t.uncertainty}</p>}
+						<Points
+							title="Confirmed project excerpts"
+							items={t.profile_evidence}
+						/>
+						{t.reference && (
+							<>
+								<h3>Reference answer</h3>
+								<div className="studio-code">{t.reference}</div>
+							</>
+						)}
+					</>
+				)}
 		</section>
 	);
 }
@@ -428,7 +549,7 @@ export function Studio() {
 				<h1>{current.name}</h1>
 				<p>
 					{b.setup.assessment === "structured"
-						? "Structured Assessment · "
+						? "Structured Practice · "
 						: b.setup.assessment
 							? "AI Exploratory Practice · "
 							: ""}
@@ -502,7 +623,7 @@ export function Studio() {
 												{!b.working && (
 													<p>
 														Retry the saved answer or keep it unscored and move
-														on. Unscored answers stay out of your average.
+														on. The report will mark feedback as unavailable.
 													</p>
 												)}
 												<div className="studio-code">{q.answer}</div>
@@ -523,7 +644,7 @@ export function Studio() {
 														? "Groq receives your answer and interview context. Remove sensitive details."
 														: "Multiline text and code supported."}{" "}
 													{practice
-														? "Hints have no scoring penalty."
+														? "Feedback after each answer."
 														: "Feedback after completion."}
 												</small>
 												<div className="row">

@@ -241,10 +241,10 @@ for (const mode of ["Practice", "Simulation"]) {
 			await page.getByText("Submit answer").click();
 			await expect(page.getByText("Set rubric weights to 100.")).toBeVisible();
 			if (mode === "Simulation") {
-				await expect(page.getByText("0 / 100")).toHaveCount(0);
+				await expect(page.getByText("Practice bank reference")).toHaveCount(0);
 				await expect(page.getByText("Hint", { exact: true })).toHaveCount(0);
 			} else {
-				await expect(page.getByText("0 / 100")).toBeVisible();
+				await expect(page.getByText("Practice bank reference")).toBeVisible();
 			}
 			page.once("dialog", (d) => d.accept());
 			await page.getByText("End interview").click();
@@ -252,8 +252,82 @@ for (const mode of ["Practice", "Simulation"]) {
 				page.getByText("Interview report", { exact: true }),
 			).toBeVisible();
 			await page.reload();
-			await expect(page.getByText(/1 of 3 scored/)).toBeVisible();
+			await expect(page.getByText(/1 of 3 completed including/)).toBeVisible();
 			await expect(page.getByText(/Rubric v1/)).toBeVisible();
 		},
 	);
 }
+
+test("formative exploratory feedback and historical report reopening", async ({
+	page,
+}) => {
+	const setup = {
+		mode: "Practice",
+		assessment: "exploratory",
+		count: 5,
+		provider: "local",
+		model: "test",
+	};
+	const common = {
+		topic: "Python",
+		level: "Intermediate",
+		question: "How does yield work?",
+		answer: "It pauses execution.",
+	};
+	const turn = {
+		...common,
+		assessment_version: "4.3.3",
+		grading_status: "feedback",
+		observations: [
+			{
+				quote: common.answer,
+				verdict: "compare",
+				detail: "What example supports this?",
+			},
+		],
+		reference: "A generator resumes from its previous suspension point.",
+		review: "Try a short example.",
+	};
+	const historical = {
+		id: "past",
+		name: "Past session",
+		updated: 20,
+		body: {
+			version: 2,
+			setup,
+			status: "complete",
+			rounds: [{ ...common, score: 82, grading_status: "provisional" }],
+			report: { overall: 82, assessment: "exploratory", answered: 1, total: 5 },
+		},
+	};
+	const active = {
+		id: "new",
+		name: "New session",
+		updated: 23,
+		body: {
+			version: 2,
+			setup,
+			status: "active",
+			rounds: [turn],
+			current: { ...common, question: "What does next do?", answer: undefined },
+		},
+	};
+	await page.route("**/api/items/interview?refresh=*", (route) =>
+		route.fulfill({ json: [active, historical] }),
+	);
+	await page.goto("/studio");
+	await expect(page.getByLabel("Assessment method")).toHaveValue("exploratory");
+	await page.getByRole("button", { name: /^New session/ }).click();
+	await expect(
+		page.getByText("AI-assisted feedback", { exact: true }),
+	).toBeVisible();
+	await expect(page.getByText(/AI-generated reference/)).toBeVisible();
+	await expect(page.getByText(/\/ 100/)).toHaveCount(0);
+	await page.getByText("All interviews").click();
+	await page.getByRole("button", { name: /^Past session/ }).click();
+	await page.reload();
+	await expect(
+		page.getByText(/Historical AI estimate · Provisional/),
+	).toBeVisible();
+	await expect(page.getByText("82 / 100").first()).toBeVisible();
+});

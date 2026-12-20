@@ -249,13 +249,13 @@ export function StudioSetup({ start }: { start: (setup: object) => void }) {
 					}}
 				>
 					<option value="exploratory">AI Exploratory Practice</option>
-					<option value="structured">Structured Assessment</option>
+					<option value="structured">Structured Practice</option>
 				</select>
 			</label>
 			<p>
 				{structured
-					? "Practice with curated technical questions and explicit scoring rubrics. Scores are AI-assisted and based on validated assessment findings."
-					: "Practice with dynamically generated and personalized questions. Feedback is formative, and numerical scores may be provisional or unavailable."}
+					? "Practice with curated technical questions, reference explanations and AI-assisted feedback. No numerical grades."
+					: "Practice with personalized AI-generated questions and formative feedback. No numerical grades."}
 			</p>
 
 			<div className="studio-fields">
