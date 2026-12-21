@@ -151,7 +151,13 @@ function valid(fields: Fields) {
 		(v) => v.length <= 60 && v.every((entry) => entry.length <= 1200),
 	);
 }
-export function StudioSetup({ start }: { start: (setup: object) => void }) {
+export function StudioSetup({
+	start,
+	subject,
+}: {
+	subject?: string | null;
+	start: (setup: object) => void;
+}) {
 	const { prefs, ready, busy, run } = useApp();
 	const [options] = useData<string[]>("/studio/options", []);
 	const [coverage] = useData<Record<string, Record<string, number>>>(
@@ -164,7 +170,10 @@ export function StudioSetup({ start }: { start: (setup: object) => void }) {
 	const [profiles, refresh] = useData<Profile[]>("/items/resume", []);
 	const [role, target] = useState("Software developer");
 	const [kind, choose] = useState("Technical");
-	const [topics, pick] = useState<string[]>(["Python"]);
+	const [selection, pick] = useState<string[]>();
+	const topics = selection ?? [
+		subject && options.includes(subject) ? subject : "Python",
+	];
 	const [level, difficulty] = useState("Adaptive");
 	const [count, limit] = useState(5);
 	const [mode, switchMode] = useState("Practice");

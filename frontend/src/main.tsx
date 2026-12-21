@@ -38,7 +38,7 @@ const pages = [
 	["/library", BookOpen, "Document Intelligence"],
 	["/studio", GraduationCap, "Interview Studio"],
 	["/repo", GitBranch, "GitHub Project Interviewer"],
-	["/performance", ChartNoAxesCombined, "Practice history"],
+	["/performance", ChartNoAxesCombined, "Performance Analytics"],
 ] as const;
 function SettingsPage() {
 	const { prefs, ready, save, run, busy } = useApp();

@@ -81,9 +81,9 @@ test("local navigation, settings and persistence", async ({ page }) => {
 	await expect(page.locator(".shell")).toHaveClass(/dark/);
 	await page.reload();
 	await expect(page.locator(".shell")).toHaveClass(/dark/);
-	await page.locator("nav").getByText("Practice history").click();
+	await page.locator("nav").getByText("Performance Analytics").click();
 	await expect(
-		page.getByRole("heading", { name: "Recent interviews" }),
+		page.getByRole("heading", { name: "Performance Analytics" }),
 	).toBeVisible();
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.getByTitle("Menu").click();
@@ -254,6 +254,31 @@ for (const mode of ["Practice", "Simulation"]) {
 			await page.reload();
 			await expect(page.getByText(/1 of 3 completed including/)).toBeVisible();
 			await expect(page.getByText(/Rubric v1/)).toBeVisible();
+			const report = page.url();
+			await page.goto("/performance");
+			await expect(
+				page.getByRole("heading", { name: "Interview history" }),
+			).toBeVisible();
+			await page.getByText("Filter interviews").click();
+			await page
+				.getByRole("combobox", { name: "Mode", exact: true })
+				.selectOption(mode);
+			await page.getByText("Apply filters").click();
+			await expect(page.getByText("Filters applied")).toBeVisible();
+			await expect(page.getByText("Non-assessable")).toBeVisible();
+			for (const width of [390, 1366]) {
+				await page.setViewportSize({ width, height: 850 });
+				expect(
+					await page.evaluate(
+						() => document.documentElement.scrollWidth <= innerWidth,
+					),
+				).toBe(true);
+			}
+			await page.getByText("Open report", { exact: true }).first().click();
+			await expect(page).toHaveURL(report);
+			await expect(
+				page.getByText("Interview report", { exact: true }),
+			).toBeVisible();
 		},
 	);
 }

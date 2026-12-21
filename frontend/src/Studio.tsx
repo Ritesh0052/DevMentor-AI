@@ -145,7 +145,51 @@ function ScoresList({ title, values }: { title: string; values?: Scores }) {
 		</div>
 	);
 }
-function Summary({ report: r }: { report: Report }) {
+function Summary({ report: r, rounds }: { report: Report; rounds: Round[] }) {
+	const eligible = rounds
+		.map((t, i) => ({ t, i }))
+		.filter(
+			({ t }) =>
+				t.assessment_version === "4.5" &&
+				t.grading_status === "estimated" &&
+				t.score != null &&
+				t.score >= 0 &&
+				t.score <= 100 &&
+				t.disposition !== "manipulation" &&
+				t.disposition !== "nonresponsive" &&
+				!t.evaluation_failed &&
+				!t.skipped,
+		);
+	const credited = eligible.flatMap(({ t, i }) => {
+		const point =
+			t.correct?.[0] ||
+			t.observations?.find((o) => o.verdict === "demonstrated")?.quote;
+		return point ? [`${t.topic} · Q${i + 1} · ${point}`] : [];
+	});
+	const high = Object.entries(r.topics ?? {})
+		.filter(([k, v]) => v >= 80 && eligible.some(({ t }) => t.topic === k))
+		.map(([k, v]) => {
+			const n = eligible.filter(({ t }) => t.topic === k).length;
+			return (
+				k +
+				" · " +
+				v +
+				"/100 · " +
+				n +
+				" scored" +
+				(n < 3 ? " · Insufficient evidence for a pattern" : "")
+			);
+		});
+	const gaps = r.gaps?.filter((x, i, all) => {
+		const normalize = (v: string) =>
+			v
+				.toLowerCase()
+				.replace(
+					/(?:(?:claims|states|says) (?:that )?)?(?:bias is subtracted(?: from (?:the )?(?:total|sum))?|activation is calculated (?:using subtraction of bias|as sum of (?:weights and inputs|inputs and weights) minus (?:the )?bias)|bias subtraction)\.?$/,
+					"bias subtraction",
+				);
+		return all.findIndex((y) => normalize(y) === normalize(x)) === i;
+	});
 	const estimated = r.assessment_version === "4.5";
 	if (r.formative)
 		return (
@@ -175,7 +219,7 @@ function Summary({ report: r }: { report: Report }) {
 					wrong. This practice does not measure mastery or hiring readiness.
 				</p>
 				<Link className="more" to="/performance">
-					Practice history
+					Performance Analytics
 				</Link>
 			</section>
 		);
@@ -257,11 +301,18 @@ function Summary({ report: r }: { report: Report }) {
 					values={r.criteria}
 				/>
 			</div>
-			<Points title="Strengths" items={r.strengths} />
+			{estimated ? (
+				<>
+					<Points title="High estimated topic scores" items={high} />
+					<Points title="Explicitly credited answers" items={credited} />
+				</>
+			) : (
+				<Points title="Strengths" items={r.strengths} />
+			)}
 			<Points title="Needs practice" items={r.weaknesses} />
 			<Points
 				title={estimated ? "Concepts to revisit" : "Knowledge gaps"}
-				items={r.gaps}
+				items={estimated ? gaps : r.gaps}
 			/>
 			<Points
 				title={
@@ -305,7 +356,7 @@ function Summary({ report: r }: { report: Report }) {
 			{!estimated && r.limitations && <p>{r.limitations}</p>}
 			{r.suggested && <p>Next interview · {r.suggested}</p>}
 			<Link className="more" to="/performance">
-				Practice history
+				Performance Analytics
 			</Link>
 		</section>
 	);
@@ -647,7 +698,7 @@ export function Studio() {
 					</details>
 				)}
 				{r ? (
-					<Summary report={r} />
+					<Summary report={r} rounds={b.rounds} />
 				) : (
 					<section>
 						<progress
@@ -817,6 +868,7 @@ export function Studio() {
 			{notice}
 			<div className="studio-layout">
 				<StudioSetup
+					subject={params.get("subject")}
 					start={(data) =>
 						send("/studio", data, "Preparing the first question…")
 					}
