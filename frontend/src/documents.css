@@ -2,10 +2,10 @@
 	display: grid;
 	grid-template-columns: 340px minmax(0, 1fr);
 	height: 100%;
-	background: var(--paper);
+	background: var(--bg);
 }
 .library {
-	background: var(--bg);
+	background: var(--panel);
 	padding: 20px 18px;
 	overflow-y: auto;
 	overflow-wrap: anywhere;
@@ -56,7 +56,8 @@
 }
 .picked {
 	border-color: var(--accent);
-	box-shadow: 0 0 0 2px var(--soft);
+	background: var(--tint);
+	box-shadow: inset 3px 0 var(--accent);
 }
 .document label {
 	display: flex;
@@ -75,7 +76,7 @@
 	gap: 4px;
 }
 .doc-buttons .ready {
-	color: var(--accent);
+	color: var(--success);
 	font-weight: 600;
 }
 .doc-buttons svg {
@@ -85,7 +86,7 @@
 .doc-buttons button,
 .lookup button {
 	padding: 7px;
-	color: var(--sub);
+	color: var(--muted);
 }
 .lookup input {
 	min-width: 0;
@@ -114,6 +115,7 @@
 	min-height: 0;
 }
 .scope {
+	background: var(--panel);
 	flex-wrap: wrap;
 	padding: 10px 18px;
 	font-size: 13px;
@@ -160,7 +162,7 @@
 	gap: 5px;
 }
 .workflows button {
-	color: var(--sub);
+	color: var(--muted);
 	font-size: 13px;
 	padding: 7px 12px;
 	border: 1px solid var(--line);
@@ -172,10 +174,12 @@
 	border-color: var(--accent);
 }
 .doc-main .actions small:first-child {
+	display: block;
 	margin-left: 4px;
 	color: var(--accent);
 }
 .cite {
+	border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
 	display: inline-flex;
 	padding: 2px 7px;
 	font-size: 12px;
@@ -187,17 +191,18 @@
 	text-decoration: underline;
 }
 .evidence {
+	border-left: 3px solid var(--info);
 	padding: 10px 14px;
-	background: var(--bg);
+	background: var(--paper);
 	font-size: 14px;
 }
 .evidence summary {
 	font-weight: 600;
-	color: var(--accent);
+	color: var(--info);
 }
 .evidence small {
 	margin-top: 9px;
-	font-family: monospace;
+	font-family: var(--mono);
 }
 .extracted {
 	white-space: pre-wrap;
@@ -205,9 +210,12 @@
 	margin: 10px 0;
 }
 .preview {
+	border: 1px solid var(--line);
+	overflow: auto;
+	overscroll-behavior: contain;
 	margin: auto;
 	color: var(--text);
-	background: var(--paper);
+	background: var(--panel);
 	border-radius: 16px;
 	padding: 0 24px 24px;
 	width: min(720px, 94vw);
@@ -216,13 +224,13 @@
 .preview .library-head {
 	position: sticky;
 	top: 0;
-	background: var(--paper);
+	background: var(--panel);
 	padding: 12px 0;
 	border-bottom: 1px solid var(--line);
 	overflow-wrap: anywhere;
 }
 .preview::backdrop {
-	background: #09162388;
+	background: var(--scrim);
 }
 @media (max-width: 820px) {
 	.documents {
@@ -232,7 +240,7 @@
 	.documents .library-toggle {
 		display: flex;
 		justify-content: flex-start;
-		background: var(--bg);
+		background: var(--panel);
 		width: 100%;
 		padding: 11px 15px;
 		border-radius: 0;
@@ -261,4 +269,14 @@
 	.doc-main .actions button:last-child {
 		margin-left: auto;
 	}
+}
+
+.doc-buttons [data-state="Failed"] {
+	color: var(--error);
+}
+.doc-buttons [data-state="Processing"] {
+	color: var(--warning);
+}
+.document input[type="checkbox"] {
+	flex: none;
 }

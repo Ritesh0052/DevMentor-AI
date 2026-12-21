@@ -289,7 +289,7 @@ function Planner({ tasks }: { tasks: Task[] }) {
 			</p>
 			{!tasks.length && <p>No scored topic evidence yet.</p>}
 			{tasks.map((t, i) => (
-				<article key={t.topic} className="pa-task">
+				<article key={t.topic} className="pa-task" data-priority={t.priority}>
 					<div>
 						<small>
 							{String(i + 1).padStart(2, "0")} · {t.priority}
@@ -375,7 +375,7 @@ function Results({ stats: s }: { stats: Stats }) {
 						"Withheld",
 						"Earlier scores",
 					].map((k) => (
-						<div className="pa-count" key={k}>
+						<div className="pa-count" data-outcome={k} key={k}>
 							<span>{k}</span>
 							<b>{s.counts[k] ?? 0}</b>
 						</div>
@@ -394,7 +394,7 @@ function Results({ stats: s }: { stats: Stats }) {
 				</p>
 				{!s.topics.length && <p>No scored topics yet.</p>}
 				{s.topics.map((t) => (
-					<div key={t.name} className="pa-topic">
+					<div key={t.name} className="pa-topic" data-level={t.level}>
 						<div>
 							<b>{t.name}</b>
 							<small>

@@ -98,9 +98,7 @@
 }
 .workspace4 textarea,
 .studio-code {
-	font:
-		15px / 1.55 Consolas,
-		monospace;
+	font: 14px / 1.7 var(--mono);
 	tab-size: 4;
 }
 .workspace4 textarea {
@@ -136,6 +134,13 @@
 	white-space: pre-wrap;
 }
 .studio-score {
+	display: inline-block;
+	font-variant-numeric: tabular-nums;
+	font-weight: 650;
+	letter-spacing: -0.035em;
+	padding: 6px 14px;
+	background: var(--soft);
+	border-radius: 10px;
 	font-size: 26px;
 }
 .studio ul {
@@ -146,9 +151,10 @@
 	margin-bottom: 6px;
 }
 .studio [role="alert"] {
-	border-left: 3px solid #ce8031;
+	border-left: 3px solid var(--error);
+	border-radius: 8px;
 	padding: 10px;
-	color: var(--text);
+	color: var(--error);
 }
 @media (max-width: 1000px) {
 	.studio-layout {
@@ -170,11 +176,53 @@
 	}
 }
 
-.project-summary,
-.project-summary pre {
+.project-summary {
 	overflow-wrap: anywhere;
-	white-space: pre-wrap;
+}
+.project-summary pre {
+	white-space: pre;
+	overflow-x: auto;
+	padding: 14px;
+	margin-top: 10px;
 }
 .studio .project-summary h2:first-child {
 	display: block;
+}
+
+.studio-meta {
+	color: var(--accent);
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+.studio .studio-warning {
+	color: var(--warning);
+}
+.studio-evidence {
+	border-left: 3px solid var(--info);
+}
+.studio .sample-note {
+	color: var(--info);
+	background: color-mix(in srgb, var(--info) 8%, var(--paper));
+	padding: 10px 14px;
+	border-radius: 9px;
+	font-size: 14px;
+}
+.studio-layout .line {
+	padding-block: 8px;
+}
+.studio details {
+	max-height: none;
+}
+.studio summary {
+	font-weight: 600;
+}
+.studio summary::before,
+.pa-filter summary::before {
+	content: "+";
+	color: var(--accent);
+	margin-right: 8px;
+}
+.pa-filter[open] > summary::before,
+.studio details[open] > summary::before {
+	content: "−";
 }

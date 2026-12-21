@@ -32,7 +32,7 @@
 	margin-bottom: 0;
 }
 .analytics h2 {
-	margin-bottom: 14px;
+	margin: 0 0 14px;
 }
 .analytics h2 svg,
 .pa-controls a,
@@ -46,7 +46,7 @@
 	font-size: 13px;
 }
 .pa-controls {
-	color: var(--sub);
+	color: var(--muted);
 	font-size: 14px;
 	gap: 14px;
 }
@@ -94,6 +94,10 @@
 	font-size: clamp(23px, 2.2vw, 32px);
 	letter-spacing: -0.035em;
 	margin: 6px 0;
+}
+.pa-metrics section {
+	min-width: 0;
+	overflow-wrap: anywhere;
 }
 .pa-metrics section:nth-child(3) {
 	background: var(--soft);
@@ -186,6 +190,11 @@
 }
 .pa-task {
 	grid-template-columns: 1fr 1.5fr;
+	background: var(--bg);
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	margin-top: 12px;
+	padding: 16px;
 }
 .pa-task h3 {
 	font-size: 16px;
@@ -236,4 +245,23 @@
 	.analytics h2 {
 		font-size: 19px;
 	}
+}
+
+.pa-filter {
+	max-height: none;
+}
+.pa-topic[data-level="Strong recent performance"] strong {
+	color: var(--success);
+}
+.pa-topic[data-level="Needs practice"] strong,
+.pa-count[data-outcome="Unavailable"],
+.pa-task[data-priority="High"] small:first-child {
+	color: var(--warning);
+}
+.pa-topic[data-level="Developing"] strong {
+	color: var(--info);
+}
+.pa-track,
+.pa-bar progress::-webkit-progress-bar {
+	background: var(--line);
 }

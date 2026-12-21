@@ -436,7 +436,9 @@ function Review({ turn: t, n }: { turn: Round; n: number }) {
 			)}
 			{t.evaluation_failed && (
 				<>
-					<p>Answer saved without a score. Evaluation failed.</p>
+					<p className="studio-warning">
+						Answer saved without a score. Evaluation failed.
+					</p>
 					{t.reference && <p>Practice bank reference only · {t.reference}</p>}
 				</>
 			)}
@@ -732,7 +734,7 @@ export function Studio() {
 								)}
 								{q && (
 									<>
-										<small>
+										<small className="studio-meta">
 											Question {done + 1} of {b.setup.count} · {q.topic} ·{" "}
 											{q.level}
 											{q.followup && " · Follow-up"}

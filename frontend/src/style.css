@@ -665,7 +665,7 @@ article .row button {
 	position: relative;
 	box-shadow: var(--shadow);
 	border-radius: 16px;
-	border-color: color-mix(in srgb, var(--line), var(--sub) 25%);
+	border-color: var(--edge);
 }
 .composer:focus-within {
 	border-color: var(--accent);

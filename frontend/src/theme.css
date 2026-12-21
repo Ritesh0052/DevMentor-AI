@@ -58,7 +58,7 @@
 .shell,
 .empty {
 	--muted: color-mix(in srgb, var(--sub) 82%, var(--text));
-	--edge: color-mix(in srgb, var(--line), var(--sub) 32%);
+	--edge: color-mix(in srgb, var(--line), var(--sub) 80%);
 	--tint: color-mix(in srgb, var(--accent) 6%, var(--paper));
 	--danger-tint: color-mix(in srgb, var(--error) 9%, var(--paper));
 	color: var(--text);

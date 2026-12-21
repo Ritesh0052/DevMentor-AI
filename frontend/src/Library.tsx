@@ -256,6 +256,7 @@ export function LibraryPage() {
 									)}
 								<div className="doc-buttons">
 									<span
+										data-state={status(d)}
 										title={d.body.model}
 										className={status(d) === "Ready" ? "ready" : ""}
 									>

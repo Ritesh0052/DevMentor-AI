@@ -96,7 +96,7 @@ export function ProjectSummary({ project }: { project: Project }) {
 					)}
 				</div>
 			))}
-			<p>
+			<p className="sample-note">
 				Partial analysis of {project.files.length} files. Roles are inferred
 				from paths. Excerpts may omit code, documentation or literal values (…).
 				Technology mentions do not confirm runtime use.{" "}
@@ -185,7 +185,7 @@ export function Repository() {
 								}}
 							/>
 						</label>
-						<p>
+						<p className="sample-note">
 							Read-only · Default branch · Up to five small files. Analysis runs
 							locally without executing code.
 						</p>
