@@ -122,3 +122,7 @@ The larger source windows remain untrusted. Read-only MCP, path checks, sensitiv
 ## Stage 6
 
 GET /api/analytics uses the same Owner dependency and an owner-restricted SQLite query. Unfinished Simulation feedback is withheld by the server. The dashboard makes no inference requests. Finding labels are untrusted text. No credential access or rotation, new dependencies or advisory audit. The prior ChromaDB and orjson advisories and unconfirmed rotation remain deployment blockers. Loopback use only.
+
+## Stage 6.5
+
+[Stage 6.5](STAGE_6_5_UI_REFINEMENT.md) bundles fonts locally. Authentication, consent and provider access remain unchanged. Existing local-only restrictions remain in effect.

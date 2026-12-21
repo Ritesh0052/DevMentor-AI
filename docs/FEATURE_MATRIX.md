@@ -69,3 +69,7 @@ Repository interviews show contiguous filtered evidence and technology roles, wi
 ## Stage 6
 
 Performance Analytics includes current answer-weighted estimates, dated session bars, rubric and type comparisons, evaluation coverage, repository-aware topic evidence, deterministic study activities and searchable history. Historical grades stay separate. No task completion tracking.
+
+## Stage 6.5
+
+[Obsidian and Violet](STAGE_6_5_UI_REFINEMENT.md) covers all five workspaces, settings and authentication with a shared Neural Code mark, local fonts and responsive navigation.

@@ -134,3 +134,7 @@ Owner accepted Stage 4.5 Structured Practice and deferred manual Exploratory tes
 ## Stage 6
 
 The owner accepted stages 0–5 for personal local use with limitations. Performance Analytics and the derived study plan are implemented. See [Stage 6 progress](STAGE_6_PROGRESS.md). Stop before Stage 7 and wait for separate authorization.
+
+## Stage 6.5
+
+[Visual refinement](STAGE_6_5_UI_REFINEMENT.md) is ready for owner review. Five workspaces retain their existing routes. Stage 7 has not started.
