@@ -18,18 +18,22 @@ export type Project = {
 		mentions: string[];
 		symbols: string[];
 		evidence: string;
+		first?: number | null;
+		partial?: boolean;
 	}[];
 };
 
 export function ProjectSummary({ project }: { project: Project }) {
 	const readme = project.files.find((f) => f.kind === "README");
-	const technologies = Array.from(
-		new Set(
-			project.files.flatMap((f) =>
-				f.language ? [f.language, ...f.mentions] : f.mentions,
-			),
-		),
-	);
+	const languages = [
+		...new Set(project.files.map((f) => f.language).filter(Boolean)),
+	];
+	const roles = [
+		["Source imports", ["Source", "Possible entry point"]],
+		["Test imports", ["Tests"]],
+		["Manifest mentions", ["Dependencies"]],
+		["Supporting files", ["Supporting"]],
+	] as const;
 	return (
 		<div className="project-summary">
 			<h2>{project.repo}</h2>
@@ -37,22 +41,34 @@ export function ProjectSummary({ project }: { project: Project }) {
 				{project.branch} · {project.commit}
 			</small>
 			<h3>Project purpose</h3>
-			{project.description && (
-				<p>Repository description · {project.description}</p>
-			)}
-			{readme && (
+			{readme ? (
 				<p>
 					{readme.path} · {readme.evidence}
 				</p>
+			) : (
+				project.description && (
+					<p>Repository description · {project.description}</p>
+				)
 			)}
 			{!readme && !project.description && (
 				<p>The sample does not establish a project purpose.</p>
 			)}
 			<h3>Languages and technology mentions</h3>
-			<p>
-				{technologies.join(" · ") ||
-					"No clear technology evidence in this sample."}
-			</p>
+			<p>Languages · {languages.join(", ") || "Unknown"}</p>
+			{roles.map(([label, kinds]) => {
+				const names = [
+					...new Set(
+						project.files
+							.filter((f) => kinds.some((k) => k === f.kind))
+							.flatMap((f) => f.mentions),
+					),
+				];
+				return names.length ? (
+					<p key={label}>
+						{label} · {names.join(", ")}
+					</p>
+				) : null;
+			})}
 			<h3>Implementation and inspected files</h3>
 			{project.files.map((f) => (
 				<div className="studio-evidence" key={f.path}>
@@ -65,7 +81,11 @@ export function ProjectSummary({ project }: { project: Project }) {
 					)}
 					{f.kind !== "README" && f.evidence && (
 						<details>
-							<summary>Selected lines</summary>
+							<summary>
+								{f.first
+									? `Lines ${f.first}–${f.first + f.evidence.split("\n").length - 1}${f.partial ? " · filtered or partial" : ""}`
+									: "Selected lines"}
+							</summary>
 							<pre>{f.evidence}</pre>
 						</details>
 					)}
@@ -78,8 +98,8 @@ export function ProjectSummary({ project }: { project: Project }) {
 			))}
 			<p>
 				Partial analysis of {project.files.length} files. Roles are inferred
-				from paths. Snippets are selected lines. Technology mentions do not
-				confirm runtime use.{" "}
+				from paths. Excerpts may omit code, documentation or literal values (…).
+				Technology mentions do not confirm runtime use.{" "}
 				{project.truncated && "The file listing was truncated."}{" "}
 				{!!project.skipped &&
 					"Some selected files were unavailable or omitted."}

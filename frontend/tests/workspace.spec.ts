@@ -435,3 +435,128 @@ test("estimated practice score through completion and reopening", async ({
 	await expect(page.getByText("90 / 100")).toHaveCount(3);
 	await expect(page.getByText(/Historical AI/)).toHaveCount(0);
 });
+
+test("project import, practice completion and report reopening", async ({
+	page,
+}) => {
+	const prefs = await (await page.request.get("/api/settings")).json();
+	await page.route("**/api/settings*", (route) =>
+		route.fulfill({
+			json: { ...prefs, provider: "local", external: true, mcp: true },
+		}),
+	);
+	const repository = {
+		repo: "example/store",
+		branch: "main",
+		commit: "a".repeat(40),
+		description: "Order totals",
+		files: [
+			{
+				path: "lib/total.py",
+				kind: "Source",
+				language: "Python",
+				mentions: [],
+				first: 6,
+				partial: true,
+				evidence: "def total(x):\n    return sum(x)",
+			},
+			{
+				path: "tests/test_total.py",
+				kind: "Tests",
+				language: "Python",
+				mentions: ["pytest"],
+				evidence: "assert total([2]) == 2",
+			},
+		],
+	};
+	const topic = "Implementation · lib/total.py";
+	const current = {
+		topic,
+		level: "Beginner",
+		question: "How does lib/total.py calculate the total?",
+	};
+	const setup = {
+		assessment: "exploratory",
+		count: 1,
+		mode: "Practice",
+		provider: "local",
+		model: "test",
+	};
+	const base = { id: "project-smoke", updated: 123, name: repository.repo };
+	const body = { repository, setup, version: 2 };
+	const active = {
+		...base,
+		body: { ...body, status: "active", rounds: [], current },
+	};
+	const answer = "It returns the sum of all the input values.";
+	const turn = {
+		...current,
+		answer,
+		assessment_version: "4.5",
+		evaluation_version: "4.3",
+		grading_status: "estimated",
+		score: 90,
+		correct: [answer],
+		criteria: {},
+		review: "Check the empty input.",
+	};
+	const report = {
+		assessment_version: "4.5",
+		overall: 90,
+		attempted: 1,
+		completed: 1,
+		total: 1,
+		scored: 1,
+		skipped: 0,
+		failed: 0,
+		unanswered: 0,
+		nonresponsive: 0,
+		reference_only: 0,
+		uncertain: 0,
+		topics: { [topic]: 90 },
+		criteria: {},
+		practiced: [topic],
+	};
+	const saved = {
+		...base,
+		body: { ...body, status: "complete", rounds: [turn], report },
+	};
+	let started = false,
+		done = false;
+	await page.route("**/api/items/interview*", (route) =>
+		route.fulfill({ json: done ? [saved] : started ? [active] : [] }),
+	);
+	await page.route("**/api/repository/import", (route) =>
+		route.fulfill({ json: { ...repository, id: "preview" } }),
+	);
+	await page.route("**/api/studio", (route) => {
+		expect(route.request().postDataJSON().repository).toBe("preview");
+		started = true;
+		return route.fulfill({ json: active });
+	});
+	await page.route("**/api/studio/project-smoke", (route) => {
+		expect(route.request().postDataJSON().answer).toBe(answer);
+		done = true;
+		return route.fulfill({ json: saved });
+	});
+	await page.goto("/repo");
+	await page
+		.getByLabel("Public GitHub repository URL")
+		.fill("https://github.com/example/store");
+	await page.getByText("Analyze repository").click();
+	await expect(page.getByText("Test imports · pytest")).toBeVisible();
+	await page.getByText(/Lines 6–7/).click();
+	await expect(page.getByText(/return sum/)).toBeVisible();
+	await page.getByRole("combobox", { name: "Questions" }).selectOption("1");
+	await page.getByText("Start Project Interview").click();
+	await page.getByLabel("Your answer").fill(answer);
+	await page.getByText("Submit answer").click();
+	await expect(
+		page.getByText("Interview report", { exact: true }),
+	).toBeVisible();
+	await page.goto("/repo");
+	await page.getByText(/Open report/).click();
+	await expect(page.getByText("Check the empty input.")).toBeVisible();
+	await page.getByText(/Project sample · aaaaaaaa/).click();
+	await expect(page.getByText("Test imports · pytest")).toBeVisible();
+});
