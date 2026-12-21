@@ -110,3 +110,7 @@ The answer is saved first. Controls and nonresponses remain unscored. A failed r
 ## Stage 5
 
 Workbench imports one default-branch sample through the packaged GitHub MCP. backend/projects.py selects and summarizes files locally. The process holds up to 32 owner-keyed previews. Studio resolves a preview ID once, copies the sample into the interview body and supplies selected evidence to Exploratory turns. Reopening uses the saved snapshot. No schema migration or new evaluator.
+
+## Stage 6
+
+[Analytics architecture and metric rules](STAGE_6_ANALYTICS.md) describe backend/analytics.py and the Performance workspace. One SQLite read derives aggregates and activities. A score_policy marker on new Studio sessions records numerical intent even when no score is available. No migration, historical writes or evaluator changes.

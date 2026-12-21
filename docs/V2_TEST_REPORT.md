@@ -361,3 +361,7 @@ See [Stage 5 verification](STAGE_5_VERIFICATION.md) for deterministic project co
 ## Stage 5.1
 
 [Verification](STAGE_5_1_VERIFICATION.md) records 380 backend, 21 frontend and 12 Edge passes with three opt-in skips. The incorrect Micrograd answer received false credit live. The rejection check was verified offline.
+
+## Stage 6
+
+[Stage 6 verification](STAGE_6_PROGRESS.md) records 387 backend passes, 92% coverage, 24 frontend passes, 12 Edge passes and three opt-in skips. A separate production smoke exercised the scored fixture at desktop and phone widths. No live grading benchmark.

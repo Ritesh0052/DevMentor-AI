@@ -189,3 +189,7 @@ One live public sample took about 23 s to import. Groq Fast took 3.188 s for the
 ## Stage 5.1
 
 Four real Groq Fast cases used eight calls. Question latency ranged from 859 to 2,390 ms and evaluation from 984 to 3,562 ms. Maximum 6,000 repository excerpt characters plus metadata and task context.
+
+## Stage 6
+
+Analytics uses a single indexed owner query per applied filter and excludes heavy snapshot, plan and provider metric fields from decoding. Aggregation is linear in history plus sorting. Browser search and sorting reuse the summary response. History initially shows twelve sessions and the trend displays up to twenty. No inference benchmark or large-history load test.

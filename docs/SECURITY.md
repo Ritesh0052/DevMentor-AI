@@ -118,3 +118,7 @@ Project imports require public GitHub inspection and MCP. Server-side previews a
 ## Stage 5.1
 
 The larger source windows remain untrusted. Read-only MCP, path checks, sensitive-content filtering, consent and isolation still apply. No downloaded code execution. Filtering remains heuristic. The existing dependency and rotation blockers remain open.
+
+## Stage 6
+
+GET /api/analytics uses the same Owner dependency and an owner-restricted SQLite query. Unfinished Simulation feedback is withheld by the server. The dashboard makes no inference requests. Finding labels are untrusted text. No credential access or rotation, new dependencies or advisory audit. The prior ChromaDB and orjson advisories and unconfirmed rotation remain deployment blockers. Loopback use only.

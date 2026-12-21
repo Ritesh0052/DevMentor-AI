@@ -102,3 +102,7 @@ Studio v2 released answers use assessment_version 4.5, grading_status estimated 
 ## Stage 5
 
 POST /api/repository/import accepts `{"url":"https://github.com/owner/repository"}` and returns an owner-bound preview with id, repo, branch, commit, description, files, truncated and skipped. Supply its id as repository in POST /api/studio for a technical Exploratory session. Reanalyze after preview eviction or server restart if the interview has not started. GET /api/interviews/{id}/report includes repository name and commit for completed project sessions.
+
+## Stage 6
+
+GET /api/analytics returns filter options, current estimates and denominators, exclusive outcome counts, topic, criterion and interview type summaries, plan and history. Optional filters include start, end, kind, assessment, mode, difficulty, provider, model, cohort and repository. See [definitions and compatibility](STAGE_6_ANALYTICS.md). The legacy /api/performance endpoint remains unchanged.

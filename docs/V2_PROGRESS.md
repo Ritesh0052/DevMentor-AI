@@ -130,3 +130,7 @@ Owner accepted Stage 4.5 Structured Practice and deferred manual Exploratory tes
 ## Stage 5.1
 
 [Targeted corrections](STAGE_5_1_PROGRESS.md) implemented with limitations. The Micrograd negative control failed live. Owner review pending. Stage 6 remains unauthorized.
+
+## Stage 6
+
+The owner accepted stages 0–5 for personal local use with limitations. Performance Analytics and the derived study plan are implemented. See [Stage 6 progress](STAGE_6_PROGRESS.md). Stop before Stage 7 and wait for separate authorization.

@@ -65,3 +65,7 @@ GitHub Project Interviewer supports public default-branch samples, revision-link
 ## Stage 5.1
 
 Repository interviews show contiguous filtered evidence and technology roles, with source-specific questions and study plans. AI estimates can credit incorrect claims. See [live limitations](STAGE_5_1_VERIFICATION.md).
+
+## Stage 6
+
+Performance Analytics includes current answer-weighted estimates, dated session bars, rubric and type comparisons, evaluation coverage, repository-aware topic evidence, deterministic study activities and searchable history. Historical grades stay separate. No task completion tracking.
