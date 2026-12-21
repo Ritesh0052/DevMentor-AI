@@ -185,3 +185,7 @@ The Stage 4.5 synthetic smoke used six Fast inference attempts for five graded a
 ## Stage 5
 
 One live public sample took about 23 s to import. Groq Fast took 3.188 s for the first question and 5.953 s for grading with repair and the next question. Single observations only. Summary extraction runs locally without inference.
+
+## Stage 5.1
+
+Four real Groq Fast cases used eight calls. Question latency ranged from 859 to 2,390 ms and evaluation from 984 to 3,562 ms. Maximum 6,000 repository excerpt characters plus metadata and task context.

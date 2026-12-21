@@ -114,3 +114,7 @@ Score restoration is limited to validated Studio answers. The security boundary 
 ## Stage 5
 
 Project imports require public GitHub inspection and MCP. Server-side previews are owner-scoped. SQLite keeps the bounded sample with the interview. Cloud use sends filtered excerpts under existing provider consent. Paths and content are screened, repository instructions are untrusted and samples are never executed. Filtering cannot guarantee removal of every embedded secret or prevent every model error. Use only public material suitable for the chosen provider. Existing dependency advisories and unconfirmed credential rotation remain release blockers.
+
+## Stage 5.1
+
+The larger source windows remain untrusted. Read-only MCP, path checks, sensitive-content filtering, consent and isolation still apply. No downloaded code execution. Filtering remains heuristic. The existing dependency and rotation blockers remain open.

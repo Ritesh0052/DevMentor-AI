@@ -51,3 +51,7 @@ Interview Studio frozen for local practice. No further evaluator stages schedule
 ## Stage 5
 
 The owner authorized Stage 5 after Structured acceptance. Public GitHub interviews implemented for local smoke testing. Stop here. Stage 6 remains unauthorized.
+
+## Stage 5.1
+
+Stage 5.1 recorded with a live false-credit limitation. Stop for owner review before any further stage.

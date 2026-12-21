@@ -126,3 +126,7 @@ Frozen local Interview Studio scope includes AI-estimated scores and feedback in
 ## Stage 5
 
 Owner accepted Stage 4.5 Structured Practice and deferred manual Exploratory testing. Stage 5 authorized and implemented. Owner smoke test pending. See [checkpoints](STAGE_5_PROGRESS.md) and [verification](STAGE_5_VERIFICATION.md).
+
+## Stage 5.1
+
+[Targeted corrections](STAGE_5_1_PROGRESS.md) implemented with limitations. The Micrograd negative control failed live. Owner review pending. Stage 6 remains unauthorized.

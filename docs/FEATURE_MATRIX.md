@@ -61,3 +61,7 @@ Structured and exploratory Studio scoring, feedback, adaptive difficulty, person
 ## Stage 5
 
 GitHub Project Interviewer supports public default-branch samples, revision-linked summaries and Exploratory interviews with saved reports. Owner smoke pending. Private access, branch selection, execution and write operations excluded.
+
+## Stage 5.1
+
+Repository interviews show contiguous filtered evidence and technology roles, with source-specific questions and study plans. AI estimates can credit incorrect claims. See [live limitations](STAGE_5_1_VERIFICATION.md).

@@ -357,3 +357,7 @@ Stage 4.3.1 final 325 backend passed at 91%, frontend 16 and production build pa
 ## Stage 5
 
 See [Stage 5 verification](STAGE_5_VERIFICATION.md) for deterministic project coverage and the separate public GitHub and Groq API exercise. Owner browser smoke pending.
+
+## Stage 5.1
+
+[Verification](STAGE_5_1_VERIFICATION.md) records 380 backend, 21 frontend and 12 Edge passes with three opt-in skips. The incorrect Micrograd answer received false credit live. The rejection check was verified offline.
