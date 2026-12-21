@@ -41,6 +41,9 @@ type Round = {
 };
 type Scores = Record<string, number>;
 type Report = {
+	assessment_version?: string;
+	attempted?: number;
+	scored?: number;
 	formative?: boolean;
 	completed?: number;
 	practiced?: string[];
@@ -141,6 +144,7 @@ function ScoresList({ title, values }: { title: string; values?: Scores }) {
 	);
 }
 function Summary({ report: r }: { report: Report }) {
+	const estimated = r.assessment_version === "4.5";
 	if (r.formative)
 		return (
 			<section>
@@ -176,50 +180,91 @@ function Summary({ report: r }: { report: Report }) {
 	return (
 		<section>
 			<h2>Interview report</h2>
-			<p>Historical AI estimates · Earlier grading rules</p>
-			{r.assessment && (
-				<p>
-					{r.assessment === "structured"
-						? "Structured Assessment · AI-assisted rubric scores"
-						: "AI Exploratory Practice · Provisional scores"}{" "}
-					· {r.answered} of {r.total} scored · {r.qualitative ?? 0} qualitative
-					only
-				</p>
-			)}
-			{r.evaluation_version ? (
-				<p>
-					Evaluation version {r.evaluation_version} · {r.excluded ?? 0} older
-					grades excluded
-				</p>
+			{estimated ? (
+				<>
+					<h3>AI-estimated practice score</h3>
+					<p>
+						{r.attempted} attempted · {r.completed} of {r.total} completed
+						including {r.skipped} skipped · {r.unanswered} remaining
+					</p>
+					<p>
+						{r.scored} scored · {r.failed} unavailable · {r.reference_only}{" "}
+						reference only · {r.uncertain} uncertain · {r.nonresponsive} without
+						an assessable response
+					</p>
+					{!!r.excluded && <p>{r.excluded} historical estimates excluded.</p>}
+				</>
 			) : (
-				<p>
-					Historical report · Created before the current evidence checks. Review
-					it separately.
-				</p>
+				<>
+					<p>Historical AI estimates · Earlier grading rules</p>
+					{r.assessment && (
+						<p>
+							{r.assessment === "structured"
+								? "Structured Assessment · AI-assisted rubric scores"
+								: "AI Exploratory Practice · Provisional scores"}{" "}
+							· {r.answered} of {r.total} scored · {r.qualitative ?? 0}{" "}
+							qualitative only
+						</p>
+					)}
+					{r.evaluation_version ? (
+						<p>
+							Evaluation version {r.evaluation_version} · {r.excluded ?? 0}{" "}
+							older grades excluded
+						</p>
+					) : (
+						<p>
+							Historical report · Created before the current evidence checks.
+							Review it separately.
+						</p>
+					)}
+				</>
 			)}
 			<strong className="studio-score">
 				{r.overall === null ? "No scored answers" : r.overall + " / 100"}
 			</strong>
-			{r.criteria && (
+			{!estimated && r.criteria && (
 				<p>
 					{r.answered} scored · {r.failed ?? 0} unscored · {r.skipped} skipped ·{" "}
 					{r.unanswered} unanswered · {r.hints} hints. Only scored answers enter
 					the average. Hints have no penalty.
 				</p>
 			)}
-			<p>
-				AI feedback can be wrong. Check technical claims independently. Code is
-				reviewed without execution.
-			</p>
+			{estimated ? (
+				<>
+					<p>
+						Only scored answers enter the average. AI estimates guide practice
+						and can be wrong. They do not measure mastery or hiring readiness.
+					</p>
+					<Points title="Topics practiced" items={r.practiced} />
+				</>
+			) : (
+				<p>
+					AI feedback can be wrong. Check technical claims independently. Code
+					is reviewed without execution.
+				</p>
+			)}
 			<div className="studio-fields">
-				<ScoresList title="Topic scores" values={r.topics} />
-				<ScoresList title="Criterion averages" values={r.criteria} />
+				<ScoresList
+					title={estimated ? "Estimated topic scores" : "Topic scores"}
+					values={r.topics}
+				/>
+				<ScoresList
+					title={
+						estimated ? "Estimated criterion averages" : "Criterion averages"
+					}
+					values={r.criteria}
+				/>
 			</div>
 			<Points title="Strengths" items={r.strengths} />
 			<Points title="Needs practice" items={r.weaknesses} />
-			<Points title="Knowledge gaps" items={r.gaps} />
 			<Points
-				title="Demonstrated knowledge"
+				title={estimated ? "Concepts to revisit" : "Knowledge gaps"}
+				items={r.gaps}
+			/>
+			<Points
+				title={
+					estimated ? "Strengths in your answers" : "Demonstrated knowledge"
+				}
 				items={r.demonstrated?.map(
 					(x) => x.topic + " · " + x.concept + " (question " + x.question + ")",
 				)}
@@ -255,10 +300,10 @@ function Summary({ report: r }: { report: Report }) {
 			) : (
 				<Points title="Improvement plan" items={r.recommendations} />
 			)}
-			{r.limitations && <p>{r.limitations}</p>}
+			{!estimated && r.limitations && <p>{r.limitations}</p>}
 			{r.suggested && <p>Next interview · {r.suggested}</p>}
 			<Link className="more" to="/performance">
-				Performance history
+				Practice history
 			</Link>
 		</section>
 	);
@@ -321,6 +366,7 @@ function Formative({ turn: t }: { turn: Round }) {
 	);
 }
 function Review({ turn: t, n }: { turn: Round; n: number }) {
+	const estimated = t.grading_status === "estimated";
 	return (
 		<section>
 			<small>
@@ -342,7 +388,10 @@ function Review({ turn: t, n }: { turn: Round; n: number }) {
 				</>
 			)}
 			{t.hint && <p>Hint used · {t.hint}</p>}
-			{t.assessment_version === "4.3.3" ? (
+			{estimated ? (
+				<h3>AI-estimated practice score</h3>
+			) : t.assessment_version === "4.3.3" ||
+				(t.assessment_version === "4.5" && t.score == null) ? (
 				<Formative turn={t} />
 			) : (
 				t.grading_status && (
@@ -367,7 +416,7 @@ function Review({ turn: t, n }: { turn: Round; n: number }) {
 					{t.rubric_version}
 				</small>
 			)}
-			{t.assessment_version !== "4.3.3" && t.score != null && (
+			{!estimated && t.assessment_version !== "4.3.3" && t.score != null && (
 				<small>
 					Historical AI estimate ·{" "}
 					{t.score_source === "local-zero"
@@ -388,7 +437,7 @@ function Review({ turn: t, n }: { turn: Round; n: number }) {
 						{t.score != null && (
 							<strong className="studio-score">{t.score} / 100</strong>
 						)}
-						{t.disposition && <p>{t.disposition}</p>}
+						{!estimated && t.disposition && <p>{t.disposition}</p>}
 						{t.control_filtered && (
 							<p>
 								Some text was filtered before review. Your original answer is
@@ -396,7 +445,11 @@ function Review({ turn: t, n }: { turn: Round; n: number }) {
 							</p>
 						)}
 						<details>
-							<summary>Criterion scores and evidence</summary>
+							<summary>
+								{estimated
+									? "AI-estimated criterion ratings"
+									: "Criterion scores and evidence"}
+							</summary>
 							{Object.entries(t.criteria ?? {}).map(([k, c]) => (
 								<div className="studio-evidence" key={k}>
 									<b>
@@ -409,13 +462,20 @@ function Review({ turn: t, n }: { turn: Round; n: number }) {
 						</details>
 						<Points
 							title={
-								t.evaluation_version
-									? "Evidence for correct points"
-									: "Correct points"
+								estimated
+									? t.reference_source === "hypothetical"
+										? "Your self-reported examples"
+										: "Strengths in your answer"
+									: t.evaluation_version
+										? "Evidence for correct points"
+										: "Correct points"
 							}
 							items={t.correct}
 						/>
-						<Points title="Mistakes" items={t.incorrect} />
+						<Points
+							title={estimated ? "Potential mistakes" : "Mistakes"}
+							items={t.incorrect}
+						/>
 						{!!t.partial?.length && (
 							<Points title="Partially explained" items={t.partial} />
 						)}
@@ -431,7 +491,15 @@ function Review({ turn: t, n }: { turn: Round; n: number }) {
 						/>
 						{t.reference && (
 							<>
-								<h3>Reference answer</h3>
+								<h3>
+									{estimated
+										? t.question_id
+											? "Practice bank reference"
+											: t.reference_source === "hypothetical"
+												? "Hypothetical example"
+												: "AI-generated reference answer"
+										: "Reference answer"}
+								</h3>
 								<div className="studio-code">{t.reference}</div>
 							</>
 						)}

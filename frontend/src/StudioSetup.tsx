@@ -254,8 +254,8 @@ export function StudioSetup({ start }: { start: (setup: object) => void }) {
 			</label>
 			<p>
 				{structured
-					? "Practice with curated technical questions, reference explanations and AI-assisted feedback. No numerical grades."
-					: "Practice with personalized AI-generated questions and formative feedback. No numerical grades."}
+					? "Practice with curated technical questions, reference explanations and AI-estimated practice scores."
+					: "Practice with personalized AI-generated questions, detailed feedback and AI-estimated practice scores."}
 			</p>
 
 			<div className="studio-fields">

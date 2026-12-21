@@ -244,7 +244,7 @@ it("separates assessment method and feedback timing and guards missing coverage"
 		false,
 	);
 	fireEvent.change(method, { target: { value: "exploratory" } });
-	expect(v.getByText(/No numerical grades/)).toBeTruthy();
+	expect(v.getByText(/AI-estimated practice scores/)).toBeTruthy();
 });
 it.each([
 	["rubric", "AI-assisted rubric score"],

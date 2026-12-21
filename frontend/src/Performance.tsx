@@ -14,8 +14,8 @@ export default function Performance() {
 		<>
 			<h1>Practice history</h1>
 			<p>
-				Reopen an interview to review your answers and feedback. Earlier AI
-				estimates stay in their original reports.
+				Reopen an interview to review your answers and feedback. AI-estimated
+				practice scores stay in their individual reports.
 			</p>
 			<div className="grid3">
 				<section>

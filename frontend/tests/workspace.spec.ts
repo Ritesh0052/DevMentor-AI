@@ -331,3 +331,107 @@ test("formative exploratory feedback and historical report reopening", async ({
 	).toBeVisible();
 	await expect(page.getByText("82 / 100").first()).toBeVisible();
 });
+
+test("estimated practice score through completion and reopening", async ({
+	page,
+}) => {
+	const question = {
+		question: "Explain FIFO removal order.",
+		topic: "Queues",
+		level: "Beginner",
+		question_id: "fifo",
+		question_version: 1,
+		rubric_version: 1,
+	};
+	const setup = {
+		mode: "Practice",
+		assessment: "structured",
+		count: 1,
+		provider: "local",
+		model: "test",
+	};
+	const base = { id: "smoke", name: "Synthetic practice", updated: 23 };
+	const answer = "The oldest item leaves first.";
+	const turn = {
+		...question,
+		answer,
+		score: 90,
+		assessment_version: "4.5",
+		evaluation_version: "4.3",
+		grading_status: "estimated",
+		correct: [answer],
+		incorrect: [],
+		missing: [],
+		review: "Trace three arrivals.",
+		reference: "Remove the earliest arrival.",
+		criteria: {
+			"Technical correctness": {
+				score: 100,
+				reason: "Correct order.",
+				quote: answer,
+			},
+		},
+	};
+	const report = {
+		assessment_version: "4.5",
+		overall: 90,
+		attempted: 1,
+		completed: 1,
+		total: 1,
+		scored: 1,
+		skipped: 0,
+		failed: 0,
+		unanswered: 0,
+		nonresponsive: 0,
+		reference_only: 0,
+		uncertain: 0,
+		topics: { Queues: 90 },
+		criteria: { "Technical correctness": 100 },
+		practiced: ["Queues"],
+	};
+	const saved = {
+		...base,
+		body: { version: 2, setup, rounds: [turn], status: "complete", report },
+	};
+	let done = false;
+	await page.route("**/api/items/interview?refresh=*", (route) =>
+		route.fulfill({ json: done ? [saved] : [] }),
+	);
+	await page.route("**/api/studio", (route) =>
+		route.fulfill({
+			json: {
+				...base,
+				body: {
+					version: 2,
+					setup,
+					rounds: [],
+					status: "active",
+					current: question,
+				},
+			},
+		}),
+	);
+	await page.route("**/api/studio/smoke", (route) => {
+		expect(route.request().postDataJSON().answer).toBe(answer);
+		done = true;
+		return route.fulfill({ json: saved });
+	});
+	await page.goto("/studio");
+	await page.getByLabel("Assessment method").selectOption("structured");
+	await page.getByLabel("Questions", { exact: true }).selectOption("1");
+	await page.getByRole("button", { name: "Start interview" }).click();
+	await page.getByLabel("Your answer").fill(answer);
+	await page.getByText("Submit answer").click();
+	await expect(
+		page.getByText("AI-estimated practice score", { exact: true }),
+	).toHaveCount(2);
+	await page.getByText("AI-estimated criterion ratings").click();
+	await expect(page.getByText("Correct order.")).toBeVisible();
+	await expect(page.getByText("Trace three arrivals.")).toBeVisible();
+	await page.reload();
+	await expect(
+		page.getByText("Interview report", { exact: true }),
+	).toBeVisible();
+	await expect(page.getByText("90 / 100")).toHaveCount(3);
+	await expect(page.getByText(/Historical AI/)).toHaveCount(0);
+});
