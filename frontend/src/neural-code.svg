@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="21 21 78 78" fill="none">
+  <title>DevMentor AI</title>
+  <style>
+    svg { color: #7c3aed }
+    @media (prefers-color-scheme: dark) { svg { color: #a78bfa } }
+  </style>
+  <g stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M43 35 L27 60 L43 85 M77 35 L93 60 L77 85 M50 38 L70 60 L50 82 Z"/>
+    <circle cx="50" cy="38" r="4" fill="currentColor"/>
+    <circle cx="70" cy="60" r="4" fill="currentColor"/>
+    <circle cx="50" cy="82" r="4" fill="currentColor"/>
+  </g>
+</svg>

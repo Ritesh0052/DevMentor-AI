@@ -1,3 +1,4 @@
+import { NeuralCode } from "./NeuralCode";
 import { useState, useEffect, useCallback } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -12,7 +13,6 @@ import {
 	MessageSquare,
 	BookOpen,
 	Settings,
-	SquareTerminal,
 	Menu,
 	Moon,
 	Sun,
@@ -28,7 +28,6 @@ import { Studio } from "./Studio";
 import { GraduationCap } from "lucide-react";
 import { Chat } from "./Chat";
 import { LibraryPage } from "./Library";
-import "highlight.js/styles/github-dark.css";
 import "./style.css";
 import "./documents.css";
 
@@ -226,9 +225,14 @@ function Login() {
 		}
 	}
 	return (
-		<div className="shell light p-8">
+		<div
+			className={`shell auth ${window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"}`}
+		>
 			<section className="fields mx-auto">
-				<h1>DevMentor AI</h1>
+				<h1 className="brand">
+					<NeuralCode />
+					DevMentor <em>AI</em>
+				</h1>
 				<label>
 					Username · 3–40 lowercase letters, digits, _ or -
 					<input value={username} onChange={(e) => user(e.target.value)} />
@@ -241,7 +245,7 @@ function Login() {
 						onChange={(e) => pass(e.target.value)}
 					/>
 				</label>
-				<p>{msg}</p>
+				{msg && <p role="alert">{msg}</p>}
 				<div className="row">
 					<button
 						type="button"
@@ -315,7 +319,7 @@ function App() {
 						<Menu />
 					</button>
 					<div className="brand">
-						<SquareTerminal />
+						<NeuralCode />
 						DevMentor <em>AI</em>
 					</div>
 					<nav aria-label="Primary" className={menu ? "open" : ""}>

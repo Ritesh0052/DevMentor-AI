@@ -1,11 +1,5 @@
-import {
-	Bug,
-	Braces,
-	Network,
-	Layers3,
-	ArrowUpRight,
-	Terminal,
-} from "lucide-react";
+import { NeuralCode } from "./NeuralCode";
+import { Bug, Braces, Network, Layers3, ArrowUpRight } from "lucide-react";
 const prompts = [
 	[
 		Braces,
@@ -42,7 +36,7 @@ export function Practice({
 	return (
 		<div className="practice">
 			<div className="mark">
-				<Terminal />
+				<NeuralCode />
 			</div>
 			<h1>What would you like to practice?</h1>
 			<p>

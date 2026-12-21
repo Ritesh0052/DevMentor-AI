@@ -1,0 +1,125 @@
+@font-face {
+	font-family: Inter;
+	src: url("./fonts/inter.woff2") format("woff2");
+	font-weight: 100 900;
+	font-display: swap;
+}
+@font-face {
+	font-family: "JetBrains Mono";
+	src: url("./fonts/jetbrains-mono.woff2") format("woff2");
+	font-weight: 100 800;
+	font-display: swap;
+}
+
+:root {
+	font:
+		15px / 1.55 Inter,
+		"Segoe UI",
+		sans-serif;
+	--mono: "JetBrains Mono", Consolas, monospace;
+	--primary: #7c3aed;
+	--primary-hover: #6d28d9;
+	--on-primary: #fff;
+	--bg: #f7f7fa;
+	--panel: #fff;
+	--paper: #fff;
+	--text: #18181b;
+	--sub: #71717a;
+	--line: #e4e4e7;
+	--accent: #7c3aed;
+	--soft: #ede9fe;
+	--success: #09684d;
+	--warning: #92500c;
+	--error: #b42335;
+	--info: #2457a5;
+	--code: #f9f9fc;
+	--scrim: #09090b66;
+	--shadow: 0 3px 12px #18181b08;
+	color-scheme: light;
+}
+.dark {
+	color-scheme: dark;
+	--bg: #09090b;
+	--panel: #111113;
+	--paper: #18181b;
+	--text: #fafafa;
+	--sub: #a1a1aa;
+	--line: #303036;
+	--accent: #a78bfa;
+	--soft: #251b39;
+	--success: #62deb4;
+	--warning: #fbbf67;
+	--error: #ff909d;
+	--info: #93c5fd;
+	--code: #101012;
+	--scrim: #0009;
+	--shadow: 0 3px 12px #0002;
+}
+.shell,
+.empty {
+	--muted: color-mix(in srgb, var(--sub) 82%, var(--text));
+	--edge: color-mix(in srgb, var(--line), var(--sub) 32%);
+	--tint: color-mix(in srgb, var(--accent) 6%, var(--paper));
+	--danger-tint: color-mix(in srgb, var(--error) 9%, var(--paper));
+	color: var(--text);
+	background: var(--bg);
+	min-height: 100dvh;
+	-webkit-font-smoothing: antialiased;
+}
+* {
+	scrollbar-width: thin;
+	scrollbar-color: var(--edge) transparent;
+}
+::selection {
+	background: var(--primary);
+	color: var(--on-primary);
+}
+@media (prefers-reduced-motion: no-preference) {
+	:where(
+		button,
+		a,
+		input,
+		textarea,
+		select,
+		summary,
+		.composer,
+		.document,
+		.source,
+		.drop
+	) {
+		transition:
+			background-color 160ms,
+			border-color 160ms,
+			color 160ms,
+			box-shadow 160ms;
+	}
+}
+:where(button, summary, select, label) {
+	touch-action: manipulation;
+}
+:where(input, textarea)::placeholder {
+	color: var(--muted);
+	opacity: 1;
+}
+:where(input, textarea, select, progress) {
+	accent-color: var(--primary);
+}
+:where(input, textarea, select):focus-visible {
+	border-color: var(--accent);
+}
+:where(code, pre, kbd, samp) {
+	font-family: var(--mono);
+}
+:where(section, details, .composer, .card) {
+	box-shadow: var(--shadow);
+}
+:where(p, small, button, label, summary) {
+	overflow-wrap: anywhere;
+}
+:where(button, select, input, textarea):disabled {
+	color: var(--muted);
+	cursor: not-allowed;
+}
+:where([role="status"]) {
+	color: var(--info);
+}

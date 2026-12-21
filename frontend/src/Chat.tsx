@@ -1,3 +1,4 @@
+import { NeuralCode } from "./NeuralCode";
 import {
 	useState,
 	useEffect,
@@ -19,7 +20,6 @@ import {
 	PanelLeft,
 	ArrowDown,
 	Search,
-	Terminal,
 	FileCode,
 	Files,
 	X,
@@ -550,7 +550,10 @@ function Conversation({
 										<blockquote>{t.question}</blockquote>
 									</div>
 									<div className="byline">
-										<Terminal /> DevMentor{" "}
+										<NeuralCode />{" "}
+										<b>
+											DevMentor <em>AI</em>
+										</b>{" "}
 										<small>
 											{t.model}
 											{t.workflow ? " · " + t.workflow : ""}
