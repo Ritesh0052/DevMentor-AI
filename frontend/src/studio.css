@@ -169,3 +169,12 @@
 		font-size: 19px;
 	}
 }
+
+.project-summary,
+.project-summary pre {
+	overflow-wrap: anywhere;
+	white-space: pre-wrap;
+}
+.studio .project-summary h2:first-child {
+	display: block;
+}

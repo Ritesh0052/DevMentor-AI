@@ -1,51 +1,84 @@
 // @vitest-environment jsdom
-import { fireEvent, render } from "@testing-library/react";
+import { fireEvent, render, waitFor } from "@testing-library/react";
+import { MemoryRouter, Routes, Route } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 import { Repository } from "./Workbench";
 import { api } from "./api";
-
 vi.mock("./common", () => ({
 	useApp: () => ({
-		prefs: { external: true, mcp: true },
+		prefs: { external: true, mcp: true, provider: "local", model: "sample" },
+		ready: {},
 		busy: false,
-		run: (f: () => Promise<void>) => f(),
+		run: (fn: () => Promise<void>) => fn(),
 	}),
-	Answer: ({ text }: { text: string }) => <p>{text}</p>,
+	useData: () => [
+		[
+			{
+				id: "saved",
+				body: {
+					repository: { repo: "previous/project", commit: "abcd1234" },
+					report: {},
+				},
+			},
+		],
+	],
 }));
 vi.mock("./api", () => ({ api: vi.fn() }));
 
-it("keeps review evidence scoped to the inspected revision", async () => {
-	const url = "https://github.com/example/demo";
-	const commit = "c".repeat(40);
-	const repo = { repo: "example/demo", commit, files: ["readme.md"] };
+it("resets the project on edit and starts Studio with only a server preview id", async () => {
+	const sample = {
+		id: "preview",
+		repo: "example/demo",
+		commit: "c".repeat(40),
+		branch: "main",
+		files: [
+			{
+				path: "main.py",
+				language: "Python",
+				kind: "Source",
+				symbols: ["shipping"],
+				mentions: ["fastapi"],
+				evidence: "def shipping(weight):",
+			},
+		],
+	};
 	vi.mocked(api)
-		.mockResolvedValueOnce(repo)
-		.mockResolvedValueOnce({
-			findings: [
-				{
-					path: "readme.md",
-					start: 1,
-					end: 1,
-					excerpt: "Example text",
-					explanation: "Check this detail",
-				},
-			],
-		})
-		.mockResolvedValueOnce({ ...repo, commit: "d".repeat(40) });
-	const view = render(<Repository />);
-	fireEvent.change(view.getByPlaceholderText(/github.com/), {
-		target: { value: url },
-	});
-	fireEvent.click(view.getByText("Inspect repository"));
-	fireEvent.click(await view.findByLabelText("Include readme.md"));
-	fireEvent.click(view.getByText("Review selection"));
-	await view.findByText("Example text");
-	expect(api).toHaveBeenCalledWith(
-		"/repository/analysis",
-		expect.objectContaining({ commit, url, paths: ["readme.md"] }),
+		.mockResolvedValueOnce(sample)
+		.mockResolvedValueOnce({ ...sample, id: "new-preview" })
+		.mockResolvedValueOnce({ id: "started" });
+	const v = render(
+		<MemoryRouter initialEntries={["/repo"]}>
+			<Routes>
+				<Route path="/repo" element={<Repository />} />
+				<Route path="/studio" element={<p>Studio started</p>} />
+			</Routes>
+		</MemoryRouter>,
 	);
-	fireEvent.click(view.getByText("Inspect repository"));
-	await view.findByText(/dddddddd/);
-	expect(view.queryByText("Example text")).toBeNull();
-	expect(view.queryByText("Review selection")).toBeNull();
+	expect(v.getByText(/Open report/).getAttribute("href")).toBe(
+		"/studio?id=saved",
+	);
+	const input = v.getByLabelText(/Public GitHub/);
+	fireEvent.change(input, {
+		target: { value: "https://github.com/example/demo" },
+	});
+	fireEvent.click(v.getByText("Analyze repository"));
+	await v.findByText("main.py");
+	expect(v.getAllByText(/Python · fastapi/)[0]).toBeTruthy();
+	fireEvent.change(input, {
+		target: { value: "https://github.com/example/demo.git" },
+	});
+	expect(v.queryByText("main.py")).toBeNull();
+	fireEvent.click(v.getByText("Analyze repository"));
+	await v.findByText("main.py");
+	fireEvent.change(v.getByLabelText("Questions"), { target: { value: "3" } });
+	fireEvent.click(v.getByText("Start Project Interview"));
+	await waitFor(() => expect(v.getByText("Studio started")).toBeTruthy());
+	const [path, body] = vi.mocked(api).mock.calls[2];
+	expect(path).toBe("/studio");
+	expect(body).toMatchObject({
+		repository: "new-preview",
+		count: 3,
+		assessment: "exploratory",
+	});
+	expect(JSON.stringify(body)).not.toContain("shipping");
 });

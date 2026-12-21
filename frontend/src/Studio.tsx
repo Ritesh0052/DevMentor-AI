@@ -4,6 +4,7 @@ import { History, ArrowLeft, Lightbulb, Trash2 } from "lucide-react";
 import { api, request, date, type Item } from "./api";
 import { useApp, useData } from "./common";
 import { StudioSetup } from "./StudioSetup";
+import { ProjectSummary, type Project } from "./Workbench";
 import "./studio.css";
 
 type Round = {
@@ -90,6 +91,7 @@ type Report = {
 	hints: number;
 };
 export type Session = Item<{
+	repository?: Project;
 	version?: number;
 	setup: {
 		assessment?: string;
@@ -615,6 +617,14 @@ export function Studio() {
 					All interviews
 				</button>
 				<h1>{current.name}</h1>
+				{b.repository && (
+					<details>
+						<summary>
+							Project sample · {b.repository.commit.slice(0, 8)}
+						</summary>
+						<ProjectSummary project={b.repository} />
+					</details>
+				)}
 				<p>
 					{b.setup.assessment === "structured"
 						? "Structured Practice · "
