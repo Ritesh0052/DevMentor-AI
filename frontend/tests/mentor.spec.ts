@@ -23,7 +23,7 @@ test("five areas, mobile navigation, themes, drafts and conversation lifecycle",
 		"Document Intelligence",
 		"Interview Studio",
 		"GitHub Project Interviewer",
-		"Performance Analytics",
+		"Practice history",
 	]);
 	for (const [i, path] of [
 		"chat",

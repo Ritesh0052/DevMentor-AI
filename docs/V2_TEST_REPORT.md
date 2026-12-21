@@ -353,3 +353,7 @@ Stage 4.3.1 final 325 backend passed at 91%, frontend 16 and production build pa
 ## Stage 4.5
 
 373 backend tests at 91% coverage, 21 frontend tests, two automated Edge smoke checks and six bounded synthetic submissions. [Results and practice limitations](STAGE_4_5_VERIFICATION.md).
+
+## Stage 5
+
+See [Stage 5 verification](STAGE_5_VERIFICATION.md) for deterministic project coverage and the separate public GitHub and Groq API exercise. Owner browser smoke pending.

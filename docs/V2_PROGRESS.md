@@ -122,3 +122,7 @@ READY FOR REDUCED-SCOPE STAGE 4.4 ACCEPTANCE. Formative local scope approved for
 ## Stage 4.5
 
 Frozen local Interview Studio scope includes AI-estimated scores and feedback in both modes, with unavailable results excluded. Owner acceptance remains separate. [Stage 4.5 evidence](STAGE_4_5_VERIFICATION.md).
+
+## Stage 5
+
+Owner accepted Stage 4.5 Structured Practice and deferred manual Exploratory testing. Stage 5 authorized and implemented. Owner smoke test pending. See [checkpoints](STAGE_5_PROGRESS.md) and [verification](STAGE_5_VERIFICATION.md).

@@ -81,9 +81,9 @@ test("local navigation, settings and persistence", async ({ page }) => {
 	await expect(page.locator(".shell")).toHaveClass(/dark/);
 	await page.reload();
 	await expect(page.locator(".shell")).toHaveClass(/dark/);
-	await page.locator("nav").getByText("Performance").click();
+	await page.locator("nav").getByText("Practice history").click();
 	await expect(
-		page.getByText("Complete an interview", { exact: false }),
+		page.getByRole("heading", { name: "Recent interviews" }),
 	).toBeVisible();
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.getByTitle("Menu").click();

@@ -57,3 +57,7 @@ Local Structured Practice and AI Exploratory Practice support formative feedback
 ## Stage 4.5
 
 Structured and exploratory Studio scoring, feedback, adaptive difficulty, personalized follow-ups and estimated session reports restored for local practice. Historical and unassessed answers excluded. [Verification](STAGE_4_5_VERIFICATION.md).
+
+## Stage 5
+
+GitHub Project Interviewer supports public default-branch samples, revision-linked summaries and Exploratory interviews with saved reports. Owner smoke pending. Private access, branch selection, execution and write operations excluded.

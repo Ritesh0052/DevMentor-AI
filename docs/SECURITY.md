@@ -110,3 +110,7 @@ Command-only answers no longer produce a displayed zero. They preserve user text
 ## Stage 4.5
 
 Score restoration is limited to validated Studio answers. The security boundary remains server-side. Control-only text is unscored, mixed text is filtered before inference and the original is stored separately. Simulation feedback remains restricted until completion. No credential inspection or rotation, no dependency changes or fresh advisory audit. Existing ChromaDB and orjson advisories still block deployment. Use loopback only.
+
+## Stage 5
+
+Project imports require public GitHub inspection and MCP. Server-side previews are owner-scoped. SQLite keeps the bounded sample with the interview. Cloud use sends filtered excerpts under existing provider consent. Paths and content are screened, repository instructions are untrusted and samples are never executed. Filtering cannot guarantee removal of every embedded secret or prevent every model error. Use only public material suitable for the chosen provider. Existing dependency advisories and unconfirmed credential rotation remain release blockers.

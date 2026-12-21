@@ -181,3 +181,7 @@ Six Fast evaluations used seven attempts with median 2078.5 ms. Five excerpt rev
 ## Stage 4.5
 
 The Stage 4.5 synthetic smoke used six Fast inference attempts for five graded answers, including one repair. One additional local control took no provider requests. [Results](STAGE_4_5_VERIFICATION.md).
+
+## Stage 5
+
+One live public sample took about 23 s to import. Groq Fast took 3.188 s for the first question and 5.953 s for grading with repair and the next question. Single observations only. Summary extraction runs locally without inference.

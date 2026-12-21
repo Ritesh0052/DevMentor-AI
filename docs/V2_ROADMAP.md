@@ -47,3 +47,7 @@ Next step is [manual formative acceptance](STAGE_4_4_ACCEPTANCE.md). Earlier sco
 ## Stage 4.5
 
 Interview Studio frozen for local practice. No further evaluator stages scheduled. Stage 5 has not started and requires owner acceptance and separate authorization.
+
+## Stage 5
+
+The owner authorized Stage 5 after Structured acceptance. Public GitHub interviews implemented for local smoke testing. Stop here. Stage 6 remains unauthorized.

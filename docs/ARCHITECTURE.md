@@ -106,3 +106,7 @@ Practice reports count attempts, completions including skips, feedback availabil
 The owner restored AI-estimated scores in Structured Practice and AI Exploratory Practice. The original 7b853f8 Studio path calculated criterion totals and session means on the server, adapted difficulty and selected probes. The 4.3.3 release filter hid those outcomes. Stage 4.5 reuses the existing evaluation contracts and restores the scored path after validation. No new provider, table, question bank or evaluator.
 
 The answer is saved first. Controls and nonresponses remain unscored. A failed response may be repaired once. The owner can explicitly retry a pending answer or continue without a score. Structured practice uses the pinned reference. Personal project feedback uses submitted evidence, confirmed profile excerpts and a separate hypothetical reference. Active Simulation turns still exclude grading details on the server. The existing report reducer receives only current estimates, keeping original turn positions for study advice. Stored reports are never recomputed. [Verification](STAGE_4_5_VERIFICATION.md).
+
+## Stage 5
+
+Workbench imports one default-branch sample through the packaged GitHub MCP. backend/projects.py selects and summarizes files locally. The process holds up to 32 owner-keyed previews. Studio resolves a preview ID once, copies the sample into the interview body and supplies selected evidence to Exploratory turns. Reopening uses the saved snapshot. No schema migration or new evaluator.

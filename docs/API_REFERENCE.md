@@ -98,3 +98,7 @@ New reports have formative true and overall null. answered counts attempts, comp
 ## Stage 4.5
 
 Studio v2 released answers use assessment_version 4.5, grading_status estimated and score_source bank-v1 or exploratory for successful estimates. The evaluation contract and question/rubric versions remain separately recorded. Reports expose score_source ai-estimate, scored, attempted, completed (including skips), practiced, skipped, failed, unanswered, nonresponsive, reference_only, uncertain and excluded. The original summary fields answered (scored count), overall, topics, criteria, study_plan and recommendations remain available. A null overall indicates no current estimates. Existing /api/performance stays count-based. Stored historical reports and the legacy v1 action path keep their prior behavior.
+
+## Stage 5
+
+POST /api/repository/import accepts `{"url":"https://github.com/owner/repository"}` and returns an owner-bound preview with id, repo, branch, commit, description, files, truncated and skipped. Supply its id as repository in POST /api/studio for a technical Exploratory session. Reanalyze after preview eviction or server restart if the interview has not started. GET /api/interviews/{id}/report includes repository name and commit for completed project sessions.
