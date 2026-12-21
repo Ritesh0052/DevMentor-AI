@@ -489,6 +489,7 @@ async def start(owner: Owner, s: Setup):
     slots = plan(s)
     b = dict(
         version=2,
+        score_policy="4.5",
         evaluation_version=assessment.VERSION,
         setup=setup,
         status="active",
