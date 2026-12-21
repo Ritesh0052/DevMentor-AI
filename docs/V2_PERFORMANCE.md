@@ -177,3 +177,7 @@ Original 24 synthetic evaluations used 28 requests. Median evaluation time 1281.
 ## Stage 4.3.3
 
 Six Fast evaluations used seven attempts with median 2078.5 ms. Five excerpt reviews and one reference-only fallback. No automatic cross-session score aggregation. [Details](STAGE_4_3_3_VERIFICATION.md).
+
+## Stage 4.5
+
+The Stage 4.5 synthetic smoke used six Fast inference attempts for five graded answers, including one repair. One additional local control took no provider requests. [Results](STAGE_4_5_VERIFICATION.md).

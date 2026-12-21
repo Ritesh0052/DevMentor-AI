@@ -53,3 +53,7 @@ Local pilot available for technical bank assessment and dynamic exploratory prac
 ## Stage 4.3.3
 
 Local Structured Practice and AI Exploratory Practice support formative feedback and timing controls. No new numerical grades. Historical reports retained individually. Practice history shows counts and sessions. [Revised gates](STAGE_4_3_3_VERIFICATION.md).
+
+## Stage 4.5
+
+Structured and exploratory Studio scoring, feedback, adaptive difficulty, personalized follow-ups and estimated session reports restored for local practice. Historical and unassessed answers excluded. [Verification](STAGE_4_5_VERIFICATION.md).

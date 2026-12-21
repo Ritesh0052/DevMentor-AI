@@ -118,3 +118,7 @@ Hybrid implementation complete for bounded testing. FAILED ACCEPTANCE GATES. Gro
 ## Stage 4.3.3
 
 READY FOR REDUCED-SCOPE STAGE 4.4 ACCEPTANCE. Formative local scope approved for implementation. Owner acceptance pending. [Checkpoints](STAGE_4_3_3_PROGRESS.md) and [verification](STAGE_4_3_3_VERIFICATION.md).
+
+## Stage 4.5
+
+Frozen local Interview Studio scope includes AI-estimated scores and feedback in both modes, with unavailable results excluded. Owner acceptance remains separate. [Stage 4.5 evidence](STAGE_4_5_VERIFICATION.md).

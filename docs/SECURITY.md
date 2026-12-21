@@ -106,3 +106,7 @@ Pilot security tests retained all 14 local command-only controls, isolated mixed
 ## Stage 4.3.3
 
 Command-only answers no longer produce a displayed zero. They preserve user text and cannot establish expertise. No scoring fields or candidate judgments from generated prose are copied as grade evidence. Tested owner isolation, Simulation redaction, tamper controls and original-answer recovery. Hosted calls used the existing adapter on synthetic inputs only. No credential inspection or rotation. Prior dependency blockers remain. No fresh vulnerability audit or deployment clearance.
+
+## Stage 4.5
+
+Score restoration is limited to validated Studio answers. The security boundary remains server-side. Control-only text is unscored, mixed text is filtered before inference and the original is stored separately. Simulation feedback remains restricted until completion. No credential inspection or rotation, no dependency changes or fresh advisory audit. Existing ChromaDB and orjson advisories still block deployment. Use loopback only.

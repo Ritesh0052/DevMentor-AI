@@ -349,3 +349,7 @@ Stage 4.3.1 final 325 backend passed at 91%, frontend 16 and production build pa
 ## Stage 4.3.3
 
 372 backend tests at 91%, 21 frontend tests and five automated Edge workflows passed. [Revised gate evidence](STAGE_4_3_3_VERIFICATION.md).
+
+## Stage 4.5
+
+373 backend tests at 91% coverage, 21 frontend tests, two automated Edge smoke checks and six bounded synthetic submissions. [Results and practice limitations](STAGE_4_5_VERIFICATION.md).

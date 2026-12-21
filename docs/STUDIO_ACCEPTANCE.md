@@ -1,5 +1,11 @@
 # Interview Studio acceptance
 
+## Stage 4.5
+
+Use [the five-minute smoke checklist](STAGE_4_5_VERIFICATION.md#five-minute-owner-check). This replaces the earlier formative-only checklist for new Studio sessions. Both modes offer AI-estimated practice scores, five criterion ratings, answer feedback, references where available and session recommendations. Missing assessments remain unscored. Historical scores keep their original provenance. No expert certification or hiring prediction is implied.
+
+---
+
 ## Current scope · Stage 4.3.3
 
 Use [the formative checklist](STAGE_4_4_ACCEPTANCE.md). Structured Practice uses 50 curated technical questions. AI Exploratory Practice supports dynamic technical, resume, JD, mixed and behavioral sessions. Choose immediate Practice feedback or private Simulation until completion. Compare quoted excerpts to the explanation and try the suggested activity. Potential misconceptions need independent review. Reference-only guidance means the candidate answer was not confidently assessed. No new grades or mastery metrics. Historical AI estimates are preserved in their original reports.

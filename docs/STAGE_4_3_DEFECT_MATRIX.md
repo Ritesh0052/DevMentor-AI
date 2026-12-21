@@ -83,3 +83,7 @@ IDs | Formative disposition | Limit
 026, 027 | Recovery and historical isolation regressions passed | No user data migration
 
 [Revised gates](STAGE_4_3_3_VERIFICATION.md). Earlier reliability defects are contained for formative use, with no claim that scoring accuracy was fixed.
+
+## Stage 4.5
+
+Freeze disposition for 002, 009, 011, 012, 014, 020, 025–030, 032 and 033. Prior grading and calibration failures remain evidence of model limitations. The owner authorized AI estimates for practice. Current smoke coverage and the noncritical backlog are in [Stage 4.5 verification](STAGE_4_5_VERIFICATION.md). No historical pass reclassification.

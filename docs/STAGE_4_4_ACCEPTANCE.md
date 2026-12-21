@@ -1,5 +1,11 @@
 # Stage 4.4 local acceptance · Formative practice
 
+## Stage 4.5
+
+This formative-only checklist is historical. Use [the Stage 4.5 check](STAGE_4_5_VERIFICATION.md#five-minute-owner-check) for the restored scoring experience.
+
+---
+
 Ready for reduced-scope owner review after Stage 4.3.3. Use synthetic inputs. Confirm consent before any hosted practice. The verification budget is closed. No more automated live cases are scheduled.
 
 1. Select Structured Practice and verify eligible counts. Compare one faulty algorithm and one correct alternative with the bank explanation. Expect cautious comparisons, no numerical grade and no invented claims.

@@ -1,5 +1,13 @@
 # Evidence and scoring v1
 
+## Stage 4.5
+
+Both Studio modes may return an AI-estimated practice score. Technical weights remain 40/20/20/10/10 for correctness, completeness, reasoning, communication and depth. Behavioral weights are 25/25/20/15/15 for relevance, specificity, structure, communication and reflection. Divide the weighted sum by 100 and round to two decimals. Overall, criterion and topic means use eligible answers with equal weight and round to one decimal. A valid zero can count. A skip, command, nonresponse, reference-only result or failed evaluation cannot. Do not compare these estimates with hiring thresholds or treat them as verified mastery.
+
+Adaptive difficulty targets one level higher at 80 or more and one lower below 50, subject to available inventory. Intermediate estimates can prompt a clarification when the planned topic permits. No score means no score-driven change. Prior suppression policy below is historical.
+
+---
+
 ## Stage 4.3.3 release policy
 
 All 50 questions are formative. No question group supports authoritative or provisional numerical grades. Rubric mathematics below is retained for controlled development checks and historical interpretation. Internal ratings never justify a grade in new Studio output. The server saves only selected answer excerpts, neutral review prompts, checked potential misconceptions, uncertainty and reference guidance. A reference alone is not an individual assessment. [Verification](STAGE_4_3_3_VERIFICATION.md).

@@ -1,5 +1,11 @@
 # Structured pilot content
 
+## Stage 4.5
+
+The same 50 AI-reviewed questions are available for Structured Practice. Stage 4.5 permits educational AI estimates on successful evaluation. This changes the release policy only. The content and prior verification limitations are unchanged.
+
+---
+
 ## Stage 4.3.3 activation
 
 50 questions available for Structured Practice, zero enabled for numerical grading. Pilot eligibility below records Stage 4.3.2 content review. AI-assisted author review does not constitute independent certification. See [release restrictions](ASSESSMENT_RUBRICS.md).

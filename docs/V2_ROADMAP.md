@@ -43,3 +43,7 @@ The bounded hybrid pilot stopped with grounding and grading reliability failures
 ## Stage 4.3.3
 
 Next step is [manual formative acceptance](STAGE_4_4_ACCEPTANCE.md). Earlier score targets remain unmet. No more evaluator redesign planned. Later stages require separate authorization.
+
+## Stage 4.5
+
+Interview Studio frozen for local practice. No further evaluator stages scheduled. Stage 5 has not started and requires owner acceptance and separate authorization.
