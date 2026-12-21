@@ -4,11 +4,22 @@ from collections import OrderedDict
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from . import bridge, llm, store
+from . import bridge, llm, projects, store
 from .api import Owner
 from .github import repo_name
 
 router = APIRouter(prefix="/api")
+
+
+class ProjectURL(BaseModel):
+    url: str = Field(max_length=200)
+
+
+@router.post("/repository/import")
+async def import_project(owner: Owner, data: ProjectURL):
+    return await projects.analyze(
+        owner, store.prefs(owner), data.url.strip(), read_repo
+    )
 
 
 class Repo(BaseModel):

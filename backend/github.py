@@ -11,7 +11,8 @@ import httpx
 
 def repo_name(url):
     m = re.fullmatch(
-        r"https://github\.com/([A-Za-z0-9_-]{1,39}/[a-zA-Z0-9_-][\w.-]{0,99})/?", url
+        r"https://github\.com/([A-Za-z0-9][A-Za-z0-9-]{0,38}/[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,99})/?",
+        url,
     )
     if not m:
         raise ValueError("Use https://github.com/owner/repository")
@@ -47,12 +48,14 @@ async def inspect_repo(url: str, path: str = "", commit: str = ""):
                 "license",
                 "dockerfile",
                 "makefile",
+                "gemfile",
             } and PurePosixPath(path).suffix.lower() not in [
                 ".md",
                 ".rst",
                 ".txt",
                 ".json",
                 ".toml",
+                ".mod",
                 ".js",
                 ".ts",
                 ".tsx",
@@ -88,11 +91,15 @@ async def inspect_repo(url: str, path: str = "", commit: str = ""):
                 raise ValueError("Binary file.")
             return {"path": path, "commit": commit, "text": text}
         info = await fetch(api, root)
+        if info.get("private"):
+            raise ValueError("Public repositories only.")
         sha = (
             await fetch(
                 api, root + "/commits/" + quote(info["default_branch"], safe="")
             )
         )["sha"]
+        if not re.fullmatch("[a-f0-9]{40}", sha):
+            raise ValueError("Invalid revision.")
         tree = await fetch(api, root + "/git/trees/" + sha, {"recursive": "1"})
         files = [
             f["path"]

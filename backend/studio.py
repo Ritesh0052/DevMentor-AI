@@ -10,7 +10,18 @@ from uuid import uuid4
 from fastapi import APIRouter, UploadFile
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import assessment, bank, checks, evaluation, groq, profiles, rag, store, topics
+from . import (
+    assessment,
+    bank,
+    checks,
+    evaluation,
+    groq,
+    profiles,
+    projects,
+    rag,
+    store,
+    topics,
+)
 from .api import Owner
 from .config import Problem, settings
 from .reports import estimated_report
@@ -95,6 +106,7 @@ def public(item):
             "error",
             "failure",
             "comparison",
+            "repository",
             "early",
         )
         if k in b
@@ -320,6 +332,10 @@ async def generate(owner, b, uid):
         bank.select(b)
         return
     data = context(owner, s)
+    if "repository" in b:
+        data["repository"] = {
+            k: b["repository"][k] for k in ("repo", "description", "files")
+        }
     data["avoid"] = [profiles.clean(r["question"])[:160] for r in rounds]
     metric = b["metrics"][-1]
     if q:
@@ -432,6 +448,8 @@ def finish(b):
         current=None,
         completed_at=time.time(),
     )
+    if "repository" in b:
+        b["report"]["repository"] = {k: b["repository"][k] for k in ("repo", "commit")}
 
 
 async def advance(owner, item):
@@ -463,7 +481,7 @@ async def advance(owner, item):
 @router.post("")
 async def start(owner: Owner, s: Setup):
     setup = s.model_dump()
-    provider(owner, setup)
+    prefs = provider(owner, setup)
     slots = plan(s)
     b = dict(
         version=2,
@@ -476,6 +494,10 @@ async def start(owner: Owner, s: Setup):
         rounds=[],
         metrics=[],
     )
+    if s.repository:
+        sample = projects.snapshot(owner, s.repository, prefs)
+        b["repository"] = sample
+        projects.prepare(slots, sample)
     if s.assessment == "structured":
         b["bank"] = bank.snapshot(s)
     if s.resume:
@@ -485,7 +507,11 @@ async def start(owner: Owner, s: Setup):
         if s.job:
             b["comparison"] = profiles.matches(profile["body"], setup["job"])
     item = store.create(
-        owner, "interview", s.role + " · " + s.kind, b, digest=s.request
+        owner,
+        "interview",
+        b["repository"]["repo"] if s.repository else s.role + " · " + s.kind,
+        b,
+        digest=s.request,
     )
     return await advance(owner, item)
 

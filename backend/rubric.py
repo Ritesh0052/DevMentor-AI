@@ -80,6 +80,7 @@ class Setup(BaseModel):
     assessment: Literal["exploratory", "structured"] = "exploratory"
     count: Literal[1, 3, 5, 10, 15, 20]
     topics: list[str] = Field(default_factory=list, max_length=15)
+    repository: str = Field("", pattern="^(?:[0-9a-f]{32})?$")
     resume: str = Field("", max_length=64)
     profile_revision: float | None = None
     job: Job | None = None
@@ -90,7 +91,15 @@ class Setup(BaseModel):
 
     @model_validator(mode="after")
     def review(self):
-        if self.assessment == "structured":
+        if self.repository:
+            if (
+                self.assessment != "exploratory"
+                or self.kind != "Technical"
+                or self.job
+                or self.resume
+            ):
+                raise ValueError("Use technical Exploratory Practice for projects")
+        elif self.assessment == "structured":
             if self.kind != "Technical" or self.resume or self.job:
                 raise ValueError(
                     "Structured assessment uses curated technical subjects only"
