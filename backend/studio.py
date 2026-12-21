@@ -341,7 +341,7 @@ async def generate(owner, b, uid):
     if q:
         redacted = profiles.CONTACT.sub("[removed]", q["answer"])
         answer = checks.isolate(redacted)
-        project = (
+        project = "repository" not in b and (
             s["kind"] == "Resume"
             or bool(s["resume"])
             or bool(
@@ -424,9 +424,13 @@ async def generate(owner, b, uid):
     else:
         data["slot"] = safe_slot(slot)
         prompt = await evaluation.request(p, data, metric, uid)
+    if "repository" in b:
+        prompt = projects.ground(prompt, slot, b["repository"])
     check_question(prompt, rounds, slot)
     label = (
-        topics.classify(prompt.question, slot["topic"])
+        slot["topic"]
+        if "repository" in b
+        else topics.classify(prompt.question, slot["topic"])
         if slot["rubric"] == "Technical"
         else slot["topic"]
     )

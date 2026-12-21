@@ -87,7 +87,21 @@ def practice(topic, turns, gaps, improved):
     level = "Beginner" if score < 50 else "Intermediate"
     if score >= 80 and not issue:
         level = "Intermediate" if last["level"] == "Beginner" else "Advanced"
-    if last.get("rubric") == "HR":
+    if last.get("source") == "GitHub":
+        path = last["focus"]
+        weakness = issue["concept"] if issue else "Source interpretation"
+        action = (
+            f"Review {path} against the correction: {issue['detail']}"
+            if issue and issue["verdict"] in ("incorrect", "critical")
+            else f"Explain what the test in {path} verifies and where its coverage ends."
+            if topic.startswith("Test behavior")
+            else f"Trace one visible operation in {path} and explain its responsibility."
+            if not topic.startswith("Evidence limits")
+            else f"Explain what {path} establishes and what evidence is still needed."
+        )
+        exercise = "Compare the observed behavior with one hypothetical change."
+        target = "Support each claim with a visible line or label it as an inference."
+    elif last.get("rubric") == "HR":
         action = "Outline the situation, your decision, outcome and what you learned."
         exercise = "Rehearse a different incident and identify your own contribution."
         target = "Give two examples with concrete actions and outcomes in under two minutes each."

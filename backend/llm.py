@@ -214,6 +214,21 @@ async def generate[T: BaseModel](
     studio = info is not None and info.get("stage") in ("evaluate", "question")
     contract = schema.model_json_schema()
     if studio and "credit" in contract.get("properties", {}):
+        if info.get("repository_review"):
+            # Same fields and validation. Put evidence and corrections before ratings.
+            fields = contract["properties"]
+            contract["properties"] = {
+                k: fields[k]
+                for k in (
+                    "reference",
+                    "errors",
+                    "credit",
+                    "missing",
+                    "status",
+                    "ratings",
+                    *fields,
+                )
+            }
         # The wire requires explicit empty supplementary fields. On receipt
         # missing or malformed optional values cannot veto the assessment.
         contract["required"] = list(contract["properties"])

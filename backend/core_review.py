@@ -109,6 +109,8 @@ def source(value, spans):
 
 
 def supplement(raw, data, slot):
+    if data.get("repository") and len(raw.reference.split()) < 6:
+        return ""
     # A returned heading or formatting instruction is not a solution.
     if re.match(
         r"(?i)^(?:(?:short|brief|concise) )?(?:standalone |reference |sample )?(?:answer|solution) (?:to|for|on|about)\b",
@@ -185,6 +187,24 @@ def validate(raw, slot, data, spans):
         return None
 
     positives = list(dict.fromkeys(source(i, spans) for i in raw.credit))
+    if data.get("repository"):
+        # A direct conflict about a named reversed loop needs reassessment.
+        # Do not invent a correction or adjust a score locally.
+        evidence = "\n".join(
+            f["evidence"]
+            for f in data["repository"]["files"]
+            if f["path"] == slot.get("focus")
+        )
+        for sequence in re.findall(r"(?m)^\s*for \w+ in reversed\((\w+)\):", evidence):
+            for claim in positives:
+                if re.search(
+                    rf"(?i)\b{re.escape(sequence)}\s+in (?:forward|original|insertion)(?: insertion)? order\b",
+                    claim,
+                ) and not re.search(
+                    r"(?i)\b(?:not|never|if|would|instead|unlike|rather|without)\b",
+                    claim,
+                ):
+                    raise checks.Invalid("contradictory_claim")
     flags = {s: checks.risks(question, s) for s in spans.values()}
     anchors = assessment.terms(" ".join([question, *data.get("concepts", [])]))
     if (
@@ -245,6 +265,11 @@ def validate(raw, slot, data, spans):
     errors = [o["detail"] for o in observations]
     missing = checks.unique(raw.missing)
     for name in missing:
+        if data.get("repository") and re.search(
+            r"(?i)unavailable|not (?:shown|provided|visible)|omitted (?:code|source)|missing (?:context|source)",
+            name,
+        ):
+            raise checks.Invalid("optional_detail")
         if (
             slot.get("project")
             and checks.key(name) in {"unknowns", "unknown details", "unknown"}
@@ -292,6 +317,19 @@ def validate(raw, slot, data, spans):
         if missing
         else "See the credited evidence above."
     )
+    strengths = positives
+    if data.get("repository"):
+        strengths = [
+            s if len(s) <= 135 else s[:132].rsplit(" ", 1)[0] + "…"
+            for s in positives[:2]
+        ]
+        summary = (
+            "Trace the corrected operation against the inspected source."
+            if errors
+            else "Address the requested point using the visible source."
+            if missing
+            else "Keep observed behavior separate from assumptions about omitted code."
+        )
     if not reference and not slot.get("project"):
         summary += " Reference answer unavailable."
     return dict(
@@ -305,7 +343,7 @@ def validate(raw, slot, data, spans):
             for label, v in zip(weights, raw.ratings, strict=True)
         },
         observations=observations,
-        correct=positives,
+        correct=strengths,
         incorrect=checks.unique(errors),
         missing=missing,
         review=summary,

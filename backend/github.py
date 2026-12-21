@@ -101,13 +101,14 @@ async def inspect_repo(url: str, path: str = "", commit: str = ""):
         if not re.fullmatch("[a-f0-9]{40}", sha):
             raise ValueError("Invalid revision.")
         tree = await fetch(api, root + "/git/trees/" + sha, {"recursive": "1"})
-        files = [
-            f["path"]
+        sizes = {
+            f["path"]: f.get("size", 0)
             for f in tree["tree"]
             if f["type"] == "blob"
             and f["mode"] in ("100644", "100755")
             and f.get("size", 0) <= 64000
-        ]
+        }
+        files = list(sizes)
         return {
             "repo": name,
             "description": info["description"],
@@ -115,6 +116,7 @@ async def inspect_repo(url: str, path: str = "", commit: str = ""):
             "branch": info["default_branch"],
             "commit": sha,
             "files": files[:500],
+            "sizes": [sizes[path] for path in files[:500]],
             "truncated": tree["truncated"] or len(files) > 500,
         }
 
