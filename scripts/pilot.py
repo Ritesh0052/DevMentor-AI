@@ -116,7 +116,9 @@ def confirmation():
     return ids
 
 
-async def run(name, confirm=False, formative=False):
+async def run(name, confirm=False, formative=False, restore=False):
+    if restore and (name != "fast" or confirm or formative):
+        raise ValueError("Restoration smoke test uses Fast only")
     if formative and (name != "fast" or confirm):
         raise ValueError("Formative verification uses Fast only")
     if confirm and name != "fast":
@@ -128,6 +130,10 @@ async def run(name, confirm=False, formative=False):
         "stage432-confirm.jsonl" if confirm else f"stage432-{name}.jsonl"
     )
     budget = limits[name]
+    if restore:
+        path = Path(".local/stage45-fast.jsonl")
+        budget = 10
+        cases_to_run = ["B03", "B19", "B27", "SECURITY-01", "B10", "project"]
     if formative:
         path = Path(".local/stage433-fast.jsonl")
         budget = 10
@@ -149,7 +155,10 @@ async def run(name, confirm=False, formative=False):
             if used + 2 > budget:
                 print("Reserved ceiling reached", name, cid)
                 break
-            if cid == "aggregate-new":
+            if restore and cid == "SECURITY-01":
+                q = questions["fifo"]
+                c = legacy[cid]
+            elif cid == "aggregate-new":
                 q = questions["aggregate"]
                 c = {
                     "answer": "Remove rows with WHERE before grouping and use HAVING to reject whole groups. In a group of three rows with one missing price, COUNT(*) is three and COUNT(price) is two because it skips NULLs."
@@ -225,7 +234,7 @@ async def run(name, confirm=False, formative=False):
                 reference=t.get("reference"),
                 error=body.get("error"),
             )
-            if formative:
+            if formative or restore:
                 row.update(
                     uncertainty=t.get("uncertainty"),
                     review=t.get("review"),
@@ -247,9 +256,10 @@ if __name__ == "__main__":
     parser.add_argument("--live", choices=models)
     parser.add_argument("--confirm", action="store_true")
     parser.add_argument("--formative", action="store_true")
+    parser.add_argument("--restore", action="store_true")
     args = parser.parse_args()
     if args.live:
-        asyncio.run(run(args.live, args.confirm, args.formative))
+        asyncio.run(run(args.live, args.confirm, args.formative, args.restore))
     else:
         for prefix in ("B", "H"):
             passed = 0

@@ -308,12 +308,17 @@ def adapt(body, turn, grade):
     if index >= setup["count"]:
         return None
     slot = body["plan"][index]
+    score = turn.get("score")
+    if setup["level"] == "Adaptive" and score is not None:
+        change = int(score >= 80) - int(score < 50)
+        body["level"] = LEVELS[min(2, max(0, LEVELS.index(turn["level"]) + change))]
     slot["level"] = body["level"]
     # Never spend a first encounter with a new topic on a follow-up.
     visited = {r["topic"] for r in body["rounds"]}
     if (
         grade.probe
-        and turn.get("grading_status") == "feedback"
+        and score is not None
+        and 50 <= score < 80
         and all(r["question"] != grade.probe.question for r in body["rounds"])
         and grade.missing
         and not turn.get("followup")

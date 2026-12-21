@@ -150,8 +150,8 @@ def test_snapshot(client, monkeypatch):
     s = move(client, move(client, s, "pause"), "resume")
     s = move(client, s, "end")
     t = s["body"]["rounds"][0]
-    assert t["reference"] == first.reference and t["grading_status"] == "feedback"
-    assert s["body"]["report"]["overall"] is None and s["body"]["report"]["total"] == 3
+    assert t["reference"] == first.reference and t["grading_status"] == "estimated"
+    assert s["body"]["report"]["overall"] == 100 and s["body"]["report"]["total"] == 3
     assert client.get("/api/performance").json()["overall"] is None
 
 

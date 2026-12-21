@@ -183,7 +183,7 @@ def test_simulation(client):
     move(client, s, "hint", status=400)
     move(client, s, "answer", " ", 400)
     s = move(client, s, "answer", "lazy\n<script>alert(1)</script>")
-    assert s["body"]["level"] == "Intermediate"
+    assert s["body"]["level"] == "Advanced"
     s = move(client, s, "pause")
     move(client, s, "skip", status=400)
     store.init()
@@ -208,7 +208,7 @@ def test_simulation(client):
     s = move(client, s, "resume")
     s = move(client, s, "end")
     assert s["body"]["rounds"][0]["reference"]
-    assert client.get(path + "/report").json()["overall"] is None
+    assert client.get(path + "/report").json()["overall"] == 80
     move(client, s, "resume", status=409)
     with pytest.raises(Problem):
         store.get("another", "interview", s["id"])
@@ -231,7 +231,7 @@ def test_budget(client, monkeypatch):
     r = s["body"]["report"]
     assert (
         r["hints"] == 1
-        and r["overall"] is None
+        and r["overall"] == 80
         and r["skipped"] == 4
         and r["answered"] == 1
     )
@@ -259,7 +259,7 @@ def test_retry(client, monkeypatch):
     s = move(client, pending, "retry")
     assert s["body"]["current"]["followup"]
     s = move(client, s, "answer", "lazy")
-    assert s["body"]["level"] == "Intermediate"
+    assert s["body"]["level"] == "Beginner"
     s = move(client, s, "answer", "lazy")
     assert not s["body"]["current"] and len(s["body"]["rounds"]) == 3
     assert len(move(client, s, "retry")["body"]["rounds"]) == 3
@@ -359,7 +359,7 @@ def test_restart_and_unscored(client, monkeypatch):
         assert restarted.get("/api/performance").json()["trend"] == []
 
 
-def test_full_formative(client, monkeypatch):
+def test_full_estimated(client, monkeypatch):
     s = client.post("/api/studio", json=BASE).json()
     responses = iter(
         [grade(90, 1), grade(10, 2), grade(80, 3), grade(40, 4), grade(100)]
@@ -371,9 +371,7 @@ def test_full_formative(client, monkeypatch):
     monkeypatch.setattr(llm, "generate", evaluate_once)
     for _ in range(5):
         s = move(client, s, "answer", "lazy")
-    assert (
-        s["body"]["report"]["overall"] is None and s["body"]["report"]["answered"] == 5
-    )
+    assert s["body"]["report"]["overall"] == 64 and s["body"]["report"]["answered"] == 5
     assert s["body"]["status"] == "complete" and not s["body"]["current"]
     assert len(s["body"]["metrics"]) == 6
 

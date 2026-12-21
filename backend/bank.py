@@ -125,22 +125,14 @@ def select(body):
     if body["setup"]["level"] == "Adaptive" and rounds:
         last = rounds[-1]
         desired = last["level"]
+        if last.get("grading_status") == "estimated":
+            score = last["score"]
+            shift = int(score >= 80) - int(score < 50)
+            desired = LEVELS[min(2, max(0, LEVELS.index(desired) + shift))]
 
     def priority(q):
         distance = abs(LEVELS.index(q["level"]) - LEVELS.index(desired))
-        # Reinforce a locally flagged issue without inferring skill or lowering difficulty.
-        reinforce = bool(
-            rounds
-            and any(
-                o.get("verdict") == "potential"
-                for o in rounds[-1].get("observations", [])
-            )
-        )
-        return (
-            distance,
-            counts[q["subject"]],
-            int(reinforce and q["subject"] != rounds[-1]["subject"]),
-        )
+        return distance, counts[q["subject"]]
 
     q = Question.model_validate(
         min((q for q in pool if q["id"] not in seen), key=priority)

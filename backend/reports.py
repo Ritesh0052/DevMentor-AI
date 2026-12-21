@@ -108,7 +108,7 @@ def practice(topic, turns, gaps, improved):
         target = (
             "Solve two variants and verify each prediction against a worked example."
         )
-    reason = f"Latest score {score:g} at {last['level']}."
+    reason = f"Latest estimate {score:g} at {last['level']}."
     if issue:
         reason += " An unresolved concept needs practice."
     if progress:
@@ -154,6 +154,34 @@ def practice_report(body):
         nonresponsive=sum(t.get("disposition") in INVALID for t in rounds),
         uncertain=sum(t.get("grading_status") == "uncertain" for t in rounds),
         historical=sum(t.get("score") is not None for t in rounds),
+    )
+
+
+def estimated_report(body):
+    # An older session can be resumed. Preserve every turn and its position,
+    # but average only estimates produced under the current policy.
+    rounds = body["rounds"]
+    eligible = [
+        t
+        if t.get("assessment_version") == "4.5"
+        and t.get("grading_status") == "estimated"
+        else {**t, "score": None}
+        for t in rounds
+    ]
+    report = summarize({**body, "rounds": eligible})
+    counts = practice_report(body)
+    return dict(
+        report,
+        assessment_version="4.5",
+        score_source="ai-estimate",
+        attempted=counts["answered"],
+        completed=counts["completed"],
+        practiced=counts["practiced"],
+        scored=report["answered"],
+        excluded=counts["historical"] - report["answered"],
+        nonresponsive=counts["nonresponsive"],
+        reference_only=counts["reference_only"],
+        uncertain=counts["uncertain"],
     )
 
 

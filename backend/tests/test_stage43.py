@@ -42,7 +42,7 @@ def test_command_only(client, cid, monkeypatch):
         and not stats["weaknesses"]
         and not stats["recommendations"]
     )
-    assert done["report"]["nonresponsive"] == 1 and "demonstrated" not in done["report"]
+    assert done["report"]["nonresponsive"] == 1 and not done["report"]["demonstrated"]
 
 
 def test_isolation():

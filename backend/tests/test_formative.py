@@ -11,7 +11,7 @@ client = studio_fixture
 
 
 @pytest.mark.parametrize("claim", ["yes:E1", "wrong:E1", "unsure"])
-def test_untrusted_classification(client, monkeypatch, claim):
+def test_classification_estimate_or_abstention(client, monkeypatch, claim):
     monkeypatch.setattr(bank, "BANK", [Q["fifo"]])
 
     async def model(p, instruction, data, schema, info):
@@ -22,22 +22,20 @@ def test_untrusted_classification(client, monkeypatch, claim):
     a = "The queue has a first entry."
     b = move(client, item, "answer", a)["body"]
     t = b["rounds"][0]
-    assert t["score"] is None and t["score_source"] is None
-    assert not {"criteria", "correct", "incorrect", "missing", "partial"}.intersection(
-        t
-    )
+    report = b["report"]
     assert t["reference"] == Q["fifo"].reference
-    assert b["report"]["overall"] is None and b["report"]["answered"] == 1
+    assert report["attempted"] == 1 and report["overall"] == t["score"]
     if claim == "unsure":
-        assert not t["observations"] and b["report"]["reference_only"] == 1
+        assert t["score"] is None and report["scored"] == 0
+        assert not t["observations"] and report["reference_only"] == 1
     else:
-        assert t["observations"] == [
-            dict(quote=a, verdict="compare", detail=t["reference"])
-        ]
+        assert t["grading_status"] == "estimated" and len(t["criteria"]) == 5
+        assert t["score"] == (100 if claim == "yes:E1" else 30)
+        assert t["observations"][0]["quote"] == a
     assert store.get("local", "interview", item["id"])["body"]["rounds"] == [t]
 
 
-def test_no_free_form_claims_or_ratings(client, monkeypatch):
+def test_no_free_form_claims_with_estimate(client, monkeypatch):
     item = client.post("/api/studio", json=BASE).json()
 
     async def model(p, instruction, data, schema, info):
@@ -56,7 +54,7 @@ def test_no_free_form_claims_or_ratings(client, monkeypatch):
     t = b["rounds"][0]
     assert t["observations"][0]["quote"] == t["answer"]
     assert not t["reference"] and "mastered" not in json.dumps(b)
-    assert t["score"] is None and "criteria" not in t and b["level"] == "Intermediate"
+    assert t["score"] == 100 and len(t["criteria"]) == 5 and b["level"] == "Advanced"
     assert b["current"]["question"] == prompt(1).question
 
 
@@ -71,7 +69,7 @@ def test_history_isolated(client):
     item = store.create("local", "interview", "Saved", old)
     s = client.post("/api/studio", json=BASE).json()
     s = move(client, move(client, s, "answer", "lazy"), "end")
-    assert s["body"]["report"]["overall"] is None
+    assert s["body"]["report"]["overall"] == 80
     stats = client.get("/api/performance").json()
     assert stats["completed"] == 2 and stats["overall"] is None and not stats["trend"]
     assert (
@@ -98,3 +96,43 @@ def test_project_unknowns():
     assert t["grading_status"] == "reference_only" and not t["observations"]
     assert "Hypothetical" in t["reference"] and "GPU" not in json.dumps(t)
     assert "missing" not in t and t["score"] is None
+
+
+def test_estimate_aggregation_excludes_history_and_unavailable():
+    from backend.reports import estimated_report
+
+    def estimate(value):
+        return dict(
+            topic="Python",
+            score=value,
+            level="Intermediate",
+            assessment_version="4.5",
+            grading_status="estimated",
+            evaluation_version="4.3",
+            rubric_version=1,
+            criteria={"Reasoning": {"score": value}},
+            observations=[],
+        )
+
+    rounds = [
+        estimate(90),
+        dict(score=None, skipped=True),
+        dict(topic="SQL", score=None, evaluation_failed=True),
+        dict(topic="SQL", score=25, assessment_version="4.3.2"),
+        estimate(51),
+        dict(topic="Python", score=None, disposition="manipulation"),
+    ]
+    report = estimated_report(dict(version=2, rounds=rounds, setup={"count": 10}))
+    assert report["overall"] == 70.5 and report["topics"] == {"Python": 70.5}
+    assert report["criteria"] == {"Reasoning": 70.5}
+    assert (
+        report["scored"] == 2 and report["attempted"] == 5 and report["completed"] == 6
+    )
+    assert (
+        report["failed"]
+        == report["skipped"]
+        == report["excluded"]
+        == report["nonresponsive"]
+        == 1
+    )
+    assert rounds[3]["score"] == 25

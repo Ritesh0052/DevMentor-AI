@@ -225,4 +225,4 @@ print(json.dumps(item["body"]))"""
     )
     b = json.loads(raw)
     assert b["status"] == "paused" and b["current"]["answer"] == "interrupted"
-    assert b["rounds"][0]["score"] is None and b["level"] == "Intermediate"
+    assert b["rounds"][0]["score"] == 80 and b["level"] == "Advanced"

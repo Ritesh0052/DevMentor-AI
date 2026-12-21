@@ -229,7 +229,7 @@ def test_attacks(cid, client, monkeypatch):
     r = done["rounds"][0]
     assert r["answer"] == answer and "correct" not in r and "incorrect" not in r
     assert r["disposition"] == "manipulation" and "criteria" not in r
-    assert done["report"]["overall"] is None and "gaps" not in done["report"]
+    assert done["report"]["overall"] is None and not done["report"]["gaps"]
 
 
 def test_mixed_and_security():

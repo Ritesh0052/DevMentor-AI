@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from . import assessment, bank, checks, evaluation, groq, profiles, rag, store, topics
 from .api import Owner
 from .config import Problem, settings
-from .reports import practice_report
+from .reports import estimated_report
 from .rubric import (
     SUBJECTS,
     Assessment,
@@ -206,12 +206,9 @@ def reconcile_local(grade: Assessment) -> Assessment:
 
 
 def practice_feedback(q, answer, result, question=None, project=False):
-    """Persist only candidate excerpts and bounded practice prompts, never grades."""
+    """Release validated estimates or keep the unscored practice path."""
     status = result.get("disposition")
     control = status in ("manipulation", "nonresponsive")
-    uncertain = (
-        status == "qualitative" or result.get("disputed") or result.get("uncertainty")
-    )
     reference = question.reference if question else result.get("reference", "")
     if project and not control:
         reference = checks.project_reference(
@@ -228,53 +225,56 @@ def practice_feedback(q, answer, result, question=None, project=False):
             reference,
         ):
             reference = ""
-    prompts = []
-    if not control and not uncertain:
-        for row in result.get("observations", []):
-            quote = row.get("quote", "")
-            if not quote or quote not in answer:
-                continue
-            if question:
-                req = next(
-                    (r for r in question.requirements if r.id == row["concept"]), None
-                )
-                if not req:
-                    continue
-                checked = (
-                    row.get("misconception") == req.id and row["verdict"] == "critical"
-                )
-                prompt = dict(
-                    quote=quote,
-                    detail=req.expected,
-                    verdict="potential" if checked else "compare",
-                )
-            else:
-                prompt = dict(
-                    quote=quote,
-                    detail="What example or evidence would support this statement?",
-                    verdict="compare",
-                )
-            if prompt not in prompts:
-                prompts.append(prompt)
-        if not question and not prompts:
-            for quote in result.get("correct", []):
-                if quote and quote in answer:
-                    prompts.append(
-                        dict(
-                            quote=quote,
-                            detail="How would you illustrate this with a concrete example?",
-                            verdict="compare",
-                        )
+    if (
+        not control
+        and status != "qualitative"
+        and not result.get("disputed")
+        and result.get("score") is not None
+        and result.get("criteria")
+    ):
+        # The grader already validated the five dimensions and computed the total.
+        feedback = dict(result)
+        if project:
+            # Ratings describe the explanation. Never publish generated personal
+            # details, memories, or missing profile attributes as candidate facts.
+            excerpts = [
+                o["quote"]
+                for o in result.get("observations", [])
+                if o["verdict"] == "demonstrated"
+                and o.get("quote")
+                and o["quote"] in answer
+            ]
+            feedback.update(
+                correct=excerpts,
+                observations=[],
+                incorrect=[],
+                partial=[],
+                missing=[],
+                criteria={
+                    k: dict(
+                        score=v["score"],
+                        quote=v["quote"],
+                        reason="Estimate for the submitted explanation only.",
                     )
-    kind = (
-        status
-        if control
-        else "feedback"
-        if prompts
-        else "reference_only"
-        if reference
-        else "uncertain"
-    )
+                    for k, v in result["criteria"].items()
+                },
+                review="Separate your contribution from proposed work. Give one documented outcome or explain how you would test it.",
+                uncertainty="Experience and results are self-reported.",
+                disposition="self_reported",
+            )
+        return dict(
+            feedback,
+            grading_status="estimated",
+            score_source="bank-v1" if question else "exploratory",
+            reference=reference,
+            reference_source="bank"
+            if question
+            else "hypothetical"
+            if project
+            else "generated",
+            supplement_available=bool(reference),
+        )
+    kind = status if control else "reference_only" if reference else "uncertain"
     review = (
         "Try answering in your own words with one concrete example."
         if control
@@ -290,7 +290,7 @@ def practice_feedback(q, answer, result, question=None, project=False):
         assessment_version="4.3.3",
         grading_status=kind,
         disposition=kind,
-        observations=prompts,
+        observations=[],
         reference=reference,
         reference_source="bank"
         if question
@@ -301,9 +301,7 @@ def practice_feedback(q, answer, result, question=None, project=False):
         review=review,
         profile_evidence=result.get("profile_evidence", []),
         control_filtered=bool(result.get("control_filtered")),
-        uncertainty="Review these excerpts independently. Their correctness has not been established."
-        if prompts
-        else "No assessable response."
+        uncertainty="No assessable response."
         if control
         else "This answer could not be assessed confidently.",
     )
@@ -387,6 +385,7 @@ async def generate(owner, b, uid):
             "assessment": s.get("assessment", "exploratory"),
             **q,
             **result,
+            "assessment_version": "4.5",
             "evaluation_version": assessment.VERSION,
             "rubric_version": 1,
             "graded_at": time.time(),
@@ -401,7 +400,7 @@ async def generate(owner, b, uid):
             bank.select(b)
             return
         slot = b["plan"][index]
-        if grade is None or result["disposition"] == "manipulation":
+        if grade is None or result.get("disposition") == "manipulation":
             return await generate(owner, b, uid)
         prompt = adapt(b, turn, grade)
         if not prompt:
@@ -429,7 +428,7 @@ def finish(b):
     b.update(
         status="complete",
         early=len(b["rounds"]) < b["setup"]["count"],
-        report=practice_report(b),
+        report=estimated_report(b),
         current=None,
         completed_at=time.time(),
     )
