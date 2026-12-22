@@ -7,6 +7,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -26,5 +28,12 @@ jobs:
           npm run lint
           npm test
           npm run build
+          npm run typecheck:browser
           npx playwright install --with-deps chromium
           npm run e2e
+      - name: Audit npm lockfile
+        working-directory: frontend
+        run: npm audit
+      - name: Audit Python environment (known findings block release)
+        if: success() || failure()
+        run: .venv/bin/python -m pip_audit --local

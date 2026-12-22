@@ -2,11 +2,14 @@
 !backend/
 backend/**
 !backend/*.py
+!backend/questions.json
 !backend/requirements.txt
 !frontend/
 frontend/**
 !frontend/src/
 !frontend/src/**
+!frontend/public/
+!frontend/public/**
 !frontend/index.html
 !frontend/package*.json
 !frontend/tsconfig.json

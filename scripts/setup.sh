@@ -6,4 +6,4 @@ cd "$(dirname "$0")/.."
 .venv/bin/python -m pip install --dry-run -r backend/requirements.txt
 .venv/bin/python -m pip install -r backend/requirements.txt
 .venv/bin/python -m pip check
-npm --prefix frontend install
+npm --prefix frontend ci
