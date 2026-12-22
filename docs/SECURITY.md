@@ -130,3 +130,7 @@ GET /api/analytics uses the same Owner dependency and an owner-restricted SQLite
 ## Stage 7 review
 
 The owner confirmed revocation and replacement of the previously exposed key. No key inspection or independent provider verification was performed. See [current dependency ranges and publication holds](STAGE_7_RELEASE_READINESS.md) and [private reporting](../SECURITY.md). Historical status entries above describe earlier checkpoints.
+
+## Stage 7.1
+
+See [sanitized candidate status](STAGE_7_1_RELEASE_CLEARANCE.md). Application behavior is unchanged. Distribution and deployment remain blocked.

@@ -77,3 +77,7 @@ Performance Analytics includes current answer-weighted estimates, dated session 
 ## Stage 7
 
 Stage 6.5 accepted by the owner. The five workspaces and UI are frozen. See [candidate verification and publication restrictions](STAGE_7_RELEASE_READINESS.md).
+
+## Stage 7.1
+
+See [sanitized candidate status](STAGE_7_1_RELEASE_CLEARANCE.md). Application behavior is unchanged. Distribution and deployment remain blocked.
