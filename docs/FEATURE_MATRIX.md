@@ -81,3 +81,7 @@ Stage 6.5 accepted by the owner. The five workspaces and UI are frozen. See [can
 ## Stage 7.1
 
 See [sanitized candidate status](STAGE_7_1_RELEASE_CLEARANCE.md). Application behavior is unchanged. Distribution and deployment remain blocked.
+
+## Stage 7.3
+
+Only source publication is under consideration. The owner approved an additional AGPL-3.0-only grant for authorized work. Runtime, dependencies and the five workspaces are unchanged. Publication approval is pending. See [current release decision](STAGE_7_3_PUBLIC_SOURCE_READINESS.md).

@@ -369,3 +369,7 @@ See [Stage 5 verification](STAGE_5_VERIFICATION.md) for deterministic project co
 ## Stage 7
 
 Stage 6.5 accepted by the owner. The five workspaces and UI are frozen. See [candidate verification and publication restrictions](STAGE_7_RELEASE_READINESS.md).
+
+## Stage 7.3
+
+Documentation and license checks only. Stage 7.1 recorded 390 backend and 24 frontend passes. Those results are historical. The Python audit remains unresolved. See [current release decision](STAGE_7_3_PUBLIC_SOURCE_READINESS.md).

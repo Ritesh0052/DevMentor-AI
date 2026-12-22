@@ -2,7 +2,7 @@
 
 A local AI learning and interview practice application for students and developers. Work through a technical question, check an explanation against your notes, then turn earlier practice into a study plan.
 
-**V2 release candidate under review.** Run on a trusted computer over loopback. Public distribution and shared hosting remain on hold. See [release readiness](docs/STAGE_7_1_RELEASE_CLEARANCE.md) and [security](SECURITY.md).
+**Experimental software for trusted local use.** ChromaDB 1.5.9 and orjson 3.13.0 have [eight unresolved advisories](docs/KNOWN_DEPENDENCY_ADVISORIES.md). Read [security guidance](SECURITY.md) before installing. Bind to `127.0.0.1`, keep embedded Chroma local and open only trusted files. Authentication defaults to off. Other local processes may access plaintext records. Shared hosting, public deployment and binary or container distribution are unsupported.
 
 ![Technical Mentor welcome screen with chat history, quick actions and model controls](docs/assets/chat.png)
 
@@ -126,7 +126,7 @@ npm.cmd --prefix frontend audit
 .\.venv\Scripts\python.exe -m pip_audit --local
 ```
 
-The Python audit currently reports unresolved findings. See [release notes and verification](docs/STAGE_7_1_RELEASE_CLEARANCE.md) before distribution.
+The Python audit has unresolved findings. Review the [source-only exception and release decision](docs/STAGE_7_3_PUBLIC_SOURCE_READINESS.md). Audit failures remain visible.
 
 ## Privacy and limitations
 
@@ -134,4 +134,8 @@ Cloud inference can transmit questions, history, code, document excerpts, review
 
 Models can be wrong and retrieval can miss evidence. Scores are practice estimates. They cannot establish mastery or hiring readiness. Evaluation may be unavailable. Repository analysis covers at most five sampled files. Local performance varies with hardware. Cloud usage limits apply. Public deployment has no approval.
 
-Read [troubleshooting](docs/TROUBLESHOOTING.md), [contribution guidelines](CONTRIBUTING.md) and [security and privacy](docs/SECURITY.md). See the [MIT attribution](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md). PDF licensing and unresolved dependency advisories block distribution.
+Read [troubleshooting](docs/TROUBLESHOOTING.md), [contribution guidelines](CONTRIBUTING.md) and [security and privacy](docs/SECURITY.md).
+
+## License
+
+Copyright (c) 2026 Ritesh Verma. Owner-controlled material is available under [AGPL-3.0-only](LICENSE). See [licensing and historical MIT rights](docs/LICENSING.md) and [third-party notices](THIRD_PARTY_NOTICES.md). Local use describes support and does not restrict license rights.

@@ -134,3 +134,7 @@ The owner confirmed revocation and replacement of the previously exposed key. No
 ## Stage 7.1
 
 See [sanitized candidate status](STAGE_7_1_RELEASE_CLEARANCE.md). Application behavior is unchanged. Distribution and deployment remain blocked.
+
+## Stage 7.3
+
+Host checks and checks on supplied Origin headers reduce browser exposure. Requests without Origin can pass. With authentication disabled, callers share the local identity. SQLite ownership cannot isolate these callers or prevent filesystem tampering. Keep plaintext storage private, review provider consent and treat GitHub, tool and provider content as untrusted. Never expose Chroma or forward the API. See [all eight unresolved advisories](KNOWN_DEPENDENCY_ADVISORIES.md) and [private reporting](../SECURITY.md). See [current release decision](STAGE_7_3_PUBLIC_SOURCE_READINESS.md).
