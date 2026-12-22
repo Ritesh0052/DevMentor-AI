@@ -1,6 +1,6 @@
 # Third-party notices for the source candidate
 
-The [MIT text](LICENSE) identifies the approved attribution for the project's own work. Upstream components retain their licenses. This source archive includes the two fonts below. Python wheels, npm dependencies, models and compiled application assets are installed or generated separately. The candidate is on hold pending review of the PDF stack and other release findings.
+Copyright (c) 2026 Ritesh Verma. See the [AGPL-3.0-only grant and preserved MIT rights](docs/LICENSING.md). Third-party code and assets retain their own terms. The repository includes the two fonts below. It does not include Python wheels, npm packages, compiled application bundles or model weights.
 
 ## Included files
 
@@ -17,6 +17,6 @@ This is a review of the [Python requirements](backend/requirements.txt) and [npm
 
 - FastAPI, Pydantic, pydantic-settings, python-docx, MCP, argon2-cffi, jsonschema, pytest, pytest-cov, Ruff and pip report MIT terms. Uvicorn, HTTPX and lxml report BSD-3-Clause. OpenAI, ChromaDB, python-multipart and pip-audit report Apache-2.0. NumPy includes BSD, 0BSD, MIT, Zlib and CC0 components. orjson declares MPL-2.0 AND (Apache-2.0 OR MIT).
 - The React packages, React Router, React Markdown, Recharts, Tailwind, rehype-highlight and remark-gfm report MIT. highlight.js uses BSD-3-Clause. lucide-react carries ISC attribution to Lucide Icons and Contributors. Retain the full upstream notices when distributing these assets. npm transitive entries also include MPL, Apache, BSD, BlueOak and CC0 terms.
-- **PDF distribution hold.** PyMuPDF 2.2 provides the extraction implementation. Its installed metadata and [upstream terms](https://pymupdf.readthedocs.io/en/latest/about.html) describe AGPL or commercial licensing. The installed 2.2 pymupdf4llm and pymupdf_layout packages describe themselves as empty compatibility packages. Removing their requirement lines would leave the underlying implementation in place. No commercial license was acquired. Do not represent the combined application as cleared for MIT-only distribution.
+- PyMuPDF 2.2 and its MuPDF engine offer AGPL or commercial terms. The application follows the AGPL route. The two 2.2 compatibility packages are empty. Integrated layout models and native artifacts are distributed separately by upstream. See the [PDF scope and evidence](docs/LICENSING.md#pdf-scope).
 
-The owner must resolve the PDF distribution terms before publication. No licensing conclusion follows solely from this inventory. See [Stage 7.1](docs/STAGE_7_1_RELEASE_CLEARANCE.md).
+For redistributed builds, retain applicable license and NOTICE files. Check MPL source obligations for orjson, certifi, tqdm and Lightning CSS, any secondary-license exclusions, native components and bundled icons. Package declarations do not replace an artifact review.
