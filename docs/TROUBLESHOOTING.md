@@ -9,3 +9,12 @@ Use npm.cmd in PowerShell and call .venv/Scripts/python.exe directly. Run ollama
 - Enable MCP, then refresh Integrations. Run from the repository root so the child interpreter can import backend.server. Disable a broken optional HTTP connection by clearing DM_MCP_URL and restarting. GitHub also needs external queries, public visibility, accessible API and remaining quota.
 - Authentication changes require restart. Local and authenticated profiles are separate. Clear expired cookies by signing in again. Free ports 5173 and 18080 for Playwright. It uses an isolated API and data directory.
 - Docker needs a reachable host Ollama endpoint. Test native setup first. Avoid exposing Ollama publicly to work around networking.
+
+## V2 local candidate
+
+- Start at the [Windows guide](../README.md#start-on-windows). If py is missing, use a full path to a 64-bit Python 3.12 interpreter. If wheel resolution fails, check the interpreter, package index access and available disk space. Avoid global installs and forced dependency upgrades.
+- Use npm.cmd with Node 24. If npm ci reports a lock mismatch, restore matching manifests from a verified revision in a separate checkout. Build before starting FastAPI and restart after changes. A missing index page usually means frontend/dist was absent on startup.
+- If port 8000 is occupied, stop your own previous instance before starting another. Use the same loopback origin for the browser and API. Do not relax host checks.
+- A blank library can mean a different account, working directory or DM_DATA. Stop and check those before attempting recovery. Back up the complete directory with the process stopped. Keep SQLite and vectors together.
+- For offline models check Ollama is running locally and compare `ollama list` with Settings. Document operations need the exact local embedding model even when Groq is selected. Never switch embedding tags to repair an existing index without a backup.
+- For unavailable cloud calls verify backend key configuration privately, consent and quota. Retry only when appropriate. An unavailable evaluation stays unscored. Avoid posting prompts and credentials in logs.

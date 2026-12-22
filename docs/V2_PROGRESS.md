@@ -138,3 +138,7 @@ The owner accepted stages 0–5 for personal local use with limitations. Perform
 ## Stage 6.5
 
 [Visual refinement](STAGE_6_5_UI_REFINEMENT.md) is ready for owner review. Five workspaces retain their existing routes. Stage 7 has not started.
+
+## Stage 7
+
+Stage 6.5 accepted by the owner. The five workspaces and UI are frozen. See [candidate verification and publication restrictions](STAGE_7_RELEASE_READINESS.md).

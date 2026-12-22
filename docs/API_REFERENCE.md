@@ -106,3 +106,7 @@ POST /api/repository/import accepts `{"url":"https://github.com/owner/repository
 ## Stage 6
 
 GET /api/analytics returns filter options, current estimates and denominators, exclusive outcome counts, topic, criterion and interview type summaries, plan and history. Optional filters include start, end, kind, assessment, mode, difficulty, provider, model, cohort and repository. See [definitions and compatibility](STAGE_6_ANALYTICS.md). The legacy /api/performance endpoint remains unchanged.
+
+## Stage 7 verification
+
+No API contract changes. A fresh GET /api/health returns a status of ok. GET /api/ready probes model availability and reports configuration flags without returning provider keys. Readiness does not imply consent. With DM_AUTH enabled, sign in before requesting settings or owner resources. Use the same loopback origin and never forward session cookies.

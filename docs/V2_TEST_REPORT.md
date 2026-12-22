@@ -365,3 +365,7 @@ See [Stage 5 verification](STAGE_5_VERIFICATION.md) for deterministic project co
 ## Stage 6
 
 [Stage 6 verification](STAGE_6_PROGRESS.md) records 387 backend passes, 92% coverage, 24 frontend passes, 12 Edge passes and three opt-in skips. A separate production smoke exercised the scored fixture at desktop and phone widths. No live grading benchmark.
+
+## Stage 7
+
+Stage 6.5 accepted by the owner. The five workspaces and UI are frozen. See [candidate verification and publication restrictions](STAGE_7_RELEASE_READINESS.md).

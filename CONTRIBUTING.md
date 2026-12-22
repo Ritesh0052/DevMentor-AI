@@ -1,1 +1,3 @@
 Read AGENTS.md, docs/PROJECT_SPECIFICATION.md and docs/PROGRESS.md. Use a dedicated branch. Keep changes scoped and add tests with synthetic data. Run the README verification commands and disclose untested integrations. Update the feature matrix and security notes when behavior changes. Never submit actual resumes, keys, database files or logs. Review proposed license ownership with the maintainer before publishing.
+
+Use the [V2 setup and test commands](README.md#verify-a-disposable-checkout) in an isolated checkout. Keep both dependency manifests and their lock files aligned. Report unresolved audit findings rather than ignoring them. Use [private reporting](SECURITY.md) for security issues. The current MIT template remains under review.

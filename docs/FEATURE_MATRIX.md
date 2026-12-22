@@ -73,3 +73,7 @@ Performance Analytics includes current answer-weighted estimates, dated session 
 ## Stage 6.5
 
 [Obsidian and Violet](STAGE_6_5_UI_REFINEMENT.md) covers all five workspaces, settings and authentication with a shared Neural Code mark, local fonts and responsive navigation.
+
+## Stage 7
+
+Stage 6.5 accepted by the owner. The five workspaces and UI are frozen. See [candidate verification and publication restrictions](STAGE_7_RELEASE_READINESS.md).

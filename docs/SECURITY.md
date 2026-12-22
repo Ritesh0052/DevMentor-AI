@@ -126,3 +126,7 @@ GET /api/analytics uses the same Owner dependency and an owner-restricted SQLite
 ## Stage 6.5
 
 [Stage 6.5](STAGE_6_5_UI_REFINEMENT.md) bundles fonts locally. Authentication, consent and provider access remain unchanged. Existing local-only restrictions remain in effect.
+
+## Stage 7 review
+
+The owner confirmed revocation and replacement of the previously exposed key. No key inspection or independent provider verification was performed. See [current dependency ranges and publication holds](STAGE_7_RELEASE_READINESS.md) and [private reporting](../SECURITY.md). Historical status entries above describe earlier checkpoints.

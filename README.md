@@ -1,162 +1,137 @@
 # DevMentor AI
 
-**2.0 branch · Stage 3.1 accepted for personal local use.** The owner accepted Stages 1, 2, 3 and 3.1 with [documented limitations](docs/V2_ROADMAP.md#document-intelligence-improvement-backlog). Technical Mentor remains the default. Document Intelligence generates cited explanations, section summaries, comparisons and study material. For a PDF uploaded before 3.1 use the library's original-file chooser to refresh the layout. Do not delete the old upload. See the [Stage 3.1 checklist](docs/V2_TEST_REPORT.md#stage-31-manual-checks), [evaluation](docs/RAG_EVALUATION.md) and [security limitations](docs/SECURITY.md). Online generation can share all eligible passages of a short document after consent. Embeddings stay local.
+A local AI learning and interview practice application for students and developers. Work through a technical question, check an explanation against your notes, then turn earlier practice into a study plan.
 
-## Historical v1 guide
+**V2 release candidate under review.** Run on a trusted computer over loopback. Public distribution and shared hosting remain on hold. See [release readiness](docs/STAGE_7_RELEASE_READINESS.md) and [security](SECURITY.md).
 
-Your AI-powered developer mentor and personal interview coach.
+![Technical Mentor welcome screen with chat history, quick actions and model controls](docs/assets/chat.png)
 
-Practice technical interviews, inspect code and ask questions about your own documents. The default configuration runs on one machine with Ollama. This is a local development build. See [release assessment](docs/RELEASE_REPORT.md), [verification](docs/TEST_REPORT.md) and [security](docs/SECURITY.md) before using sensitive material.
+## Five workspaces
 
-## What you can do
+| Workspace | What you can do |
+| --- | --- |
+| Technical Mentor | Stream answers, reopen conversations, attach code, switch Fast and Advanced Groq models or select local Ollama. |
+| Document Intelligence | Index PDF, DOCX, Markdown and text with local embeddings. Ask, summarize, compare or generate study questions. Open a citation to check its passage. |
+| Interview Studio | Practice technical, resume, job description and behavioral questions. Choose structured or exploratory assessment where available. Pause and resume sessions. Practice gives feedback along the way. Simulation defers it until completion. |
+| GitHub Project Interviewer | Inspect a bounded read-only sample from the default branch of a public repository. Discuss the sampled code without executing it. |
+| Performance Analytics | Review score availability, trends and separate historical results. Use the personalized study planner to choose the next exercise. |
 
-- Stream Markdown chat, stop or regenerate responses, copy examples, export Markdown and restore sessions.
-- Index PDF, TXT, DOCX and Markdown. Select files to get extractive answers with validated excerpts.
-- Review resume fields and run adaptive technical, project, HR or role-specific interviews. Compare scores and review weak topics.
-- Analyze pasted code or source files without running them. Browse a public GitHub tree and review up to three files together at a pinned commit through MCP.
-- Opt into read-only tools, a hosted provider, local accounts or dark mode.
+<details>
+<summary>Explore the other four screens</summary>
 
-## Architecture
+![Document Intelligence showing the passage behind a citation](docs/assets/library.png)
+![Light theme interview setup and history](docs/assets/studio.png)
+![GitHub public repository sample and read-only limits](docs/assets/repo.png)
+![Analytics for a synthetic practice session](docs/assets/performance.png)
 
-```mermaid
-flowchart LR
-  React[React + TypeScript] -->|JSON and SSE| API[FastAPI]
-  API --> SQLite
-  API --> Agent --> MCP
-  Agent --> Ollama
-  API --> Studio --> Ollama
-  API --> RAG --> Chroma
-  RAG --> Ollama
-  MCP --> GitHub
-```
+</details>
 
-```mermaid
-flowchart LR
-  Upload --> Extract --> Chunk --> Embed --> Index
-  Question --> Search --> Rank --> Select --> Validate
-  Validate --> Excerpts
-  Validate --> Abstain
-```
+Screenshots show the actual interface with synthetic examples and scripted service responses. A fresh installation has no personal records.
 
-Python 3.12, FastAPI, Pydantic, OpenAI SDK, HTTPX, SQLite, ChromaDB, PyMuPDF, python-docx and the MCP SDK power the backend. The React client uses Vite, Tailwind, React Router, Markdown, Highlight.js and Recharts. See [component design](docs/ARCHITECTURE.md).
+## Start on Windows
 
-## Repository layout
-
-```text
-backend/            FastAPI routes, SQLite store, providers, RAG, agent, MCP and interviews
-  tests/            Deterministic service, security and regression tests
-frontend/src/       Screens, shared components, API client and styles
-frontend/tests/     Playwright workflows
-scripts/            Setup scripts and opt-in integration checks
-evaluation/harbor/  Separate synthetic retrieval benchmark
-sample_documents/   Fictional DevCore policies
-sample_resumes/     Synthetic student profile
-docs/               Specification, architecture, recovery and test evidence
-.github/workflows/  CI definition
-```
-
-## Run on Windows
-
-Use a trusted checkout or extracted archive. Run commands in the repository root. Prerequisites are 64-bit Python 3.12, Node 24 with npm, Git for development and Ollama. Check existing models first. In this workspace the virtual environment and npm dependencies are already installed.
+Use 64-bit Python 3.12, Node.js 24 with npm, Git and a current browser. The Windows verification environment used Python 3.12.7, Node 24.12.0, npm 11.6.2, Git 2.55.0 and Edge. Git is optional for an extracted ZIP. Use a short writable directory and a separate working copy for each installation. Start PowerShell in the repository root.
 
 ```powershell
-py -3.12 -V
-node -v
-npm.cmd -v
-ollama list
+py -3.12 -m venv .venv
+.\scripts\setup.ps1
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+npm.cmd --prefix frontend run build
 ```
 
-If Ollama is stopped, start the desktop app or run `ollama serve` in a separate terminal. Only pull missing models.
+If the Python launcher is absent, use the full path to your 64-bit Python 3.12 executable with `-m venv .venv`. Setup checks Python, resolves and installs the pinned wheels, runs pip check and uses npm ci. Use a fresh directory because npm ci replaces node_modules. If local script execution is restricted, run these commands individually after creating the virtual environment, then copy the template if needed and build as above.
 
 ```powershell
-ollama pull qwen3:4b
-ollama pull nomic-embed-text:latest
-```
-
-For a new checkout, use `.\scripts\setup.ps1` if permitted or run these commands directly. No activation or execution policy change is required.
-
-```powershell
-if (!(Test-Path .venv)) { py -3.12 -m venv .venv }
-.\.venv\Scripts\python.exe -m pip install --dry-run --only-binary=:all: -r backend/requirements.txt
 .\.venv\Scripts\python.exe -m pip install --only-binary=:all: -r backend/requirements.txt
 .\.venv\Scripts\python.exe -m pip check
-npm.cmd --prefix frontend install
+npm.cmd --prefix frontend ci
 ```
 
-Build and run with one local server. Open [DevMentor](http://127.0.0.1:8000). Restart FastAPI after the first build so it discovers the compiled assets.
+### Choose a provider before inference
+
+There are no required keys for offline startup. Review [the template](.env.example) locally. Keep .env private. Environment variables take precedence. Check inherited DM_DATA and provider settings before startup so a new copy cannot reuse another installation.
+
+- **Local generation** — install [Ollama](https://ollama.com/download), start its local service, set `DM_PROVIDER=local` before first use and select the installed model in Settings. The default generation model is `qwen3:4b`. Model downloads can be large.
+- **Document indexing** — both generation modes require local Ollama with [nomic-embed-text](https://ollama.com/library/nomic-embed-text) for document vectors. Leave the embedding model unchanged for existing indexes.
+- **Groq** — use your own [Groq account and API key](https://console.groq.com/keys). Set `GROQ_API_KEY` in the backend .env, keep `DM_PROVIDER=groq`, restart and review sharing consent in Settings. Fast uses openai/gpt-oss-20b and Advanced uses openai/gpt-oss-120b. Sessions respect stored preferences. No automatic provider fallback.
+
+Only run the pulls you need. The second command is optional for cloud generation.
 
 ```powershell
-npm.cmd --prefix frontend run build
+ollama pull nomic-embed-text
+ollama pull qwen3:4b
+```
+
+### Run
+
+```powershell
 .\.venv\Scripts\python.exe -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-For development keep the API running and use a second shell for `npm.cmd --prefix frontend run dev`. Open [Vite](http://127.0.0.1:5173). The development server proxies /api to port 8000. Stop servers with Ctrl+C.
+Open [Technical Mentor](http://127.0.0.1:8000/chat) or check [health](http://127.0.0.1:8000/api/health). Use one worker. Stop with Ctrl+C.
 
-## Linux and macOS
+The default `DM_AUTH=false` trusts all local callers under one local profile. Set `DM_AUTH=true` before first use for separate local accounts. Choose **Create local account** on the sign-in screen. Registration is open to local callers. Existing single-user records stay separate. There is no password recovery.
 
-With Python 3.12, Node 24, npm and Ollama installed, check models as above. These are intended cross-platform commands. Review the test report for actual platform coverage.
+The server creates `data/mentor.sqlite` at startup and `data/vectors/` on first vector use. These hold plaintext settings, extracted text, conversations, sessions, reports and embeddings. Keep this directory private. Stop the server before backing up the entire directory. Never commit it. Choose an empty private DM_DATA directory for a fresh start without deleting existing files.
 
-```sh
-sh scripts/setup.sh
-npm --prefix frontend run build
-.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
-# Optional second terminal
-npm --prefix frontend run dev
+Linux and macOS have an existing POSIX setup script but were not verified for this candidate. Wheel availability can vary. Review `scripts/setup.sh` before use with Python 3.12 and Node 24. Use `npm --prefix frontend run build` and `.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000`.
+
+## How it works
+
+```mermaid
+flowchart TD
+  UI[React + TypeScript + Vite] -->|JSON requests| API[FastAPI and owner checks]
+  API -->|SSE chat events| UI
+  API --> DB[(SQLite profiles, turns and sessions)]
+  API --> Chat[Mentor and tool checks]
+  Chat --> MCP[Allowlisted MCP tools]
+  MCP --> GH[Public GitHub read-only sample]
+  API --> Project[Repository interview context]
+  Project --> MCP
+  API --> Studio[Question generation and evaluation]
+  Studio --> DB
+  Chat --> Adapter[Provider adapters]
+  Studio --> Adapter
+  Adapter --> Groq[Groq with consent]
+  Adapter --> Local[Ollama]
+  API --> Extract[PyMuPDF and python-docx extraction and chunking]
+  Extract --> Embed[Local embedding requests]
+  Embed --> Local
+  Embed --> Vector[(Embedded ChromaDB)]
+  API --> Search[Hybrid retrieval and evidence checks]
+  Search --> Vector
+  Search --> DB
+  Search --> Adapter
+  API --> Stats[Analytics and study planning]
+  Stats --> DB
 ```
 
-## Configuration
+See [architecture](docs/ARCHITECTURE.md), [API reference](docs/API_REFERENCE.md), [analytics definitions](docs/STAGE_6_ANALYTICS.md) and [feature matrix](docs/FEATURE_MATRIX.md).
 
-No environment file is required. For overrides, copy .env.example to .env only if absent. Keep it private and restart the backend. Saved preferences take precedence over defaults, so change existing profiles in Settings as well.
+## Verify a disposable checkout
 
-| Variable | Meaning |
-|---|---|
-| DM_LOCAL_URL | Ollama base ending in /v1. Defaults to http://localhost:11434/v1. Native structured generation uses /api/chat on the same host. |
-| DM_CHAT, DM_EMBED | Initial chat and embedding model tags. Re-index documents after changing embedding model or replacing weights. |
-| DM_UPLOAD_BYTES, DM_EMBED_TIMEOUT | File limit 5,000,000 bytes (can be lowered), local embedding timeout 60 seconds. |
-| DM_CHUNK, DM_OVERLAP | Target characters and overlap for splitting, default 950 and 100. Set retrieval K in Settings. |
-| DM_TIMEOUT | Model timeout in seconds, default 180. Timing depends on model load and CPU. |
-| DM_DATA | SQLite and vector directory. Defaults to data under the working directory. Keep outside tracked source. |
-| DM_AUTH | Set true to require a separate local account. The original local profile remains separate. Registration is open on this instance. |
-| DM_HOSTED_URL, DM_KEY | Optional HTTPS OpenAI-compatible endpoint and server key. Select Hosted and enter a compatible chat model in Settings. All accounts share this key. Messages, excerpts and interview data can leave your computer. Embeddings use Ollama. |
-| DM_SEARCH_KEY | Optional Brave Search subscription key. Enable local tools and external queries for search. |
-| DM_MCP_URL | Optional trusted streamable HTTP endpoint of form http://127.0.0.1:PORT/mcp. Only text_metrics is allowed remotely. |
-
-Ordinary local Fast Qwen3 chat streams a schema-constrained answer from Ollama. SDK chat handles Deep mode, other models and replay of SDK tool history, keeping the Qwen3 reasoning parser enabled. Deep mode requires a local qwen3 tag. Local extraction, Fast coding and Fast Qwen3 tool selection use native schema requests. Tool-enabled responses are buffered while calls are validated. Model behavior varies. No automatic cloud fallback.
-
-## Try it
-
-1. Ask for a Python binary search explanation. Reload the conversation and copy a code block.
-2. Upload sample_documents/devcore.md in Document Intelligence, select it, and ask how many sick leaves are available. Try an absent benefit next.
-3. In Interview studio upload sample_resumes/student.md, review the fields, then save and select. Start with one question. Open Performance after submitting an answer.
-4. Enable MCP and external queries in Integrations to inspect a public repository. Use the README or a short source file. Code interpretations and interview assessments require review.
-
-## Verification
+Keep real keys and data outside the test copy. Windows browser tests use Edge. Leave LIVE_OLLAMA unset and LIVE_GROQ off. The standard suite uses local fixtures. Run from the repository root.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\python.exe -m ruff check backend scripts
-.\.venv\Scripts\python.exe -m ruff format --check backend scripts
+.\.venv\Scripts\ruff.exe check backend scripts
+.\.venv\Scripts\ruff.exe format --check backend scripts
 .\.venv\Scripts\python.exe -m pytest backend --cov=backend -q
-npm.cmd --prefix frontend run lint
 npm.cmd --prefix frontend test
+npm.cmd --prefix frontend run lint
+npm.cmd --prefix frontend run typecheck:browser
 npm.cmd --prefix frontend run build
 npm.cmd --prefix frontend run e2e
+npm.cmd --prefix frontend audit
+.\.venv\Scripts\python.exe -m pip_audit --local
 ```
 
-Free ports 5173 and 18080 before Playwright. Windows uses installed Edge. On Linux install Chromium from frontend with `npx playwright install chromium`. To include live local scenarios set `$env:LIVE_OLLAMA='1'` in that shell. Synthetic smoke commands are `.\.venv\Scripts\python.exe -m scripts.live`, then replace scripts.live with scripts.evaluate, scripts.studio or scripts.github_live. For tool selection, coding and a public README analysis, use scripts.tools_live. Also run scripts.chain_live, scripts.holdout, scripts.repository_live and scripts.transports_live one at a time. GitHub and the Open-Meteo transport check need internet. Live tests create isolated stores under .local. See [evaluation](docs/RAG_EVALUATION.md).
+The Python audit currently reports unresolved findings. See [release notes and verification](docs/STAGE_7_RELEASE_READINESS.md) before distribution.
 
-## Docker
+## Privacy and limitations
 
-```sh
-docker compose up --build
-```
+Cloud inference can transmit questions, history, code, document excerpts, reviewed profile information, repository samples and interview answers. Read the sharing notice first. Tool opt-ins can send queries externally. The bundled MCP server does not execute repository code. Treat all external text and generated links as untrusted. Use trusted files only.
 
-Open [localhost](http://127.0.0.1:8000). The single image serves compiled React and FastAPI. Compose maps only loopback port 8000 and uses the mentor-data volume. The container needs host Ollama reachable through host.docker.internal. A loopback-only Ollama listener may prevent that. Prefer native startup in that case. Check /api/ready. Use `docker compose down` to stop while retaining the named volume. Docker execution is blocked on the verification host.
+Models can be wrong and retrieval can miss evidence. Scores are practice estimates. They cannot establish mastery or hiring readiness. Evaluation may be unavailable. Repository analysis covers at most five sampled files. Local performance varies with hardware. Cloud usage limits apply. Public deployment has no approval.
 
-## Documentation and limitations
-
-[API](docs/API_REFERENCE.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Feature status](docs/FEATURE_MATRIX.md) · [Progress](docs/PROGRESS.md) · [Contributing](CONTRIBUTING.md)
-
-Local use only. Storage is unencrypted. Use trusted models and synthetic files first. No OCR, execution sandbox, remote account service or private GitHub token support. Grounding reduces unsupported answers but cannot ensure relevance. Practice scores are approximate. External services and non-Windows platforms have verification gaps. Review dependency advisories before distribution.
-
-Proposed MIT license in [LICENSE](LICENSE). Confirm ownership and third-party licensing before redistribution. In particular, the installed PyMuPDF package lists AGPL 3.0 or an Artifex commercial license.
+Read [troubleshooting](docs/TROUBLESHOOTING.md), [contribution guidelines](CONTRIBUTING.md) and [security and privacy](docs/SECURITY.md). The MIT template is incomplete. Ownership and third-party distribution terms remain under review.

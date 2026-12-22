@@ -114,3 +114,7 @@ Workbench imports one default-branch sample through the packaged GitHub MCP. bac
 ## Stage 6
 
 [Analytics architecture and metric rules](STAGE_6_ANALYTICS.md) describe backend/analytics.py and the Performance workspace. One SQLite read derives aggregates and activities. A score_policy marker on new Studio sessions records numerical intent even when no score is available. No migration, historical writes or evaluator changes.
+
+## Stage 7 distribution boundary
+
+A single Uvicorn worker initializes SQLite and recovers unfinished indexing jobs on startup. The embedded Rust Chroma client opens the vectors subdirectory lazily. Build frontend/dist before importing backend.main for the static UI mount. Serve the SPA and API together over loopback. The source ZIP contains no build output, model weights, account records or database. See the [current diagram](../README.md#how-it-works).
