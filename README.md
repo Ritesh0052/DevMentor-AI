@@ -126,7 +126,7 @@ npm.cmd --prefix frontend audit
 .\.venv\Scripts\python.exe -m pip_audit --local
 ```
 
-The Python audit has unresolved findings. Review the [source-only exception and release decision](docs/STAGE_7_3_PUBLIC_SOURCE_READINESS.md). Audit failures remain visible.
+The [Verify workflow](.github/workflows/check.yml) runs application verification, npm audit and Python audit independently. The Python audit has [eight unresolved advisories](docs/KNOWN_DEPENDENCY_ADVISORIES.md). A passing application job leaves the release security gate blocked while those findings remain. See [CI verification and release status](docs/STAGE_7_4_CI_VERIFICATION.md) and the [conditional source-only exception](docs/STAGE_7_3_PUBLIC_SOURCE_READINESS.md).
 
 ## Privacy and limitations
 

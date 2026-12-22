@@ -20,6 +20,8 @@ The owner accepts the documented residual dependency risks for this source-only 
 
 ## Publication runbook for the owner
 
+> Historical instructions only. The owner has since configured a private origin on main. Do not use the repository creation or push commands below. Follow [Stage 7.4](STAGE_7_4_CI_VERIFICATION.md) for private CI verification. Public release still needs separate approval.
+
 Only after separate approval, run in the sanitized checkout using PowerShell and GitHub CLI authenticated as the intended owner. Confirm the displayed SHA against the approved handoff, review the current advisories and stop on any mismatch. Use a new empty repository. Never fetch private history.
 
 ```powershell

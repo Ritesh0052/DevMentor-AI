@@ -3,37 +3,71 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
-  tests:
+  application:
+    name: Application Verification
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
-      - run: |
+      - name: Install and check backend dependencies
+        run: |
           python -m venv .venv
           .venv/bin/python -m pip install -r backend/requirements.txt
           .venv/bin/python -m pip check
+      - name: Lint and check Python formatting
+        run: |
           .venv/bin/python -m ruff check backend scripts
           .venv/bin/python -m ruff format --check backend scripts
-          .venv/bin/python -m pytest backend --cov=backend -q
-      - working-directory: frontend
+      - name: Backend tests and coverage
+        run: .venv/bin/python -m pytest backend --cov=backend -q
+      - name: Frontend checks and production build
+        working-directory: frontend
         run: |
           npm ci
           npm run lint
           npm test
           npm run build
           npm run typecheck:browser
+      - name: Browser tests
+        working-directory: frontend
+        run: |
           npx playwright install --with-deps chromium
           npm run e2e
+
+  npm-audit:
+    name: Dependency Security Audit (npm)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
       - name: Audit npm lockfile
         working-directory: frontend
         run: npm audit
-      - name: Audit Python environment (known findings block release)
-        if: success() || failure()
+
+  python-audit:
+    name: Dependency Security Audit (Python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install backend dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -r backend/requirements.txt
+      - name: Audit installed Python packages
         run: .venv/bin/python -m pip_audit --local
